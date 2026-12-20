@@ -1,0 +1,7120 @@
+
+/* ======================== index.js (alt1 base library) ======================== */
+(function webpackUniversalModuleDefinition(root, factory) {
+	if(typeof exports === 'object' && typeof module === 'object')
+		module.exports = factory((function webpackLoadOptionalExternalModule() { try { return require("sharp"); } catch(e) {} }()), (function webpackLoadOptionalExternalModule() { try { return require("canvas"); } catch(e) {} }()), (function webpackLoadOptionalExternalModule() { try { return require("electron/common"); } catch(e) {} }()));
+	else if(typeof define === 'function' && define.amd)
+		define(["sharp", "canvas", "electron/common"], factory);
+	else if(typeof exports === 'object')
+		exports["base"] = factory((function webpackLoadOptionalExternalModule() { try { return require("sharp"); } catch(e) {} }()), (function webpackLoadOptionalExternalModule() { try { return require("canvas"); } catch(e) {} }()), (function webpackLoadOptionalExternalModule() { try { return require("electron/common"); } catch(e) {} }()));
+	else
+		root["A1lib"] = factory(root["sharp"], root["canvas"], root["electron/common"]);
+})(globalThis, (__WEBPACK_EXTERNAL_MODULE_sharp__, __WEBPACK_EXTERNAL_MODULE_canvas__, __WEBPACK_EXTERNAL_MODULE_electron_common__) => {
+return /******/ (() => { // webpackBootstrap
+/******/ 	"use strict";
+/******/ 	var __webpack_modules__ = ({
+
+/***/ "./src/base/alt1api.ts"
+/*!*****************************!*\
+  !*** ./src/base/alt1api.ts ***!
+  \*****************************/
+(__unused_webpack_module, exports) {
+
+
+Object.defineProperty(exports, "__esModule", ({ value: true }));
+
+
+/***/ },
+
+/***/ "./src/base/declarations.ts"
+/*!**********************************!*\
+  !*** ./src/base/declarations.ts ***!
+  \**********************************/
+(__unused_webpack_module, exports) {
+
+
+Object.defineProperty(exports, "__esModule", ({ value: true }));
+
+
+/***/ },
+
+/***/ "./src/base/imagedata-extensions.ts"
+/*!******************************************!*\
+  !*** ./src/base/imagedata-extensions.ts ***!
+  \******************************************/
+(__unused_webpack_module, exports, __webpack_require__) {
+
+
+var __createBinding = (this && this.__createBinding) || (Object.create ? (function(o, m, k, k2) {
+    if (k2 === undefined) k2 = k;
+    var desc = Object.getOwnPropertyDescriptor(m, k);
+    if (!desc || ("get" in desc ? !m.__esModule : desc.writable || desc.configurable)) {
+      desc = { enumerable: true, get: function() { return m[k]; } };
+    }
+    Object.defineProperty(o, k2, desc);
+}) : (function(o, m, k, k2) {
+    if (k2 === undefined) k2 = k;
+    o[k2] = m[k];
+}));
+var __setModuleDefault = (this && this.__setModuleDefault) || (Object.create ? (function(o, v) {
+    Object.defineProperty(o, "default", { enumerable: true, value: v });
+}) : function(o, v) {
+    o["default"] = v;
+});
+var __importStar = (this && this.__importStar) || function (mod) {
+    if (mod && mod.__esModule) return mod;
+    var result = {};
+    if (mod != null) for (var k in mod) if (k !== "default" && Object.prototype.hasOwnProperty.call(mod, k)) __createBinding(result, mod, k);
+    __setModuleDefault(result, mod);
+    return result;
+};
+Object.defineProperty(exports, "__esModule", ({ value: true }));
+exports.ImageData = void 0;
+const a1lib = __importStar(__webpack_require__(/*! ./index */ "./src/base/index.ts"));
+const nodeimports = __importStar(__webpack_require__(/*! ./nodepolyfill */ "./src/base/nodepolyfill.ts"));
+(function () {
+    var globalvar = (typeof self != "undefined" ? self : (typeof __webpack_require__.g != "undefined" ? __webpack_require__.g : null));
+    var filltype = typeof globalvar.ImageData == "undefined";
+    var fillconstr = filltype;
+    if (!filltype) {
+        var oldconstr = globalvar.ImageData;
+        try {
+            let data = new Uint8ClampedArray(4);
+            data[0] = 1;
+            let a = new globalvar.ImageData(data, 1, 1);
+            fillconstr = a.data[0] != 1;
+        }
+        catch (e) {
+            fillconstr = true;
+        }
+    }
+    if (fillconstr) {
+        var constr = function ImageDataShim() {
+            var i = 0;
+            var data = (arguments[i] instanceof Uint8ClampedArray ? arguments[i++] : null);
+            var width = arguments[i++];
+            var height = arguments[i++];
+            if (filltype) {
+                if (!data) {
+                    data = new Uint8ClampedArray(width * height * 4);
+                }
+                this.width = width;
+                this.height = height;
+                this.data = data;
+            }
+            else if (fillconstr) {
+                //WARNING This branch of code does not use the same pixel data backing store
+                //(problem with wasm, however all wasm browser have a native constructor (unless asm.js is used))
+                var canvas = document.createElement('canvas');
+                canvas.width = width;
+                canvas.height = height;
+                var ctx = canvas.getContext("2d");
+                var imageData = ctx.createImageData(width, height);
+                if (data) {
+                    imageData.data.set(data);
+                }
+                return imageData;
+            }
+            // else {
+            // 	//oh no...
+            // 	//we need this monstrocity in order to call the native constructor with variable number of args
+            // 	//when es5 transpile is enable (that strips the spread operator)
+            // 	return new (Function.prototype.bind.apply(oldconstr, [null,...arguments]));
+            // }
+        };
+        if (!filltype) {
+            constr.prototype = globalvar.ImageData.prototype;
+        }
+        globalvar.ImageData = constr;
+        exports.ImageData = constr;
+    }
+    else {
+        exports.ImageData = globalvar.ImageData;
+    }
+})();
+//Recast into a drawable imagedata class on all platforms, into a normal browser ImageData on browsers or a node-canvas imagedata on nodejs
+exports.ImageData.prototype.toDrawableData = function () {
+    if (typeof document == "undefined") {
+        return nodeimports.imageDataToDrawable(this);
+    }
+    else {
+        return this;
+    }
+};
+exports.ImageData.prototype.putImageData = function (buf, cx, cy) {
+    for (var dx = 0; dx < buf.width; dx++) {
+        for (var dy = 0; dy < buf.height; dy++) {
+            var i1 = (dx + cx) * 4 + (dy + cy) * 4 * this.width;
+            var i2 = dx * 4 + dy * 4 * buf.width;
+            this.data[i1] = buf.data[i2];
+            this.data[i1 + 1] = buf.data[i2 + 1];
+            this.data[i1 + 2] = buf.data[i2 + 2];
+            this.data[i1 + 3] = buf.data[i2 + 3];
+        }
+    }
+};
+exports.ImageData.prototype.pixelOffset = function (x, y) {
+    return x * 4 + y * this.width * 4;
+};
+//creates a hash of a portion of the buffer used to check for changes
+exports.ImageData.prototype.getPixelHash = function (rect) {
+    if (!rect) {
+        rect = new a1lib.Rect(0, 0, this.width, this.height);
+    }
+    var hash = 0;
+    for (var x = rect.x; x < rect.x + rect.width; x++) {
+        for (var y = rect.y; y < rect.y + rect.height; y++) {
+            var i = x * 4 + y * 4 * this.width;
+            hash = (((hash << 5) - hash) + this.data[i]) | 0;
+            hash = (((hash << 5) - hash) + this.data[i + 1]) | 0;
+            hash = (((hash << 5) - hash) + this.data[i + 2]) | 0;
+            hash = (((hash << 5) - hash) + this.data[i + 3]) | 0;
+        }
+    }
+    return hash;
+};
+exports.ImageData.prototype.clone = function (rect) {
+    let res = new exports.ImageData(rect.width, rect.height);
+    this.copyTo(res, rect.x, rect.y, rect.width, rect.height, 0, 0);
+    return res;
+};
+exports.ImageData.prototype.show = function (x = 5, y = 5, zoom = 1) {
+    if (typeof document == "undefined") {
+        console.error("need a document to show an imagedata object");
+        return;
+    }
+    var imgs = document.getElementsByClassName("debugimage");
+    while (imgs.length > exports.ImageData.prototype.show.maxImages) {
+        imgs[0].remove();
+    }
+    var el = this.toImage();
+    el.classList.add("debugimage");
+    el.style.position = "absolute";
+    el.style.zIndex = "1000";
+    el.style.left = x / zoom + "px";
+    el.style.top = y / zoom + "px";
+    el.style.background = "purple";
+    el.style.cursor = "pointer";
+    el.style.imageRendering = "pixelated";
+    el.style.outline = "1px solid #0f0";
+    el.style.width = (this.width == 1 ? 100 : this.width) * zoom + "px";
+    el.style.height = (this.height == 1 ? 100 : this.height) * zoom + "px";
+    el.onclick = function () { el.remove(); };
+    document.body.appendChild(el);
+    return el;
+};
+exports.ImageData.prototype.show.maxImages = 10;
+exports.ImageData.prototype.toImage = function (rect) {
+    if (!rect) {
+        rect = new a1lib.Rect(0, 0, this.width, this.height);
+    }
+    if (typeof document != "undefined") {
+        var el = document.createElement("canvas");
+        el.width = rect.width;
+        el.height = rect.height;
+    }
+    else {
+        el = nodeimports.createCanvas(rect.width, rect.height);
+    }
+    var ctx = el.getContext("2d");
+    ctx.putImageData(this.toDrawableData(), -rect.x, -rect.y);
+    return el;
+};
+exports.ImageData.prototype.getPixel = function (x, y) {
+    var i = x * 4 + y * 4 * this.width;
+    return [this.data[i], this.data[i + 1], this.data[i + 2], this.data[i + 3]];
+};
+exports.ImageData.prototype.getPixelValueSum = function (x, y) {
+    var i = x * 4 + y * 4 * this.width;
+    return this.data[i] + this.data[i + 1] + this.data[i + 2];
+};
+exports.ImageData.prototype.getPixelInt = function (x, y) {
+    var i = x * 4 + y * 4 * this.width;
+    return (this.data[i + 3] << 24) + (this.data[i + 0] << 16) + (this.data[i + 1] << 8) + (this.data[i + 2] << 0);
+};
+exports.ImageData.prototype.getColorDifference = function (x, y, r, g, b, a = 255) {
+    var i = x * 4 + y * 4 * this.width;
+    return Math.abs(this.data[i] - r) + Math.abs(this.data[i + 1] - g) + Math.abs(this.data[i + 2] - b) * a / 255;
+};
+exports.ImageData.prototype.setPixel = function (x, y, ...color) {
+    var r, g, b, a;
+    var [r, g, b, a] = (Array.isArray(color[0]) ? color[0] : color);
+    var i = x * 4 + y * 4 * this.width;
+    this.data[i] = r;
+    this.data[i + 1] = g;
+    this.data[i + 2] = b;
+    this.data[i + 3] = a == undefined ? 255 : a;
+};
+exports.ImageData.prototype.setPixelInt = function (x, y, color) {
+    var i = x * 4 + y * 4 * this.width;
+    this.data[i] = (color >> 24) & 0xff;
+    this.data[i + 1] = (color >> 16) & 0xff;
+    this.data[i + 2] = (color >> 8) & 0xff;
+    this.data[i + 3] = (color >> 0) & 0xff;
+};
+exports.ImageData.prototype.toFileBytes = function (format, quality) {
+    if (typeof HTMLCanvasElement != "undefined") {
+        return new Promise(d => this.toImage().toBlob(b => {
+            var r = new FileReader();
+            r.readAsArrayBuffer(b);
+            r.onload = () => d(new Uint8Array(r.result));
+        }, format, quality));
+    }
+    else {
+        return nodeimports.imageDataToFileBytes(this, format, quality);
+    }
+};
+exports.ImageData.prototype.toPngBase64 = function () {
+    if (typeof HTMLCanvasElement != "undefined") {
+        var str = this.toImage().toDataURL("image/png");
+        return str.slice(str.indexOf(",") + 1);
+    }
+    else {
+        throw new Error("synchronous image conversion not supported in nodejs, try using ImageData.prototype.toFileBytes");
+    }
+};
+exports.ImageData.prototype.pixelCompare = function (buf, x = 0, y = 0, max) {
+    return a1lib.ImageDetect.simpleCompare(this, buf, x, y, max);
+};
+exports.ImageData.prototype.copyTo = function (target, sourcex, sourcey, width, height, targetx, targety) {
+    //convince v8 that these are 31bit uints
+    const targetwidth = target.width | 0;
+    const thiswidth = this.width | 0;
+    const copywidth = width | 0;
+    const fastwidth = Math.floor(width / 4) * 4;
+    const thisdata = new Int32Array(this.data.buffer, this.data.byteOffset, this.data.byteLength / 4);
+    const targetdata = new Int32Array(target.data.buffer, target.data.byteOffset, target.data.byteLength / 4);
+    for (let cy = 0; cy < height; cy++) {
+        let cx = 0;
+        let it = (cx + targetx) + (cy + targety) * targetwidth;
+        let is = (cx + sourcex) + (cy + sourcey) * thiswidth;
+        //copy 4 pixels per iter (xmm)
+        for (; cx < fastwidth; cx += 4) {
+            targetdata[it] = thisdata[is];
+            targetdata[it + 1] = thisdata[is + 1];
+            targetdata[it + 2] = thisdata[is + 2];
+            targetdata[it + 3] = thisdata[is + 3];
+            it += 4;
+            is += 4;
+        }
+        //copy remainder per pixel
+        for (; cx < copywidth; cx++) {
+            targetdata[it] = thisdata[is];
+            it += 1;
+            is += 1;
+        }
+    }
+};
+
+
+/***/ },
+
+/***/ "./src/base/imagedetect.ts"
+/*!*********************************!*\
+  !*** ./src/base/imagedetect.ts ***!
+  \*********************************/
+(__unused_webpack_module, exports, __webpack_require__) {
+
+
+var __createBinding = (this && this.__createBinding) || (Object.create ? (function(o, m, k, k2) {
+    if (k2 === undefined) k2 = k;
+    var desc = Object.getOwnPropertyDescriptor(m, k);
+    if (!desc || ("get" in desc ? !m.__esModule : desc.writable || desc.configurable)) {
+      desc = { enumerable: true, get: function() { return m[k]; } };
+    }
+    Object.defineProperty(o, k2, desc);
+}) : (function(o, m, k, k2) {
+    if (k2 === undefined) k2 = k;
+    o[k2] = m[k];
+}));
+var __setModuleDefault = (this && this.__setModuleDefault) || (Object.create ? (function(o, v) {
+    Object.defineProperty(o, "default", { enumerable: true, value: v });
+}) : function(o, v) {
+    o["default"] = v;
+});
+var __importStar = (this && this.__importStar) || function (mod) {
+    if (mod && mod.__esModule) return mod;
+    var result = {};
+    if (mod != null) for (var k in mod) if (k !== "default" && Object.prototype.hasOwnProperty.call(mod, k)) __createBinding(result, mod, k);
+    __setModuleDefault(result, mod);
+    return result;
+};
+Object.defineProperty(exports, "__esModule", ({ value: true }));
+exports.ImageDataSet = exports.webpackImages = exports.asyncMap = exports.coldif = exports.simpleCompareRMSE = exports.simpleCompare = exports.findSubbuffer = exports.findSubimage = exports.clearPngColorspace = exports.isPngBuffer = exports.imageDataFromFileBuffer = exports.imageDataFromBase64 = exports.imageDataFromUrl = void 0;
+const imgref_1 = __webpack_require__(/*! ./imgref */ "./src/base/imgref.ts");
+const wapper = __importStar(__webpack_require__(/*! ./wrapper */ "./src/base/wrapper.ts"));
+const nodeimports = __importStar(__webpack_require__(/*! ./nodepolyfill */ "./src/base/nodepolyfill.ts"));
+const _1 = __webpack_require__(/*! . */ "./src/base/index.ts");
+/**
+* Downloads an image and returns the ImageData.
+* Cleans sRGB headers from downloaded png images. Assumes that data url's are already cleaned from sRGB and other headers
+* @param url http(s) or data url to the image
+*/
+async function imageDataFromUrl(url) {
+    var hdr = "data:image/png;base64,";
+    var isdataurl = url.startsWith(hdr);
+    if (typeof Image != "undefined") {
+        if (isdataurl) {
+            return loadImageDataFromUrl(url);
+        }
+        else {
+            let res = await fetch(url);
+            if (!res.ok) {
+                throw new Error("failed to load image: " + url);
+            }
+            let file = new Uint8Array(await res.arrayBuffer());
+            return imageDataFromFileBuffer(file);
+        }
+    }
+    else {
+        if (isdataurl) {
+            return imageDataFromBase64(url.slice(hdr.length));
+        }
+        throw new Error("loading remote images in nodejs has been disabled, load the raw bytes and use imageDataFromNodeBuffer instead");
+    }
+}
+exports.imageDataFromUrl = imageDataFromUrl;
+function loadImageDataFromUrl(url) {
+    if (typeof Image == "undefined") {
+        throw new Error("Browser environment expected");
+    }
+    return new Promise((done, fail) => {
+        var img = new Image();
+        img.crossOrigin = "crossorigin";
+        img.onload = function () { done(new imgref_1.ImgRefCtx(img).toData()); };
+        img.onerror = fail;
+        img.src = url;
+    });
+}
+/**
+* Loads an ImageData object from a base64 encoded png image
+* Make sure the png image does not have a sRGB chunk or the resulting pixels will differ for different users!!!
+* @param data a base64 encoded png image
+*/
+async function imageDataFromBase64(data) {
+    if (typeof Image != "undefined") {
+        return imageDataFromUrl("data:image/png;base64," + data);
+    }
+    else {
+        return nodeimports.imageDataFromBase64(data);
+    }
+}
+exports.imageDataFromBase64 = imageDataFromBase64;
+/**
+ * Loads an ImageData object directly from a png encoded file buffer
+ * This method ensures that png color space headers are taken care off
+ * @param data The bytes of a png file
+ */
+async function imageDataFromFileBuffer(data) {
+    if (isPngBuffer(data)) {
+        clearPngColorspace(data);
+    }
+    if (typeof Image != "undefined") {
+        let blob = new Blob([data], { type: "image/png" });
+        let url = URL.createObjectURL(blob);
+        let r = await loadImageDataFromUrl(url);
+        URL.revokeObjectURL(url);
+        return r;
+    }
+    else {
+        return nodeimports.imageDataFromBuffer(data);
+    }
+}
+exports.imageDataFromFileBuffer = imageDataFromFileBuffer;
+/**
+* Checks if a given byte array is a png file (by checking for ?PNG as first 4 bytes)
+* @param bytes Raw bytes of the png file
+*/
+function isPngBuffer(bytes) {
+    return bytes[0] == 137 && bytes[1] == 80 && bytes[2] == 78 && bytes[3] == 71;
+}
+exports.isPngBuffer = isPngBuffer;
+/**
+* Resets the colorspace data in the png file.
+* This makes sure the browser renders the exact colors in the file instead of filtering it in order to obtain the best real life representation of
+* what it looked like on the authors screen. (this feature is often broken and not supported)
+* For example a round trip printscreen -> open in browser results in different colors than the original
+* @param data Raw bytes of the png file
+*/
+function clearPngColorspace(data) {
+    if (!isPngBuffer(data)) {
+        throw new Error("non-png image received");
+    }
+    var i = 8;
+    while (i < data.length) {
+        var length = data[i++] * 0x1000000 + data[i++] * 0x10000 + data[i++] * 0x100 + data[i++];
+        var ancillary = !!((data[i] >> 5) & 1);
+        var chunkname = String.fromCharCode(data[i], data[i + 1], data[i + 2], data[i + 3]);
+        var chunkid = chunkname.toLowerCase();
+        if (chunkid != "trns" && ancillary) {
+            data[i + 0] = "n".charCodeAt(0);
+            data[i + 1] = "o".charCodeAt(0);
+            data[i + 2] = "P".charCodeAt(0);
+            data[i + 3] = "E".charCodeAt(0);
+            //calculate new chunk checksum
+            //http://www.libpng.org/pub/png/spec/1.2/PNG-CRCAppendix.html
+            var end = i + 4 + length;
+            var crc = 0xffffffff;
+            //should be fast enough like this
+            var bitcrc = function (bit) {
+                for (var k = 0; k < 8; k++) {
+                    if (bit & 1) {
+                        bit = 0xedb88320 ^ (bit >>> 1);
+                    }
+                    else {
+                        bit = bit >>> 1;
+                    }
+                }
+                return bit;
+            };
+            for (var a = i; a < end; a++) {
+                if (a >= i + 4) {
+                    data[a] = 0;
+                }
+                var bit = data[a];
+                crc = bitcrc((crc ^ bit) & 0xff) ^ (crc >>> 8);
+            }
+            crc = crc ^ 0xffffffff;
+            //new chunk checksum
+            data[i + 4 + length + 0] = (crc >> 24) & 0xff;
+            data[i + 4 + length + 1] = (crc >> 16) & 0xff;
+            data[i + 4 + length + 2] = (crc >> 8) & 0xff;
+            data[i + 4 + length + 3] = (crc >> 0) & 0xff;
+        }
+        if (chunkname == "IEND") {
+            break;
+        }
+        i += 4; //type
+        i += length; //data
+        i += 4; //crc
+    }
+}
+exports.clearPngColorspace = clearPngColorspace;
+/**
+* finds the given needle ImageBuffer in the given haystack ImgRef this function uses the best optimized available
+* code depending on the type of the haystack. It will use fast c# searching if the haystack is an ImgRefBind, js searching
+* is used otherwise.
+* the checklist argument is no longer used and should ignored or null/undefined
+* The optional sx,sy,sw,sh arguments indicate a bounding rectangle in which to search the needle. The rectangle should be bigger than the needle
+* @returns An array of points where the needle is found. The array is empty if none are found
+*/
+function findSubimage(haystackImgref, needleBuffer, sx = 0, sy = 0, sw = haystackImgref.width, sh = haystackImgref.height) {
+    if (!haystackImgref) {
+        throw new TypeError();
+    }
+    if (!needleBuffer) {
+        throw new TypeError();
+    }
+    var max = 30;
+    //check if we can do this in alt1
+    if (haystackImgref instanceof imgref_1.ImgRefBind && wapper.hasAlt1 && alt1.bindFindSubImg) {
+        var needlestr = wapper.encodeImageString(needleBuffer);
+        var r = alt1.bindFindSubImg(haystackImgref.handle, needlestr, needleBuffer.width, sx, sy, sw, sh);
+        if (!r) {
+            throw new wapper.Alt1Error();
+        }
+        return JSON.parse(r);
+    }
+    return findSubbuffer(haystackImgref.read(), needleBuffer, sx, sy, sw, sh);
+}
+exports.findSubimage = findSubimage;
+/**
+* Uses js to find the given needle ImageBuffer in the given haystack ImageBuffer. It is better to use the alt1.bind- functions in
+* combination with a1nxt.findsubimg.
+* the optional sx,sy,sw,sh arguments indicate a bounding rectangle in which to search.
+* @returns An array of points where the needle is found. The array is empty if none are found
+*/
+function findSubbuffer(haystack, needle, sx = 0, sy = 0, sw = haystack.width, sh = haystack.height) {
+    var r = [];
+    var maxdif = 30;
+    var maxresults = 50;
+    var needlestride = needle.width * 4;
+    var heystackstride = haystack.width * 4;
+    //built list of non trans pixel to check
+    var checkList = [];
+    for (var y = 0; y < needle.height; y++) {
+        for (var x = 0; x < needle.width; x++) {
+            var i = x * 4 + y * needlestride;
+            if (needle.data[i + 3] == 255) {
+                checkList.push({ x: x, y: y });
+            }
+            if (checkList.length == 10) {
+                break;
+            }
+        }
+        if (checkList.length == 10) {
+            break;
+        }
+    }
+    var cw = (sx + sw) - needle.width;
+    var ch = (sy + sh) - needle.height;
+    var checklength = checkList.length;
+    for (var y = sy; y <= ch; y++) {
+        outer: for (var x = sx; x <= cw; x++) {
+            for (var a = 0; a < checklength; a++) {
+                var i1 = (x + checkList[a].x) * 4 + (y + checkList[a].y) * heystackstride;
+                var i2 = checkList[a].x * 4 + checkList[a].y * needlestride;
+                var d = 0;
+                d = d + Math.abs(haystack.data[i1 + 0] - needle.data[i2 + 0]) | 0;
+                d = d + Math.abs(haystack.data[i1 + 1] - needle.data[i2 + 1]) | 0;
+                d = d + Math.abs(haystack.data[i1 + 2] - needle.data[i2 + 2]) | 0;
+                d *= 255 / needle.data[i2 + 3];
+                if (d > maxdif) {
+                    continue outer;
+                }
+            }
+            if (simpleCompare(haystack, needle, x, y, maxdif) != Infinity) {
+                r.push({ x, y });
+                if (r.length > maxresults) {
+                    return r;
+                }
+            }
+        }
+    }
+    return r;
+}
+exports.findSubbuffer = findSubbuffer;
+/**
+* Compares two images and returns the average color difference per pixel between them
+* @param max The max color difference at any point in the image before short circuiting the function and returning Infinity. set to -1 to always continue.
+* @returns The average color difference per pixel or Infinity if the difference is more than max at any point in the image
+*/
+function simpleCompare(bigbuf, checkbuf, x, y, max = 30) {
+    if (x < 0 || y < 0) {
+        throw new RangeError();
+    }
+    if (x + checkbuf.width > bigbuf.width || y + checkbuf.height > bigbuf.height) {
+        throw new RangeError();
+    }
+    if (max == -1) {
+        max = 255 * 4;
+    }
+    var dif = 0;
+    for (var step = 8; step >= 1; step /= 2) {
+        for (var cx = 0; cx < checkbuf.width; cx += step) {
+            for (var cy = 0; cy < checkbuf.height; cy += step) {
+                var i1 = (x + cx) * 4 + (y + cy) * bigbuf.width * 4;
+                var i2 = cx * 4 + cy * checkbuf.width * 4;
+                var d = 0;
+                d = d + Math.abs(bigbuf.data[i1 + 0] - checkbuf.data[i2 + 0]) | 0;
+                d = d + Math.abs(bigbuf.data[i1 + 1] - checkbuf.data[i2 + 1]) | 0;
+                d = d + Math.abs(bigbuf.data[i1 + 2] - checkbuf.data[i2 + 2]) | 0;
+                d *= checkbuf.data[i2 + 3] / 255;
+                if (step == 1) {
+                    dif += d;
+                }
+                if (d > max) {
+                    return Infinity;
+                }
+            }
+        }
+    }
+    return dif / checkbuf.width / checkbuf.height;
+}
+exports.simpleCompare = simpleCompare;
+/**
+* Calculates the root mean square error between the two buffers at the given coordinate, this method can be used in situations with significant blur or
+* transparency, it does not bail early on non-matching images like simpleCompare does so it can be expected to be much slower when called often.
+* @returns The root mean square error beteen the images, high single pixel errors are penalized more than consisten low errors. return of 0 means perfect match.
+*/
+function simpleCompareRMSE(bigbuf, checkbuf, x, y) {
+    if (x < 0 || y < 0) {
+        throw new RangeError();
+    }
+    if (x + checkbuf.width > bigbuf.width || y + checkbuf.height > bigbuf.height) {
+        throw new RangeError();
+    }
+    var dif = 0;
+    var numpix = 0;
+    for (var cx = 0; cx < checkbuf.width; cx++) {
+        for (var cy = 0; cy < checkbuf.height; cy++) {
+            var i1 = (x + cx) * 4 + (y + cy) * bigbuf.width * 4;
+            var i2 = cx * 4 + cy * checkbuf.width * 4;
+            var d = 0;
+            d = d + Math.abs(bigbuf.data[i1 + 0] - checkbuf.data[i2 + 0]) | 0;
+            d = d + Math.abs(bigbuf.data[i1 + 1] - checkbuf.data[i2 + 1]) | 0;
+            d = d + Math.abs(bigbuf.data[i1 + 2] - checkbuf.data[i2 + 2]) | 0;
+            var weight = checkbuf.data[i2 + 3] / 255;
+            numpix += weight;
+            dif += d * d * weight;
+        }
+    }
+    return Math.sqrt(dif / numpix);
+}
+exports.simpleCompareRMSE = simpleCompareRMSE;
+/**
+* Returns the difference between two colors (scaled to the alpha of the second color)
+*/
+function coldif(r1, g1, b1, r2, g2, b2, a2) {
+    return (Math.abs(r1 - r2) + Math.abs(g1 - g2) + Math.abs(b1 - b2)) * a2 / 255; //only applies alpha for 2nd buffer!
+}
+exports.coldif = coldif;
+/**
+ * Turns map of promises into a map that contains the resolved values after loading.
+ * @param input
+ */
+function asyncMap(input) {
+    var raw = {};
+    var promises = [];
+    for (var a in input) {
+        if (input.hasOwnProperty(a)) {
+            raw[a] = null;
+            promises.push(input[a].then(function (a, i) { raw[a] = i; r[a] = i; }.bind(null, a)));
+        }
+    }
+    var r = {};
+    var promise = Promise.all(promises).then(() => { r.loaded = true; return r; });
+    Object.defineProperty(r, "loaded", { enumerable: false, value: false, writable: true });
+    Object.defineProperty(r, "promise", { enumerable: false, value: promise });
+    Object.defineProperty(r, "raw", { enumerable: false, value: raw });
+    return Object.assign(r, raw);
+}
+exports.asyncMap = asyncMap;
+/**
+* Same as asyncMap, but casts the properties to ImageData in typescript
+*/
+function webpackImages(input) {
+    return asyncMap(input);
+}
+exports.webpackImages = webpackImages;
+class ImageDataSet {
+    constructor() {
+        this.buffers = [];
+    }
+    matchBest(img, x, y, max) {
+        let best = null;
+        let bestscore = max;
+        for (let a = 0; a < this.buffers.length; a++) {
+            let score = img.pixelCompare(this.buffers[a], x, y, bestscore);
+            if (isFinite(score) && (bestscore == undefined || score < bestscore)) {
+                bestscore = score;
+                best = a;
+            }
+        }
+        if (best == null) {
+            return null;
+        }
+        return { index: best, score: bestscore };
+    }
+    static fromFilmStrip(baseimg, width) {
+        if ((baseimg.width % width) != 0) {
+            throw new Error("slice size does not fit in base img");
+        }
+        let r = new ImageDataSet();
+        for (let x = 0; x < baseimg.width; x += width) {
+            r.buffers.push(baseimg.clone(new _1.Rect(x, 0, width, baseimg.height)));
+        }
+        return r;
+    }
+    static fromFilmStripUneven(baseimg, widths) {
+        let r = new ImageDataSet();
+        let x = 0;
+        for (let w of widths) {
+            r.buffers.push(baseimg.clone(new _1.Rect(x, 0, w, baseimg.height)));
+            x += w;
+            if (x > baseimg.width) {
+                throw new Error("sampling filmstrip outside bounds");
+            }
+        }
+        if (x != baseimg.width) {
+            throw new Error("unconsumed pixels left in film strip imagedata");
+        }
+        return r;
+    }
+    static fromAtlas(baseimg, slices) {
+        let r = new ImageDataSet();
+        for (let slice of slices) {
+            r.buffers.push(baseimg.clone(slice));
+        }
+        return r;
+    }
+}
+exports.ImageDataSet = ImageDataSet;
+
+
+/***/ },
+
+/***/ "./src/base/imgref.ts"
+/*!****************************!*\
+  !*** ./src/base/imgref.ts ***!
+  \****************************/
+(__unused_webpack_module, exports, __webpack_require__) {
+
+
+Object.defineProperty(exports, "__esModule", ({ value: true }));
+exports.ImgRefData = exports.ImgRefBind = exports.ImgRefCtx = exports.ImgRef = void 0;
+const index_1 = __webpack_require__(/*! ./index */ "./src/base/index.ts");
+/**
+ * Represents an image that might be in different types of memory
+ * This is mostly used to represent images still in Alt1 memory that have
+ * not been transfered to js yet. Various a1lib api's use this type and
+ * choose the most efficient approach based on the memory type
+ */
+class ImgRef {
+    constructor(x, y, w, h) {
+        this.t = "none";
+        this.x = x;
+        this.y = y;
+        this.width = w;
+        this.height = h;
+    }
+    read(x = 0, y = 0, w = this.width, h = this.height) {
+        throw new Error("This imgref (" + this.t + ") does not support toData");
+    }
+    findSubimage(needle, sx = 0, sy = 0, w = this.width, h = this.height) {
+        return index_1.ImageDetect.findSubimage(this, needle, sx, sy, w, h);
+    }
+    toData(x = this.x, y = this.y, w = this.width, h = this.height) {
+        return this.read(x - this.x, y - this.y, w, h);
+    }
+    ;
+    containsArea(rect) {
+        return this.x <= rect.x && this.y <= rect.y && this.x + this.width >= rect.x + rect.width && this.y + this.height >= rect.y + rect.height;
+    }
+}
+exports.ImgRef = ImgRef;
+/**
+ * Represents an image in js render memory (canvas/image tag)
+ */
+class ImgRefCtx extends ImgRef {
+    constructor(img, x = 0, y = 0) {
+        if (img instanceof CanvasRenderingContext2D) {
+            super(x, y, img.canvas.width, img.canvas.height);
+            this.ctx = img;
+        }
+        else {
+            super(x, y, img.width, img.height);
+            if (img instanceof HTMLCanvasElement) {
+                this.ctx = img.getContext("2d", { willReadFrequently: true });
+            }
+            else {
+                var cnv = document.createElement("canvas");
+                cnv.width = img.width;
+                cnv.height = img.height;
+                this.ctx = cnv.getContext("2d", { willReadFrequently: true });
+                this.ctx.drawImage(img, 0, 0);
+            }
+        }
+        this.t = "ctx";
+    }
+    read(x = 0, y = 0, w = this.width, h = this.height) {
+        return this.ctx.getImageData(x, y, w, h);
+    }
+}
+exports.ImgRefCtx = ImgRefCtx;
+/**
+ * Represents in image in Alt1 memory, This type of image can be searched for subimages
+ * very efficiently and transfering the full image to js can be avoided this way
+ */
+class ImgRefBind extends ImgRef {
+    constructor(handle, x = 0, y = 0, w = 0, h = 0) {
+        super(x, y, w, h);
+        this.handle = handle;
+        this.t = "bind";
+    }
+    read(x = 0, y = 0, w = this.width, h = this.height) {
+        return (0, index_1.transferImageData)(this.handle, x, y, w, h);
+    }
+}
+exports.ImgRefBind = ImgRefBind;
+/**
+ * Represents an image in js memory
+ */
+class ImgRefData extends ImgRef {
+    constructor(buf, x = 0, y = 0) {
+        super(x, y, buf.width, buf.height);
+        this.buf = buf;
+        this.t = "data";
+    }
+    read(x = 0, y = 0, w = this.width, h = this.height) {
+        if (x == 0 && y == 0 && w == this.width && h == this.height) {
+            return this.buf;
+        }
+        var r = new ImageData(w, h);
+        for (var b = y; b < y + h; b++) {
+            for (var a = x; a < x + w; a++) {
+                var i1 = (a - x) * 4 + (b - y) * w * 4;
+                var i2 = a * 4 + b * 4 * this.buf.width;
+                r.data[i1] = this.buf.data[i2];
+                r.data[i1 + 1] = this.buf.data[i2 + 1];
+                r.data[i1 + 2] = this.buf.data[i2 + 2];
+                r.data[i1 + 3] = this.buf.data[i2 + 3];
+            }
+        }
+        return r;
+    }
+}
+exports.ImgRefData = ImgRefData;
+
+
+/***/ },
+
+/***/ "./src/base/index.ts"
+/*!***************************!*\
+  !*** ./src/base/index.ts ***!
+  \***************************/
+(__unused_webpack_module, exports, __webpack_require__) {
+
+
+var __createBinding = (this && this.__createBinding) || (Object.create ? (function(o, m, k, k2) {
+    if (k2 === undefined) k2 = k;
+    var desc = Object.getOwnPropertyDescriptor(m, k);
+    if (!desc || ("get" in desc ? !m.__esModule : desc.writable || desc.configurable)) {
+      desc = { enumerable: true, get: function() { return m[k]; } };
+    }
+    Object.defineProperty(o, k2, desc);
+}) : (function(o, m, k, k2) {
+    if (k2 === undefined) k2 = k;
+    o[k2] = m[k];
+}));
+var __setModuleDefault = (this && this.__setModuleDefault) || (Object.create ? (function(o, v) {
+    Object.defineProperty(o, "default", { enumerable: true, value: v });
+}) : function(o, v) {
+    o["default"] = v;
+});
+var __importStar = (this && this.__importStar) || function (mod) {
+    if (mod && mod.__esModule) return mod;
+    var result = {};
+    if (mod != null) for (var k in mod) if (k !== "default" && Object.prototype.hasOwnProperty.call(mod, k)) __createBinding(result, mod, k);
+    __setModuleDefault(result, mod);
+    return result;
+};
+var __exportStar = (this && this.__exportStar) || function(m, exports) {
+    for (var p in m) if (p !== "default" && !Object.prototype.hasOwnProperty.call(exports, p)) __createBinding(exports, m, p);
+};
+var __importDefault = (this && this.__importDefault) || function (mod) {
+    return (mod && mod.__esModule) ? mod : { "default": mod };
+};
+Object.defineProperty(exports, "__esModule", ({ value: true }));
+exports.imageDataFromUrl = exports.ImageDataSet = exports.findSubbuffer = exports.simpleCompare = exports.findSubimage = exports.webpackImages = exports.NodePolyfill = exports.ImageData = exports.Rect = exports.PasteInput = exports.ImageDetect = void 0;
+__webpack_require__(/*! ./declarations */ "./src/base/declarations.ts");
+exports.ImageDetect = __importStar(__webpack_require__(/*! ./imagedetect */ "./src/base/imagedetect.ts"));
+exports.PasteInput = __importStar(__webpack_require__(/*! ./pasteinput */ "./src/base/pasteinput.ts"));
+var rect_1 = __webpack_require__(/*! ./rect */ "./src/base/rect.ts");
+Object.defineProperty(exports, "Rect", ({ enumerable: true, get: function () { return __importDefault(rect_1).default; } }));
+var imagedata_extensions_1 = __webpack_require__(/*! ./imagedata-extensions */ "./src/base/imagedata-extensions.ts");
+Object.defineProperty(exports, "ImageData", ({ enumerable: true, get: function () { return imagedata_extensions_1.ImageData; } }));
+exports.NodePolyfill = __importStar(__webpack_require__(/*! ./nodepolyfill */ "./src/base/nodepolyfill.ts"));
+__exportStar(__webpack_require__(/*! ./imgref */ "./src/base/imgref.ts"), exports);
+__exportStar(__webpack_require__(/*! ./wrapper */ "./src/base/wrapper.ts"), exports);
+var imagedetect_1 = __webpack_require__(/*! ./imagedetect */ "./src/base/imagedetect.ts");
+Object.defineProperty(exports, "webpackImages", ({ enumerable: true, get: function () { return imagedetect_1.webpackImages; } }));
+Object.defineProperty(exports, "findSubimage", ({ enumerable: true, get: function () { return imagedetect_1.findSubimage; } }));
+Object.defineProperty(exports, "simpleCompare", ({ enumerable: true, get: function () { return imagedetect_1.simpleCompare; } }));
+Object.defineProperty(exports, "findSubbuffer", ({ enumerable: true, get: function () { return imagedetect_1.findSubbuffer; } }));
+Object.defineProperty(exports, "ImageDataSet", ({ enumerable: true, get: function () { return imagedetect_1.ImageDataSet; } }));
+Object.defineProperty(exports, "imageDataFromUrl", ({ enumerable: true, get: function () { return imagedetect_1.imageDataFromUrl; } }));
+
+
+/***/ },
+
+/***/ "./src/base/nodepolyfill.ts"
+/*!**********************************!*\
+  !*** ./src/base/nodepolyfill.ts ***!
+  \**********************************/
+(__unused_webpack_module, exports, __webpack_require__) {
+
+
+//nodejs and electron polyfills for web api's
+//commented out type info as that breaks webpack with optional dependencies
+Object.defineProperty(exports, "__esModule", ({ value: true }));
+exports.imageDataFromBuffer = exports.imageDataFromBase64 = exports.imageDataToFileBytes = exports.createCanvas = exports.imageDataToDrawable = exports.requireElectronCommon = exports.requireNodeCanvas = exports.requireSharp = exports.polyfillRequire = void 0;
+const index_1 = __webpack_require__(/*! ./index */ "./src/base/index.ts");
+const imagedetect_1 = __webpack_require__(/*! ./imagedetect */ "./src/base/imagedetect.ts");
+var requirefunction = null;
+/**
+ * Call this function to let the libs require extra dependencies on nodejs in order
+ * to polyfill some browser api's (mostly image compression/decompression)
+ * `NodePolifill.polyfillRequire(require);` should solve most cases
+ */
+function polyfillRequire(requirefn) {
+    requirefunction = requirefn;
+}
+exports.polyfillRequire = polyfillRequire;
+function requireSharp() {
+    try {
+        if (requirefunction) {
+            return requirefunction("sharp");
+        }
+        else {
+            return __webpack_require__(/* webpackIgnore: true */ /*! sharp */ "sharp"); // as typeof import("sharp");
+        }
+    }
+    catch (e) { }
+    return null;
+}
+exports.requireSharp = requireSharp;
+function requireNodeCanvas() {
+    //attempt to require sharp first, after loading canvas the module sharp fails to load
+    requireSharp();
+    try {
+        if (requirefunction) {
+            return requirefunction("canvas");
+        }
+        else {
+            return __webpack_require__(/* webpackIgnore: true */ /*! canvas */ "canvas"); // as typeof import("sharp");
+        }
+    }
+    catch (e) { }
+    return null;
+}
+exports.requireNodeCanvas = requireNodeCanvas;
+function requireElectronCommon() {
+    try {
+        if (requirefunction) {
+            return requirefunction("electron/common");
+        }
+        else {
+            return __webpack_require__(/* webpackIgnore: true */ /*! electron/common */ "electron/common");
+        }
+    }
+    catch (e) { }
+    return null;
+}
+exports.requireElectronCommon = requireElectronCommon;
+function imageDataToDrawable(buf) {
+    let nodecnv = requireNodeCanvas();
+    if (!nodecnv) {
+        throw new Error("couldn't find built-in canvas or the module 'canvas'");
+    }
+    return new nodecnv.ImageData(buf.data, buf.width, buf.height);
+}
+exports.imageDataToDrawable = imageDataToDrawable;
+function createCanvas(w, h) {
+    let nodecnv = requireNodeCanvas();
+    if (!nodecnv) {
+        throw new Error("couldn't find built-in canvas or the module 'canvas'");
+    }
+    return nodecnv.createCanvas(w, h);
+}
+exports.createCanvas = createCanvas;
+function flipBGRAtoRGBA(data) {
+    for (let i = 0; i < data.length; i += 4) {
+        let tmp = data[i + 2];
+        data[i + 2] = data[i + 0];
+        data[i + 0] = tmp;
+    }
+}
+async function imageDataToFileBytes(buf, format, quality) {
+    //use the electron API if we're in electron
+    var electronCommon;
+    var sharp;
+    if (electronCommon = requireElectronCommon()) {
+        let nativeImage = electronCommon.nativeImage;
+        //need to copy the buffer in order to flip it without destroying the original
+        let bufcpy = Buffer.from(buf.data.slice(buf.data.byteOffset, buf.data.byteLength));
+        flipBGRAtoRGBA(bufcpy);
+        let nativeimg = nativeImage.createFromBitmap(bufcpy, { width: buf.width, height: buf.height });
+        return nativeimg.toPNG();
+    }
+    else if (sharp = requireSharp()) {
+        let img = sharp(Buffer.from(buf.data.buffer), { raw: { width: buf.width, height: buf.height, channels: 4 } });
+        if (format == "image/png") {
+            img.png();
+        }
+        else if (format == "image/webp") {
+            var opts = { quality: 80 };
+            if (typeof quality == "number") {
+                opts.quality = quality * 100;
+            }
+            img.webp(opts);
+        }
+        else {
+            throw new Error("unknown image format: " + format);
+        }
+        return await img.toBuffer({ resolveWithObject: false }).buffer;
+    }
+    throw new Error("coulnd't find build-in image compression methods or the module 'electron/common' or 'sharp'");
+}
+exports.imageDataToFileBytes = imageDataToFileBytes;
+function imageDataFromBase64(base64) {
+    return imageDataFromBuffer(Buffer.from(base64, "base64"));
+}
+exports.imageDataFromBase64 = imageDataFromBase64;
+async function imageDataFromBuffer(buffer) {
+    (0, imagedetect_1.clearPngColorspace)(buffer);
+    //use the electron API if we're in electron
+    var electronCommon;
+    var nodecnv;
+    if (electronCommon = requireElectronCommon()) {
+        let nativeImage = electronCommon.nativeImage;
+        let img = nativeImage.createFromBuffer(buffer);
+        let pixels = img.toBitmap();
+        let size = img.getSize();
+        let pixbuf = new Uint8ClampedArray(pixels.buffer, pixels.byteOffset, pixels.byteLength);
+        flipBGRAtoRGBA(pixbuf);
+        return new index_1.ImageData(pixbuf, size.width, size.height);
+    }
+    else if (nodecnv = requireNodeCanvas()) {
+        return new Promise((done, err) => {
+            let img = new nodecnv.Image();
+            img.onerror = err;
+            img.onload = () => {
+                var cnv = nodecnv.createCanvas(img.naturalWidth, img.naturalHeight);
+                var ctx = cnv.getContext("2d");
+                ctx.drawImage(img, 0, 0);
+                var data = ctx.getImageData(0, 0, img.naturalWidth, img.naturalHeight);
+                //use our own class
+                done(new index_1.ImageData(data.data, data.width, data.height));
+            };
+            img.src = Buffer.from(buffer.buffer, buffer.byteOffset, buffer.byteLength);
+        });
+    }
+    throw new Error("couldn't find built-in canvas, module 'electron/common' or the module 'canvas'");
+}
+exports.imageDataFromBuffer = imageDataFromBuffer;
+
+
+/***/ },
+
+/***/ "./src/base/pasteinput.ts"
+/*!********************************!*\
+  !*** ./src/base/pasteinput.ts ***!
+  \********************************/
+(__unused_webpack_module, exports, __webpack_require__) {
+
+
+var __createBinding = (this && this.__createBinding) || (Object.create ? (function(o, m, k, k2) {
+    if (k2 === undefined) k2 = k;
+    var desc = Object.getOwnPropertyDescriptor(m, k);
+    if (!desc || ("get" in desc ? !m.__esModule : desc.writable || desc.configurable)) {
+      desc = { enumerable: true, get: function() { return m[k]; } };
+    }
+    Object.defineProperty(o, k2, desc);
+}) : (function(o, m, k, k2) {
+    if (k2 === undefined) k2 = k;
+    o[k2] = m[k];
+}));
+var __setModuleDefault = (this && this.__setModuleDefault) || (Object.create ? (function(o, v) {
+    Object.defineProperty(o, "default", { enumerable: true, value: v });
+}) : function(o, v) {
+    o["default"] = v;
+});
+var __importStar = (this && this.__importStar) || function (mod) {
+    if (mod && mod.__esModule) return mod;
+    var result = {};
+    if (mod != null) for (var k in mod) if (k !== "default" && Object.prototype.hasOwnProperty.call(mod, k)) __createBinding(result, mod, k);
+    __setModuleDefault(result, mod);
+    return result;
+};
+Object.defineProperty(exports, "__esModule", ({ value: true }));
+exports.fileDialog = exports.start = exports.startDragNDrop = exports.triggerPaste = exports.unlisten = exports.listen = exports.lastref = void 0;
+const index_1 = __webpack_require__(/*! ./index */ "./src/base/index.ts");
+const ImageDetect = __importStar(__webpack_require__(/*! ./imagedetect */ "./src/base/imagedetect.ts"));
+var listeners = [];
+var started = false;
+var dndStarted = false;
+var pasting = false;
+exports.lastref = null;
+function listen(func, errorfunc, dragndrop) {
+    listeners.push({ cb: func, error: errorfunc });
+    if (!started) {
+        start();
+    }
+    if (dragndrop && !dndStarted) {
+        startDragNDrop();
+    }
+}
+exports.listen = listen;
+function unlisten(func) {
+    let i = listeners.findIndex(c => c.cb == func);
+    if (i != -1) {
+        listeners.splice(i, 1);
+    }
+}
+exports.unlisten = unlisten;
+/**
+ * currently used in multiple document situations (iframe), might be removed in the future
+ */
+function triggerPaste(img) {
+    exports.lastref = img;
+    for (var a in listeners) {
+        listeners[a].cb(exports.lastref);
+    }
+}
+exports.triggerPaste = triggerPaste;
+function pasted(img) {
+    pasting = false;
+    triggerPaste(new index_1.ImgRefCtx(img));
+}
+function error(error, mes) {
+    var _a, _b;
+    pasting = false;
+    for (var a in listeners) {
+        (_b = (_a = listeners[a]).error) === null || _b === void 0 ? void 0 : _b.call(_a, mes, error);
+    }
+}
+function startDragNDrop() {
+    var getitem = function (items) {
+        var foundimage = "";
+        for (var a = 0; a < items.length; a++) {
+            var item = items[a];
+            var m = item.type.match(/^image\/(\w+)$/);
+            if (m) {
+                if (m[1] == "png") {
+                    return item;
+                }
+                else {
+                    foundimage = m[1];
+                }
+            }
+        }
+        if (foundimage) {
+            error("notpng", "The image you uploaded is not a .png image. Other image type have compression noise and can't be used for image detection.");
+        }
+        return null;
+    };
+    window.addEventListener("dragover", function (e) {
+        e.preventDefault();
+    });
+    window.addEventListener("drop", function (e) {
+        if (!e.dataTransfer) {
+            return;
+        }
+        var item = getitem(e.dataTransfer.items);
+        e.preventDefault();
+        if (!item) {
+            return;
+        }
+        fromFile(item.getAsFile());
+    });
+}
+exports.startDragNDrop = startDragNDrop;
+function start() {
+    if (started) {
+        return;
+    }
+    started = true;
+    //determine if we have a clipboard api
+    //try{a=new Event("clipboard"); a="clipboardData" in a;}
+    //catch(e){a=false;}
+    var ischrome = !!navigator.userAgent.match(/Chrome/) && !navigator.userAgent.match(/Edge/);
+    //old method breaks after chrome 41, revert to good old user agent sniffing
+    //nvm, internet explorer (edge) decided that it wants to be chrome, however fails at delivering
+    //turns out this one is interesting, edge is a hybrid between the paste api's
+    var apipasted = function (e) {
+        if (!e.clipboardData) {
+            return;
+        }
+        for (var a = 0; a < e.clipboardData.items.length; a++) { //loop all data types
+            if (e.clipboardData.items[a].type.indexOf("image") != -1) {
+                var file = e.clipboardData.items[a].getAsFile();
+                if (file) {
+                    var img = new Image();
+                    img.src = (window.URL || window.webkitURL).createObjectURL(file);
+                    if (img.width > 0) {
+                        pasted(img);
+                    }
+                    else {
+                        img.onload = function () { pasted(img); };
+                    }
+                }
+            }
+        }
+    };
+    if (ischrome) {
+        document.addEventListener("paste", apipasted);
+    }
+    else {
+        var catcher = document.createElement("div");
+        catcher.setAttribute("contenteditable", "");
+        catcher.className = "forcehidden"; //retarded ie safety/bug, cant apply styles using js//TODO i don't even know what's going on
+        catcher.onpaste = function (e) {
+            if (e.clipboardData && e.clipboardData.items) {
+                apipasted(e);
+                return;
+            }
+            setTimeout(function () {
+                var b = catcher.children[0];
+                if (!b || b.tagName != "IMG") {
+                    return;
+                }
+                var img = new Image();
+                img.src = b.src;
+                var a = img.src.match(/^data:([\w\/]+);/);
+                if (img.width > 0) {
+                    pasted(img);
+                }
+                else {
+                    img.onload = function () { pasted(img); };
+                }
+                catcher.innerHTML = "";
+            }, 1);
+        };
+        document.body.appendChild(catcher);
+    }
+    //detect if ctrl-v is pressed and focus catcher if needed
+    document.addEventListener("keydown", function (e) {
+        if (e.target.tagName == "INPUT") {
+            return;
+        }
+        if (e.keyCode != "V".charCodeAt(0) || !e.ctrlKey) {
+            return;
+        }
+        pasting = true;
+        setTimeout(function () {
+            if (pasting) {
+                error("noimg", "You pressed Ctrl+V, but no image was pasted by your browser, make sure your clipboard contains an image, and not a link to an image.");
+            }
+        }, 1000);
+        if (catcher) {
+            catcher.focus();
+        }
+    });
+}
+exports.start = start;
+function fileDialog() {
+    var fileinput = document.createElement("input");
+    fileinput.type = "file";
+    fileinput.accept = "image/png";
+    fileinput.onchange = function () { if (fileinput.files && fileinput.files[0]) {
+        fromFile(fileinput.files[0]);
+    } };
+    fileinput.click();
+    return fileinput;
+}
+exports.fileDialog = fileDialog;
+function fromFile(file) {
+    if (!file) {
+        return;
+    }
+    var reader = new FileReader();
+    reader.onload = function () {
+        var bytearray = new Uint8Array(reader.result);
+        if (ImageDetect.isPngBuffer(bytearray)) {
+            ImageDetect.clearPngColorspace(bytearray);
+        }
+        var blob = new Blob([bytearray], { type: "image/png" });
+        var img = new Image();
+        var bloburl = URL.createObjectURL(blob);
+        img.onerror = () => {
+            URL.revokeObjectURL(bloburl);
+            error("invalidfile", "The file you uploaded could not be opened as an image.");
+        };
+        img.src = bloburl;
+        if (img.width > 0) {
+            pasted(img);
+            URL.revokeObjectURL(bloburl);
+        }
+        else {
+            img.onload = function () {
+                pasted(img);
+                URL.revokeObjectURL(bloburl);
+            };
+        }
+    };
+    reader.readAsArrayBuffer(file);
+}
+
+
+/***/ },
+
+/***/ "./src/base/rect.ts"
+/*!**************************!*\
+  !*** ./src/base/rect.ts ***!
+  \**************************/
+(__unused_webpack_module, exports) {
+
+
+//util class for rectangle maths
+//TODO shit this sucks can we remove it again?
+//more of a shorthand to get {x,y,width,height} than a class
+//kinda starting to like it again
+//TODO remove rant
+Object.defineProperty(exports, "__esModule", ({ value: true }));
+;
+/**
+ * Simple rectangle class with some util functions
+ */
+class Rect {
+    constructor(x, y, w, h) {
+        this.x = x;
+        this.y = y;
+        this.width = w;
+        this.height = h;
+    }
+    static fromArgs(...args) {
+        if (typeof args[0] == "object") {
+            return new Rect(args[0].x, args[0].y, args[0].width, args[0].height);
+        }
+        else if (typeof args[0] == "number" && args.length >= 4) {
+            return new Rect(args[0], args[1], args[2], args[3]);
+        }
+        else {
+            throw new Error("invalid rect args");
+        }
+    }
+    /**
+     * Resizes this Rect to include the full size of a given second rectangle
+     */
+    union(r2) {
+        var x = Math.min(this.x, r2.x);
+        var y = Math.min(this.y, r2.y);
+        this.width = Math.max(this.x + this.width, r2.x + r2.width) - x;
+        this.height = Math.max(this.y + this.height, r2.y + r2.height) - y;
+        this.x = x;
+        this.y = y;
+        return this;
+    }
+    /**
+     * Resizes this Rect to include a given point
+     */
+    includePoint(x, y) {
+        this.union(new Rect(x, y, 0, 0));
+    }
+    /**
+     * Grows the rectangle with the given dimensions
+     */
+    inflate(w, h) {
+        this.x -= w;
+        this.y -= h;
+        this.width += 2 * w;
+        this.height += 2 * h;
+    }
+    /**
+     * Resizes this Rect to the area that overlaps a given Rect
+     * width and height will be set to 0 if the intersection does not exist
+     */
+    intersect(r2) {
+        if (this.x < r2.x) {
+            this.width -= r2.x - this.x;
+            this.x = r2.x;
+        }
+        if (this.y < r2.y) {
+            this.height -= r2.y - this.y;
+            this.y = r2.y;
+        }
+        this.width = Math.min(this.x + this.width, r2.x + r2.width) - this.x;
+        this.height = Math.min(this.y + this.height, r2.y + r2.height) - this.y;
+        if (this.width <= 0 || this.height <= 0) {
+            this.width = 0;
+            this.height = 0;
+        }
+    }
+    /**
+     * Returns wether this Rect has at least one pixel overlap with a given Rect
+     */
+    overlaps(r2) {
+        return this.x < r2.x + r2.width && this.x + this.width > r2.x && this.y < r2.y + r2.height && this.y + this.height > r2.y;
+    }
+    /**
+     * Returns wether a given Rect fits completely inside this Rect
+     * @param r2
+     */
+    contains(r2) {
+        return this.x <= r2.x && this.x + this.width >= r2.x + r2.width && this.y <= r2.y && this.y + this.height >= r2.y + r2.height;
+    }
+    /**
+     * Returns wether a given point lies inside this Rect
+     */
+    containsPoint(x, y) {
+        return this.x <= x && this.x + this.width > x && this.y <= y && this.y + this.height > y;
+    }
+}
+exports["default"] = Rect;
+
+
+/***/ },
+
+/***/ "./src/base/wrapper.ts"
+/*!*****************************!*\
+  !*** ./src/base/wrapper.ts ***!
+  \*****************************/
+(__unused_webpack_module, exports, __webpack_require__) {
+
+
+var __importDefault = (this && this.__importDefault) || function (mod) {
+    return (mod && mod.__esModule) ? mod : { "default": mod };
+};
+Object.defineProperty(exports, "__esModule", ({ value: true }));
+exports.captureStream = exports.captureMultiAsync = exports.captureAsync = exports.ImageStreamReader = exports.once = exports.removeListener = exports.on = exports.addResizeElement = exports.getMousePosition = exports.hasAlt1Version = exports.resetEnvironment = exports.identifyApp = exports.unmixColor = exports.mixColor = exports.encodeImageString = exports.decodeImageString = exports.transferImageData = exports.captureHoldFullRs = exports.captureHoldScreen = exports.captureHold = exports.capture = exports.getdisplaybounds = exports.requireAlt1 = exports.openbrowser = exports.skinName = exports.hasAlt1 = exports.newestversion = exports.Alt1Error = exports.NoAlt1Error = void 0;
+const rect_1 = __importDefault(__webpack_require__(/*! ./rect */ "./src/base/rect.ts"));
+const imgref_1 = __webpack_require__(/*! ./imgref */ "./src/base/imgref.ts");
+const imagedata_extensions_1 = __webpack_require__(/*! ./imagedata-extensions */ "./src/base/imagedata-extensions.ts");
+__webpack_require__(/*! ./alt1api */ "./src/base/alt1api.ts");
+/**
+ * Thrown when a method is called that can not be used outside of Alt1
+ */
+class NoAlt1Error extends Error {
+    constructor() {
+        super();
+        this.message = "This method can not be ran outside of Alt1";
+    }
+}
+exports.NoAlt1Error = NoAlt1Error;
+;
+/**
+ * Thrown when the Alt1 API returns an invalid result
+ * Errors of a different type are throw when internal Alt1 errors occur
+ */
+class Alt1Error extends Error {
+}
+exports.Alt1Error = Alt1Error;
+/**
+ * The latest Alt1 version
+ */
+exports.newestversion = "1.5.5";
+/**
+ * Whether the Alt1 API is available
+ */
+exports.hasAlt1 = (typeof alt1 != "undefined");
+/**
+ * The name of the Alt1 interface skin. (Always "default" if running in a browser)
+ */
+exports.skinName = exports.hasAlt1 ? alt1.skinName : "default";
+/**
+ * Max number of bytes that can be sent by alt1 in one function
+ * Not completely sure why this number is different than window.alt1.maxtranfer
+ */
+var maxtransfer = 4000000;
+/**
+ * Open a link in the default browser
+ * @deprecated use window.open instead
+ */
+function openbrowser(url) {
+    if (exports.hasAlt1) {
+        alt1.openBrowser(url);
+    }
+    else {
+        window.open(url, '_blank');
+    }
+}
+exports.openbrowser = openbrowser;
+/**
+ * Throw if Alt1 API is not available
+ */
+function requireAlt1() {
+    if (!exports.hasAlt1) {
+        throw new NoAlt1Error();
+    }
+}
+exports.requireAlt1 = requireAlt1;
+/**
+ * Returns an object with a rectangle that spans all screens
+ */
+function getdisplaybounds() {
+    if (!exports.hasAlt1) {
+        return false;
+    }
+    return new rect_1.default(alt1.screenX, alt1.screenY, alt1.screenWidth, alt1.screenHeight);
+}
+exports.getdisplaybounds = getdisplaybounds;
+/**
+ * gets an imagebuffer with pixel data about the requested region
+ */
+function capture(...args) {
+    //TODO change null return on error into throw instead (x3)
+    if (!exports.hasAlt1) {
+        throw new NoAlt1Error();
+    }
+    var rect = rect_1.default.fromArgs(...args);
+    if (alt1.capture) {
+        return new imagedata_extensions_1.ImageData(alt1.capture(rect.x, rect.y, rect.width, rect.height), rect.width, rect.height);
+    }
+    var buf = new imagedata_extensions_1.ImageData(rect.width, rect.height);
+    if (rect.width * rect.height * 4 <= maxtransfer) {
+        var data = alt1.getRegion(rect.x, rect.y, rect.width, rect.height);
+        if (!data) {
+            return null;
+        }
+        decodeImageString(data, buf, 0, 0, rect.width, rect.height);
+    }
+    else {
+        //split up the request to to exceed the single transfer limit (for now)
+        var x1 = rect.x;
+        var ref = alt1.bindRegion(rect.x, rect.y, rect.width, rect.height);
+        if (ref <= 0) {
+            return null;
+        }
+        while (x1 < rect.x + rect.width) {
+            var x2 = Math.min(rect.x + rect.width, Math.floor(x1 + (maxtransfer / 4 / rect.height)));
+            var data = alt1.bindGetRegion(ref, x1, rect.y, x2 - x1, rect.height);
+            if (!data) {
+                return null;
+            }
+            decodeImageString(data, buf, x1 - rect.x, 0, x2 - x1, rect.height);
+            x1 = x2;
+        }
+    }
+    return buf;
+}
+exports.capture = capture;
+/**
+ * Makes alt1 bind an area of the rs client in memory without sending it to the js client
+ * returns an imgref object which can be used to get pixel data using the imgreftobuf function
+ * currently only one bind can exist per app and the ref in (v) will always be 1
+ */
+function captureHold(x, y, w, h) {
+    x = Math.round(x);
+    y = Math.round(y);
+    w = Math.round(w);
+    h = Math.round(h);
+    requireAlt1();
+    var r = alt1.bindRegion(x, y, w, h);
+    if (r <= 0) {
+        throw new Alt1Error("capturehold failed");
+    }
+    return new imgref_1.ImgRefBind(r, x, y, w, h);
+}
+exports.captureHold = captureHold;
+/**
+ * Same as captureHoldRegion, but captures the screen instead of the rs client. it also uses screen coordinates instead and can capture outside of the rs client
+ */
+function captureHoldScreen(x, y, w, h) {
+    x = Math.round(x);
+    y = Math.round(y);
+    w = Math.round(w);
+    h = Math.round(h);
+    requireAlt1();
+    var r = alt1.bindScreenRegion(x, y, w, h);
+    if (r <= 0) {
+        return false;
+    }
+    return new imgref_1.ImgRefBind(r, x, y, w, h);
+}
+exports.captureHoldScreen = captureHoldScreen;
+/**
+ * bind the full rs window
+ */
+function captureHoldFullRs() {
+    return captureHold(0, 0, alt1.rsWidth, alt1.rsHeight);
+}
+exports.captureHoldFullRs = captureHoldFullRs;
+/**
+ * returns a subregion from a bound image
+ * used internally in imgreftobuf if imgref is a bound image
+ * @deprecated This should be handled internall by the imgrefbind.toData method
+ */
+function transferImageData(handle, x, y, w, h) {
+    x = Math.round(x);
+    y = Math.round(y);
+    w = Math.round(w);
+    h = Math.round(h);
+    requireAlt1();
+    if (alt1.bindGetRegionBuffer) {
+        return new imagedata_extensions_1.ImageData(alt1.bindGetRegionBuffer(handle, x, y, w, h), w, h);
+    }
+    var r = new imagedata_extensions_1.ImageData(w, h);
+    var x1 = x;
+    while (true) { //split up the request to to exceed the single transfer limit (for now)
+        var x2 = Math.min(x + w, Math.floor(x1 + (maxtransfer / 4 / h)));
+        var a = alt1.bindGetRegion(handle, x1, y, x2 - x1, h);
+        if (!a) {
+            throw new Alt1Error();
+        }
+        decodeImageString(a, r, x1 - x, 0, x2 - x1, h);
+        x1 = x2;
+        if (x1 == x + w) {
+            break;
+        }
+        ;
+    }
+    return r;
+}
+exports.transferImageData = transferImageData;
+/**
+ * decodes a returned string from alt1 to an imagebuffer. You generally never have to do this yourself
+ */
+function decodeImageString(imagestring, target, x, y, w, h) {
+    var bin = atob(imagestring);
+    var bytes = target.data;
+    w |= 0;
+    h |= 0;
+    var offset = 4 * x + 4 * y * target.width;
+    var target_width = target.width | 0;
+    for (var a = 0; a < w; a++) {
+        for (var b = 0; b < h; b++) {
+            var i1 = (offset + (a * 4 | 0) + (b * target_width * 4 | 0)) | 0;
+            var i2 = ((a * 4 | 0) + (b * 4 * w | 0)) | 0;
+            bytes[i1 + 0 | 0] = bin.charCodeAt(i2 + 2 | 0); //fix weird red/blue swap in c#
+            bytes[i1 + 1 | 0] = bin.charCodeAt(i2 + 1 | 0);
+            bytes[i1 + 2 | 0] = bin.charCodeAt(i2 + 0 | 0);
+            bytes[i1 + 3 | 0] = bin.charCodeAt(i2 + 3 | 0);
+        }
+    }
+    return target;
+}
+exports.decodeImageString = decodeImageString;
+/**
+ * encodes an imagebuffer to a string
+ */
+function encodeImageString(buf, sx = 0, sy = 0, sw = buf.width, sh = buf.height) {
+    var raw = "";
+    for (var y = sy; y < sy + sh; y++) {
+        for (var x = sx; x < sx + sw; x++) {
+            var i = 4 * x + 4 * buf.width * y | 0;
+            raw += String.fromCharCode(buf.data[i + 2 | 0]);
+            raw += String.fromCharCode(buf.data[i + 1 | 0]);
+            raw += String.fromCharCode(buf.data[i + 0 | 0]);
+            raw += String.fromCharCode(buf.data[i + 3 | 0]);
+        }
+    }
+    return btoa(raw);
+}
+exports.encodeImageString = encodeImageString;
+/**
+ * mixes the given color into a single int. This format is used by alt1
+ */
+function mixColor(r, g, b, a = 255) {
+    return (b << 0) + (g << 8) + (r << 16) + (a << 24);
+}
+exports.mixColor = mixColor;
+function unmixColor(col) {
+    var r = (col >> 16) & 0xff;
+    var g = (col >> 8) & 0xff;
+    var b = (col >> 0) & 0xff;
+    return [r, g, b];
+}
+exports.unmixColor = unmixColor;
+function identifyApp(url) {
+    if (exports.hasAlt1) {
+        alt1.identifyAppUrl(url);
+    }
+}
+exports.identifyApp = identifyApp;
+function resetEnvironment() {
+    exports.hasAlt1 = (typeof alt1 != "undefined");
+    exports.skinName = exports.hasAlt1 ? alt1.skinName : "default";
+}
+exports.resetEnvironment = resetEnvironment;
+function convertAlt1Version(str) {
+    var a = str.match(/^(\d+)\.(\d+)\.(\d+)$/);
+    if (!a) {
+        throw new RangeError("Invalid version string");
+    }
+    return (+a[1]) * 1000 * 1000 + (+a[2]) * 1000 + (+a[3]) * 1;
+}
+var cachedVersionInt = -1;
+/**
+ * checks if alt1 is running and at least the given version. versionstr should be a string with the version eg: 1.3.2
+ * @param versionstr
+ */
+function hasAlt1Version(versionstr) {
+    if (!exports.hasAlt1) {
+        return false;
+    }
+    if (cachedVersionInt == -1) {
+        cachedVersionInt = alt1.versionint;
+    }
+    return cachedVersionInt >= convertAlt1Version(versionstr);
+}
+exports.hasAlt1Version = hasAlt1Version;
+/**
+ * Gets the current cursor position in the game, returns null if the rs window is not active (alt1.rsActive)
+ */
+function getMousePosition() {
+    var pos = alt1.mousePosition;
+    if (pos == -1) {
+        return null;
+    }
+    return { x: pos >>> 16, y: pos & 0xFFFF };
+}
+exports.getMousePosition = getMousePosition;
+/**
+ * Registers a given HTML element as a frame border, when this element is dragged by the user the Alt1 frame will resize accordingly
+ * Use the direction arguements to make a given direction stick to the mouse. eg. Only set left to true to make the element behave as the left border
+ * Or set all to true to move the whole window. Not all combinations are permitted
+ */
+function addResizeElement(el, left, top, right, bot) {
+    if (!exports.hasAlt1 || !alt1.userResize) {
+        return;
+    }
+    el.addEventListener("mousedown", function (e) {
+        alt1.userResize(left, top, right, bot);
+        e.preventDefault();
+    });
+}
+exports.addResizeElement = addResizeElement;
+/**
+ * Add an event listener
+ */
+function on(type, listener) {
+    if (!exports.hasAlt1) {
+        return;
+    }
+    if (!alt1.events) {
+        alt1.events = {};
+    }
+    if (!alt1.events[type]) {
+        alt1.events[type] = [];
+    }
+    alt1.events[type].push(listener);
+}
+exports.on = on;
+/**
+ * Removes an event listener
+ */
+function removeListener(type, listener) {
+    var elist = exports.hasAlt1 && alt1.events && alt1.events[type];
+    if (!elist) {
+        return;
+    }
+    var i = elist.indexOf(listener);
+    if (i == -1) {
+        return;
+    }
+    elist.splice(i, 1);
+}
+exports.removeListener = removeListener;
+/**
+ * Listens for the event to fire once and then stops listening
+ * @param event
+ * @param cb
+ */
+function once(type, listener) {
+    var fn = (e) => {
+        removeListener(type, fn);
+        listener(e);
+    };
+    on(type, fn);
+}
+exports.once = once;
+;
+/**
+ * Used to read a set of images from a binary stream returned by the Alt1 API
+ */
+class ImageStreamReader {
+    constructor(reader, ...args) {
+        this.framebuffer = null;
+        this.pos = 0;
+        this.reading = false;
+        this.closed = false;
+        //paused state
+        this.pausedindex = -1;
+        this.pausedbuffer = null;
+        this.streamreader = reader;
+        if (args[0] instanceof imagedata_extensions_1.ImageData) {
+            this.setFrameBuffer(args[0]);
+        }
+        else if (typeof args[0] == "number") {
+            this.setFrameBuffer(new imagedata_extensions_1.ImageData(args[0], args[1]));
+        }
+    }
+    /**
+     *
+     */
+    setFrameBuffer(buffer) {
+        if (this.reading) {
+            throw new Error("can't change framebuffer while reading");
+        }
+        this.framebuffer = buffer;
+    }
+    /**
+     * Closes the underlying stream and ends reading
+     */
+    close() {
+        this.streamreader.cancel();
+    }
+    /**
+     * Reads a single image from the stream
+     */
+    async nextImage() {
+        if (this.reading) {
+            throw new Error("already reading from this stream");
+        }
+        if (!this.framebuffer) {
+            throw new Error("framebuffer not set");
+        }
+        this.reading = true;
+        var synctime = -Date.now();
+        var starttime = Date.now();
+        var r = false;
+        while (!r) {
+            if (this.pausedindex != -1 && this.pausedbuffer) {
+                r = this.readChunk(this.pausedindex, this.framebuffer.data, this.pausedbuffer);
+            }
+            else {
+                synctime += Date.now();
+                var res = await this.streamreader.read();
+                synctime -= Date.now();
+                if (res.done) {
+                    throw new Error("Stream closed while reading");
+                }
+                var data = res.value;
+                r = this.readChunk(0, this.framebuffer.data, data);
+            }
+        }
+        synctime += Date.now();
+        //console.log("Decoded async image, " + this.framebuffer.width + "x" + this.framebuffer.height + " time: " + (Date.now() - starttime) + "ms (" + synctime + "ms main thread)");
+        this.reading = false;
+        return this.framebuffer;
+    }
+    readChunk(i, framedata, buffer) {
+        //very hot code, explicit int32 casting with |0 speeds it up by ~ x2
+        i = i | 0;
+        var framesize = framedata.length | 0;
+        var pos = this.pos;
+        var datalen = buffer.length | 0;
+        //var data32 = new Float64Array(buffer.buffer);
+        //var framedata32 = new Float64Array(framedata.buffer);
+        //fix possible buffer misalignment
+        //align to 16 for extra loop unrolling
+        while (i < datalen) {
+            //slow loop, fix alignment and other issues
+            while (i < datalen && pos < framesize && (pos % 16 != 0 || !((i + 16 | 0) <= datalen && (pos + 16 | 0) <= framesize))) {
+                var rel = pos;
+                if (pos % 4 == 0) {
+                    rel = rel + 2 | 0;
+                }
+                if (pos % 4 == 2) {
+                    rel = rel - 2 | 0;
+                }
+                framedata[rel | 0] = buffer[i | 0];
+                i = i + 1 | 0;
+                pos = pos + 1 | 0;
+            }
+            //fast unrolled loop for large chunks i wish js had some sort of memcpy
+            if (pos % 16 == 0) {
+                while ((i + 16 | 0) <= datalen && (pos + 16 | 0) <= framesize) {
+                    framedata[pos + 0 | 0] = buffer[i + 2 | 0];
+                    framedata[pos + 1 | 0] = buffer[i + 1 | 0];
+                    framedata[pos + 2 | 0] = buffer[i + 0 | 0];
+                    framedata[pos + 3 | 0] = buffer[i + 3 | 0];
+                    framedata[pos + 4 | 0] = buffer[i + 6 | 0];
+                    framedata[pos + 5 | 0] = buffer[i + 5 | 0];
+                    framedata[pos + 6 | 0] = buffer[i + 4 | 0];
+                    framedata[pos + 7 | 0] = buffer[i + 7 | 0];
+                    framedata[pos + 8 | 0] = buffer[i + 10 | 0];
+                    framedata[pos + 9 | 0] = buffer[i + 9 | 0];
+                    framedata[pos + 10 | 0] = buffer[i + 8 | 0];
+                    framedata[pos + 11 | 0] = buffer[i + 11 | 0];
+                    framedata[pos + 12 | 0] = buffer[i + 14 | 0];
+                    framedata[pos + 13 | 0] = buffer[i + 13 | 0];
+                    framedata[pos + 14 | 0] = buffer[i + 12 | 0];
+                    framedata[pos + 15 | 0] = buffer[i + 15 | 0];
+                    //could speed it up another x2 but wouldn't be able to swap r/b swap and possible alignment issues
+                    //framedata32[pos / 8 + 0 | 0] = data32[i / 8 + 0 | 0];
+                    //framedata32[pos / 8 + 1 | 0] = data32[i / 8 + 1 | 0];
+                    //framedata32[pos / 4 + 2 | 0] = data32[i / 4 + 2 | 0];
+                    //framedata32[pos / 4 + 3 | 0] = data32[i / 4 + 3 | 0];
+                    pos = pos + 16 | 0;
+                    i = i + 16 | 0;
+                }
+            }
+            if (pos >= framesize) {
+                this.pausedbuffer = null;
+                this.pausedindex = -1;
+                this.pos = 0;
+                if (i != buffer.length - 1) {
+                    this.pausedbuffer = buffer;
+                    this.pausedindex = i;
+                }
+                return true;
+            }
+        }
+        this.pos = pos;
+        this.pausedbuffer = null;
+        this.pausedindex = -1;
+        return false;
+    }
+}
+exports.ImageStreamReader = ImageStreamReader;
+/**
+ * Asynchronously captures a section of the game screen
+ */
+async function captureAsync(...args) {
+    requireAlt1();
+    var rect = rect_1.default.fromArgs(...args);
+    if (alt1.captureAsync) {
+        let img = await alt1.captureAsync(rect.x, rect.y, rect.width, rect.height);
+        return new imagedata_extensions_1.ImageData(img, rect.width, rect.height);
+    }
+    if (!hasAlt1Version("1.4.6")) {
+        return capture(rect.x, rect.y, rect.width, rect.height);
+    }
+    var url = "https://alt1api/pixel/getregion/" + encodeURIComponent(JSON.stringify(Object.assign(Object.assign({}, rect), { format: "raw", quality: 1 })));
+    var res = await fetch(url);
+    var imgreader = new ImageStreamReader(res.body.getReader(), rect.width, rect.height);
+    return imgreader.nextImage();
+}
+exports.captureAsync = captureAsync;
+/**
+ * Asynchronously captures multple area's. This method captures the images in the same render frame if possible
+ * @param areas
+ */
+async function captureMultiAsync(areas) {
+    requireAlt1();
+    var r = {};
+    if (alt1.captureMultiAsync) {
+        let bufs = await alt1.captureMultiAsync(areas);
+        for (let a in areas) {
+            if (!bufs[a]) {
+                r[a] = null;
+            }
+            r[a] = new imagedata_extensions_1.ImageData(bufs[a], areas[a].width, areas[a].height);
+        }
+        return r;
+    }
+    var capts = [];
+    var captids = [];
+    for (var id in areas) {
+        if (areas[id]) {
+            capts.push(areas[id]);
+            captids.push(id);
+        }
+        else {
+            r[id] = null;
+        }
+    }
+    if (capts.length == 0) {
+        return r;
+    }
+    if (!hasAlt1Version("1.5.1")) {
+        var proms = [];
+        for (var a = 0; a < capts.length; a++) {
+            proms.push(captureAsync(capts[a]));
+        }
+        var results = await Promise.all(proms);
+        for (var a = 0; a < capts.length; a++) {
+            r[captids[a]] = results[a];
+        }
+    }
+    else {
+        var res = await fetch("https://alt1api/pixel/getregionmulti/" + encodeURIComponent(JSON.stringify({ areas: capts, format: "raw", quality: 1 })));
+        var imgreader = new ImageStreamReader(res.body.getReader());
+        for (var a = 0; a < capts.length; a++) {
+            var capt = capts[a];
+            imgreader.setFrameBuffer(new imagedata_extensions_1.ImageData(capt.width, capt.height));
+            r[captids[a]] = await imgreader.nextImage();
+        }
+    }
+    return r;
+}
+exports.captureMultiAsync = captureMultiAsync;
+/**
+ * Starts capturing a realtime stream of the game. Make sure you keep reading the stream and close it when you're done or Alt1 WILL crash
+ * @param framecb Called whenever a new frame is decoded
+ * @param errorcb Called whenever an error occurs, the error is rethrown if not defined
+ * @param fps Maximum fps of the stream
+ */
+function captureStream(x, y, width, height, fps, framecb, errorcb) {
+    requireAlt1();
+    if (!hasAlt1Version("1.4.6")) {
+        throw new Alt1Error("This function is not supported in this version of Alt1");
+    }
+    var url = "https://alt1api/pixel/streamregion/" + encodeURIComponent(JSON.stringify({ x, y, width, height, fps, format: "raw" }));
+    var res = fetch(url).then(async (res) => {
+        var reader = new ImageStreamReader(res.body.getReader(), width, height);
+        try {
+            while (!reader.closed && !state.closed) {
+                var img = await reader.nextImage();
+                if (!state.closed) {
+                    framecb(img);
+                    state.framenr++;
+                }
+            }
+        }
+        catch (e) {
+            if (!state.closed) {
+                reader.close();
+                if (errorcb) {
+                    errorcb(e);
+                }
+                else {
+                    throw e;
+                }
+            }
+        }
+        if (!reader.closed && state.closed) {
+            reader.close();
+        }
+    });
+    var state = {
+        x, y, width, height,
+        framenr: 0,
+        close: () => { state.closed = true; },
+        closed: false,
+    };
+    return state;
+}
+exports.captureStream = captureStream;
+
+
+/***/ },
+
+/***/ "canvas"
+/*!*************************!*\
+  !*** external "canvas" ***!
+  \*************************/
+(module) {
+
+if(typeof __WEBPACK_EXTERNAL_MODULE_canvas__ === 'undefined') { var e = new Error("Cannot find module 'canvas'"); e.code = 'MODULE_NOT_FOUND'; throw e; }
+
+module.exports = __WEBPACK_EXTERNAL_MODULE_canvas__;
+
+/***/ },
+
+/***/ "electron/common"
+/*!**********************************!*\
+  !*** external "electron/common" ***!
+  \**********************************/
+(module) {
+
+if(typeof __WEBPACK_EXTERNAL_MODULE_electron_common__ === 'undefined') { var e = new Error("Cannot find module 'electron/common'"); e.code = 'MODULE_NOT_FOUND'; throw e; }
+
+module.exports = __WEBPACK_EXTERNAL_MODULE_electron_common__;
+
+/***/ },
+
+/***/ "sharp"
+/*!************************!*\
+  !*** external "sharp" ***!
+  \************************/
+(module) {
+
+if(typeof __WEBPACK_EXTERNAL_MODULE_sharp__ === 'undefined') { var e = new Error("Cannot find module 'sharp'"); e.code = 'MODULE_NOT_FOUND'; throw e; }
+
+module.exports = __WEBPACK_EXTERNAL_MODULE_sharp__;
+
+/***/ }
+
+/******/ 	});
+/************************************************************************/
+/******/ 	// The module cache
+/******/ 	var __webpack_module_cache__ = {};
+/******/ 	
+/******/ 	// The require function
+/******/ 	function __webpack_require__(moduleId) {
+/******/ 		// Check if module is in cache
+/******/ 		var cachedModule = __webpack_module_cache__[moduleId];
+/******/ 		if (cachedModule !== undefined) {
+/******/ 			return cachedModule.exports;
+/******/ 		}
+/******/ 		// Check if module exists (development only)
+/******/ 		if (__webpack_modules__[moduleId] === undefined) {
+/******/ 			var e = new Error("Cannot find module '" + moduleId + "'");
+/******/ 			e.code = 'MODULE_NOT_FOUND';
+/******/ 			throw e;
+/******/ 		}
+/******/ 		// Create a new module (and put it into the cache)
+/******/ 		var module = __webpack_module_cache__[moduleId] = {
+/******/ 			// no module.id needed
+/******/ 			// no module.loaded needed
+/******/ 			exports: {}
+/******/ 		};
+/******/ 	
+/******/ 		// Execute the module function
+/******/ 		__webpack_modules__[moduleId].call(module.exports, module, module.exports, __webpack_require__);
+/******/ 	
+/******/ 		// Return the exports of the module
+/******/ 		return module.exports;
+/******/ 	}
+/******/ 	
+/************************************************************************/
+/******/ 	/* webpack/runtime/global */
+/******/ 	(() => {
+/******/ 		__webpack_require__.g = (function() {
+/******/ 			if (typeof globalThis === 'object') return globalThis;
+/******/ 			try {
+/******/ 				return this || new Function('return this')();
+/******/ 			} catch (e) {
+/******/ 				if (typeof window === 'object') return window;
+/******/ 			}
+/******/ 		})();
+/******/ 	})();
+/******/ 	
+/************************************************************************/
+/******/ 	
+/******/ 	// startup
+/******/ 	// Load entry module and return exports
+/******/ 	// This entry module is referenced by other modules so it can't be inlined
+/******/ 	var __webpack_exports__ = __webpack_require__("./src/base/index.ts");
+/******/ 	
+/******/ 	return __webpack_exports__;
+/******/ })()
+;
+});
+;
+
+/* ======================== index1.js (alt1 ocr library) ======================== */
+(function webpackUniversalModuleDefinition(root, factory) {
+	if(typeof exports === 'object' && typeof module === 'object')
+		module.exports = factory(require("alt1/base"));
+	else if(typeof define === 'function' && define.amd)
+		define(["alt1/base"], factory);
+	else if(typeof exports === 'object')
+		exports["ocr"] = factory(require("alt1/base"));
+	else
+		root["OCR"] = factory(root["A1lib"]);
+})(globalThis, (__WEBPACK_EXTERNAL_MODULE_alt1_base__) => {
+return /******/ (() => { // webpackBootstrap
+/******/ 	"use strict";
+/******/ 	var __webpack_modules__ = ({
+
+/***/ "./src/ocr/index.ts"
+/*!**************************!*\
+  !*** ./src/ocr/index.ts ***!
+  \**************************/
+(__unused_webpack_module, exports, __webpack_require__) {
+
+
+Object.defineProperty(exports, "__esModule", ({ value: true }));
+exports.generateFont = exports.loadFontImage = exports.readChar = exports.readSmallCapsBackwards = exports.readLine = exports.getChatColor = exports.getChatColorMono = exports.findReadLine = exports.findChar = exports.decompose3col = exports.decomposeblack = exports.decompose2col = exports.canblend = exports.unblendTrans = exports.unblendKnownBg = exports.unblendBlackBackground = exports.debugFont = exports.debugout = exports.debug = void 0;
+const base_1 = __webpack_require__(/*! alt1/base */ "alt1/base");
+exports.debug = {
+    printcharscores: false,
+    trackread: false
+};
+exports.debugout = {};
+/**
+ * draws the font definition to a buffer and displays it in the dom for debugging purposes
+ * @param font
+ */
+function debugFont(font) {
+    var spacing = font.width + 2;
+    var buf = new base_1.ImageData(spacing * font.chars.length, font.height + 1);
+    for (var a = 0; a < buf.data.length; a += 4) {
+        buf.data[a] = buf.data[a + 1] = buf.data[a + 2] = 0;
+        buf.data[a + 3] = 255;
+    }
+    for (var a = 0; a < font.chars.length; a++) {
+        var bx = a * spacing;
+        var chr = font.chars[a];
+        for (var b = 0; b < chr.pixels.length; b += (font.shadow ? 4 : 3)) {
+            buf.setPixel(bx + chr.pixels[b], chr.pixels[b + 1], [chr.pixels[b + 2], chr.pixels[b + 2], chr.pixels[b + 2], 255]);
+            if (font.shadow) {
+                buf.setPixel(bx + chr.pixels[b], chr.pixels[b + 1], [chr.pixels[b + 3], 0, 0, 255]);
+            }
+        }
+    }
+    buf.show();
+}
+exports.debugFont = debugFont;
+function unblendBlackBackground(img, r, g, b) {
+    var rimg = new base_1.ImageData(img.width, img.height);
+    for (var i = 0; i < img.data.length; i += 4) {
+        var col = decomposeblack(img.data[i], img.data[i + 1], img.data[i + 2], r, g, b);
+        rimg.data[i + 0] = col[0] * 255;
+        rimg.data[i + 1] = rimg.data[i + 0];
+        rimg.data[i + 2] = rimg.data[i + 0];
+        rimg.data[i + 3] = 255;
+    }
+    return rimg;
+}
+exports.unblendBlackBackground = unblendBlackBackground;
+/**
+ * unblends a imagebuffer into match strength with given color
+ * the bgimg argument should contain a second image with pixel occluded by the font visible.
+ * @param img
+ * @param shadow detect black as second color
+ * @param bgimg optional second image to
+ */
+function unblendKnownBg(img, bgimg, shadow, r, g, b) {
+    if (bgimg && (img.width != bgimg.width || img.height != bgimg.height)) {
+        throw "bgimg size doesn't match";
+    }
+    var rimg = new base_1.ImageData(img.width, img.height);
+    var totalerror = 0;
+    for (var i = 0; i < img.data.length; i += 4) {
+        var col = decompose2col(img.data[i], img.data[i + 1], img.data[i + 2], r, g, b, bgimg.data[i + 0], bgimg.data[i + 1], bgimg.data[i + 2]);
+        if (shadow) {
+            if (col[2] > 0.01) {
+                console.log("high error component: " + (col[2] * 100).toFixed(1) + "%");
+            }
+            totalerror += col[2];
+            var m = 1 - col[1] - Math.abs(col[2]); //main color+black=100%-bg-error
+            rimg.data[i + 0] = m * 255;
+            rimg.data[i + 1] = col[0] / m * 255;
+            rimg.data[i + 2] = rimg.data[i + 0];
+        }
+        else {
+            rimg.data[i + 0] = col[0] * 255;
+            rimg.data[i + 1] = rimg.data[i + 0];
+            rimg.data[i + 2] = rimg.data[i + 0];
+        }
+        rimg.data[i + 3] = 255;
+    }
+    return rimg;
+}
+exports.unblendKnownBg = unblendKnownBg;
+/**
+ * Unblends a font image that is already conpletely isolated to the raw image used ingame. This is the easiest mode for pixel fonts where alpha is 0 or 255, or for extracted font files.
+ * @param img
+ * @param r
+ * @param g
+ * @param b
+ * @param shadow whether the font has a black shadow
+ */
+function unblendTrans(img, shadow, r, g, b) {
+    var rimg = new base_1.ImageData(img.width, img.height);
+    var pxlum = r + g + b;
+    for (var i = 0; i < img.data.length; i += 4) {
+        if (shadow) {
+            var lum = img.data[i + 0] + img.data[i + 1] + img.data[i + 2];
+            rimg.data[i + 0] = img.data[i + 3];
+            rimg.data[i + 1] = lum / pxlum * 255;
+            rimg.data[i + 2] = rimg.data[i + 0];
+        }
+        else {
+            rimg.data[i + 0] = img.data[i + 3];
+            rimg.data[i + 1] = rimg.data[i + 0];
+            rimg.data[i + 2] = rimg.data[i + 0];
+        }
+        rimg.data[i + 3] = 255;
+    }
+    return rimg;
+}
+exports.unblendTrans = unblendTrans;
+/**
+ * Determised wether color [rgb]m can be a result of a blend with color [rgb]1 that is p (0-1) of the mix
+ * It returns the number that the second color has to lie outside of the possible color ranges
+ * @param rm resulting color
+ * @param r1 first color of the mix (the other color is unknown)
+ * @param p the portion of the [rgb]1 in the mix (0-1)
+ */
+function canblend(rm, gm, bm, r1, g1, b1, p) {
+    var m = Math.min(50, p / (1 - p));
+    var r = rm + (rm - r1) * m;
+    var g = gm + (gm - g1) * m;
+    var b = bm + (bm - b1) * m;
+    return Math.max(0, -r, -g, -b, r - 255, g - 255, b - 255);
+}
+exports.canblend = canblend;
+/**
+ * decomposes a color in 2 given component colors and returns the amount of each color present
+ * also return a third (noise) component which is the the amount leftover orthagonal from the 2 given colors
+ */
+function decompose2col(rp, gp, bp, r1, g1, b1, r2, g2, b2) {
+    //get the normal of the error (cross-product of both colors)
+    var r3 = g1 * b2 - g2 * b1;
+    var g3 = b1 * r2 - b2 * r1;
+    var b3 = r1 * g2 - r2 * g1;
+    //normalize to length 255
+    var norm = 255 / Math.sqrt(r3 * r3 + g3 * g3 + b3 * b3);
+    r3 *= norm;
+    g3 *= norm;
+    b3 *= norm;
+    return decompose3col(rp, gp, bp, r1, g1, b1, r2, g2, b2, r3, g3, b3);
+}
+exports.decompose2col = decompose2col;
+/**
+ * decomposes a pixel in a given color component and black and returns what proportion of the second color it contains
+ * this is not as formal as decompose 2/3 and only give a "good enough" number
+ */
+function decomposeblack(rp, gp, bp, r1, g1, b1) {
+    var dr = Math.abs(rp - r1);
+    var dg = Math.abs(gp - g1);
+    var db = Math.abs(bp - b1);
+    var maxdif = Math.max(dr, dg, db);
+    return [1 - maxdif / 255];
+}
+exports.decomposeblack = decomposeblack;
+/**
+ * decomposes a color in 3 given component colors and returns the amount of each color present
+ */
+function decompose3col(rp, gp, bp, r1, g1, b1, r2, g2, b2, r3, g3, b3) {
+    //P=x*C1+y*C2+z*C3
+    //assemble as matrix 
+    //M*w=p
+    //get inverse of M
+    //dirty written out version of cramer's rule
+    var A = g2 * b3 - b2 * g3;
+    var B = g3 * b1 - b3 * g1;
+    var C = g1 * b2 - b1 * g2;
+    var D = b2 * r3 - r2 * b3;
+    var E = b3 * r1 - r3 * b1;
+    var F = b1 * r2 - r1 * b2;
+    var G = r2 * g3 - g2 * r3;
+    var H = r3 * g1 - g3 * r1;
+    var I = r1 * g2 - g1 * r2;
+    var det = r1 * A + g1 * D + b1 * G;
+    //M^-1*p=w
+    var x = (A * rp + D * gp + G * bp) / det;
+    var y = (B * rp + E * gp + H * bp) / det;
+    var z = (C * rp + F * gp + I * bp) / det;
+    return [x, y, z];
+}
+exports.decompose3col = decompose3col;
+/**
+ * brute force to the exact position of the text
+ */
+function findChar(buffer, font, col, x, y, w, h) {
+    if (x < 0) {
+        return null;
+    }
+    if (y - font.basey < 0) {
+        return null;
+    }
+    if (x + w + font.width > buffer.width) {
+        return null;
+    }
+    if (y + h - font.basey + font.height > buffer.height) {
+        return null;
+    }
+    var best = 1000; //TODO finetune score constants
+    var bestchar = null;
+    for (var cx = x; cx < x + w; cx++) {
+        for (var cy = y; cy < y + h; cy++) {
+            var chr = readChar(buffer, font, col, cx, cy, false, false);
+            if (chr != null && chr.sizescore < best) {
+                best = chr.sizescore;
+                bestchar = chr;
+            }
+        }
+    }
+    return bestchar;
+}
+exports.findChar = findChar;
+/**
+ * reads text with unknown exact coord or color. The given coord should be inside the text
+ * color selection not implemented yet
+ */
+function findReadLine(buffer, font, cols, x, y, w = -1, h = -1) {
+    if (w == -1) {
+        w = font.width + font.spacewidth;
+        x -= Math.ceil(w / 2);
+    }
+    if (h == -1) {
+        h = 7;
+        y -= 1;
+    }
+    var chr = null;
+    if (cols.length > 1) {
+        //TODO use getChatColor() instead for non-mono?
+        var sorted = getChatColorMono(buffer, new base_1.Rect(x, y - font.basey, w, h), cols);
+        //loop until we have a match (max 2 cols)
+        for (var a = 0; a < 2 && a < sorted.length && chr == null; a++) {
+            chr = findChar(buffer, font, sorted[a].col, x, y, w, h);
+        }
+    }
+    else {
+        chr = findChar(buffer, font, cols[0], x, y, w, h);
+    }
+    if (chr == null) {
+        return { debugArea: { x, y, w, h }, text: "", fragments: [] };
+    }
+    return readLine(buffer, font, cols, chr.x, chr.y, true, true);
+}
+exports.findReadLine = findReadLine;
+function getChatColorMono(buf, rect, colors) {
+    var colormap = colors.map(c => ({ col: c, score: 0 }));
+    if (rect.x < 0 || rect.y < 0 || rect.x + rect.width > buf.width || rect.y + rect.height > buf.height) {
+        return colormap;
+    }
+    var data = buf.data;
+    var maxd = 50;
+    for (var colobj of colormap) {
+        var score = 0;
+        var col = colobj.col;
+        for (var y = rect.y; y < rect.y + rect.height; y++) {
+            for (var x = rect.x; x < rect.x + rect.width; x++) {
+                var i = x * 4 + y * 4 * buf.width;
+                var d = Math.abs(data[i] - col[0]) + Math.abs(data[i + 1] - col[1]) + Math.abs(data[i + 2] - col[2]);
+                if (d < maxd) {
+                    score += maxd - d;
+                }
+            }
+        }
+        colobj.score = score;
+    }
+    return colormap.sort((a, b) => b.score - a.score);
+}
+exports.getChatColorMono = getChatColorMono;
+function unblend(r, g, b, R, G, B) {
+    var m = Math.sqrt(r * r + g * g + b * b);
+    var n = Math.sqrt(R * R + G * G + B * B);
+    var x = (r * R + g * G + b * B) / n;
+    var y = Math.sqrt(Math.max(0, m * m - x * x));
+    var r1 = Math.max(0, (63.75 - y) * 4);
+    var r2 = x / n * 255;
+    if (r2 > 255) //brighter than refcol
+     {
+        r1 = Math.max(0, r1 - r2 + 255);
+        r2 = 255;
+    }
+    return [r1, r2];
+}
+function getChatColor(buf, rect, colors) {
+    var bestscore = -1.0;
+    var best = null;
+    var b2 = 0.0;
+    var data = buf.data;
+    for (let col of colors) {
+        var score = 0.0;
+        for (var y = rect.y; y < rect.y + rect.height; y++) {
+            for (var x = rect.x; x < rect.x + rect.width; x++) {
+                if (x < 0 || x + 1 >= buf.width) {
+                    continue;
+                }
+                if (y < 0 || y + 1 >= buf.width) {
+                    continue;
+                }
+                let i1 = buf.pixelOffset(x, y);
+                let i2 = buf.pixelOffset(x + 1, y + 1);
+                var pixel1 = unblend(data[i1 + 0], data[i1 + 1], data[i1 + 2], col[0], col[1], col[2]);
+                var pixel2 = unblend(data[i2 + 0], data[i2 + 1], data[i2 + 2], col[0], col[1], col[2]);
+                //TODO this is from c# can simplify a bit
+                var s = (pixel1[0] / 255 * pixel1[1] / 255) * (pixel2[0] / 255 * (255.0 - pixel2[1]) / 255);
+                score += s;
+            }
+        }
+        if (score > bestscore) {
+            b2 = bestscore;
+            bestscore = score;
+            best = col;
+        }
+        else if (score > b2) {
+            b2 = score;
+        }
+    }
+    //Console.WriteLine("color: " + bestcol + " - " + (bestscore - b2));
+    //bestscore /= rect.width * rect.height;
+    return best;
+}
+exports.getChatColor = getChatColor;
+/**
+ * reads a line of text with exactly known position and color. y should be the y coord of the text base line, x should be the first pixel of a new character
+ */
+function readLine(buffer, font, colors, x, y, forward, backward = false) {
+    if (typeof colors[0] != "number" && colors.length == 1) {
+        colors = colors[0];
+    }
+    var multicol = typeof colors[0] != "number";
+    var allcolors = multicol ? colors : [colors];
+    var detectcolor = function (sx, sy, backward) {
+        var w = Math.floor(font.width * 1.5);
+        if (backward) {
+            sx -= w;
+        }
+        sy -= font.basey;
+        return getChatColor(buffer, { x: sx, y: sy, width: w, height: font.height }, allcolors);
+    };
+    var fragments = [];
+    var x1 = x;
+    var x2 = x;
+    var maxspaces = (typeof font.maxspaces == "number" ? font.maxspaces : 1);
+    let fragtext = "";
+    let fraghadprimary = false;
+    var lastcol = null;
+    let addfrag = (forward) => {
+        if (!fragtext) {
+            return;
+        }
+        let frag = {
+            text: fragtext,
+            color: lastcol,
+            index: 0,
+            xstart: x + (forward ? fragstartdx : fragenddx),
+            xend: x + (forward ? fragenddx : fragstartdx)
+        };
+        if (forward) {
+            fragments.push(frag);
+        }
+        else {
+            fragments.unshift(frag);
+        }
+        fragtext = "";
+        fragstartdx = dx;
+        fraghadprimary = false;
+    };
+    for (var dirforward of [true, false]) {
+        //init vars
+        if (dirforward && !forward) {
+            continue;
+        }
+        if (!dirforward && !backward) {
+            continue;
+        }
+        var dx = 0;
+        var fragstartdx = dx;
+        var fragenddx = dx;
+        var triedspaces = 0;
+        var triedrecol = false;
+        var col = multicol ? null : colors;
+        while (true) {
+            col = col || detectcolor(x + dx, y, !dirforward);
+            var chr = (col ? readChar(buffer, font, col, x + dx, y, !dirforward, true) : null);
+            if (col == null || chr == null) {
+                if (triedspaces < maxspaces) {
+                    dx += (dirforward ? 1 : -1) * font.spacewidth;
+                    triedspaces++;
+                    continue;
+                }
+                if (multicol && !triedrecol && fraghadprimary) {
+                    dx -= (dirforward ? 1 : -1) * triedspaces * font.spacewidth;
+                    triedspaces = 0;
+                    col = null;
+                    triedrecol = true;
+                    continue;
+                }
+                if (dirforward) {
+                    x2 = x + dx - font.spacewidth;
+                }
+                else {
+                    x1 = x + dx + font.spacewidth;
+                }
+                break;
+            }
+            else {
+                if (lastcol && (col[0] != lastcol[0] || col[1] != lastcol[1] || col[2] != lastcol[2])) {
+                    addfrag(dirforward);
+                }
+                var spaces = "";
+                for (var a = 0; a < triedspaces; a++) {
+                    spaces += " ";
+                }
+                if (dirforward) {
+                    fragtext += spaces + chr.chr;
+                }
+                else {
+                    fragtext = chr.chr + spaces + fragtext;
+                }
+                if (!chr.basechar.secondary) {
+                    fraghadprimary = true;
+                }
+                triedspaces = 0;
+                triedrecol = false;
+                dx += (dirforward ? 1 : -1) * chr.basechar.width;
+                fragenddx = dx;
+                lastcol = col;
+            }
+        }
+        if (lastcol && fraghadprimary) {
+            addfrag(dirforward);
+        }
+    }
+    fragments.forEach((f, i) => f.index = i);
+    return {
+        debugArea: { x: x1, y: y - 9, w: x2 - x1, h: 10 },
+        text: fragments.map(f => f.text).join(""),
+        fragments
+    };
+}
+exports.readLine = readLine;
+/**
+ * Reads a line of text that uses a smallcaps font, these fonts can have duplicate chars that only have a different amount of
+ * empty space after the char before the next char starts.
+ * The coordinates should be near the end of the string, or a rectangle with high 1 containing all points where the string can end.
+ */
+function readSmallCapsBackwards(buffer, font, cols, x, y, w = -1, h = -1) {
+    if (w == -1) {
+        w = font.width + font.spacewidth;
+        x -= Math.ceil(w / 2);
+    }
+    if (h == -1) {
+        h = 7;
+        y -= 1;
+    }
+    var matchedchar = null;
+    var sorted = (cols.length == 1 ? [{ col: cols[0], score: 1 }] : getChatColorMono(buffer, new base_1.Rect(x, y - font.basey, w, h), cols));
+    //loop until we have a match (max 2 cols)
+    for (var a = 0; a < 2 && a < sorted.length && matchedchar == null; a++) {
+        for (var cx = x + w - 1; cx >= x; cx--) {
+            var best = 1000; //TODO finetune score constants
+            var bestchar = null;
+            for (var cy = y; cy < y + h; cy++) {
+                var chr = readChar(buffer, font, sorted[a].col, cx, cy, true, false);
+                if (chr != null && chr.sizescore < best) {
+                    best = chr.sizescore;
+                    bestchar = chr;
+                }
+            }
+            if (bestchar) {
+                matchedchar = bestchar;
+                break;
+            }
+        }
+    }
+    if (matchedchar == null) {
+        return { text: "", debugArea: { x, y, w, h } };
+    }
+    return readLine(buffer, font, cols, matchedchar.x, matchedchar.y, false, true);
+}
+exports.readSmallCapsBackwards = readSmallCapsBackwards;
+/**
+ * Reads a single character at the exact given location
+ * @param x exact x location of the start of the character domain (includes part of the spacing between characters)
+ * @param y exact y location of the baseline pixel of the character
+ * @param backwards read in backwards direction, the x location should be the first pixel after the character domain in that case
+ */
+function readChar(buffer, font, col, x, y, backwards, allowSecondary) {
+    y -= font.basey;
+    var shiftx = 0;
+    var shifty = font.basey;
+    var shadow = font.shadow;
+    var debugobj = null;
+    var debugimg = null;
+    if (exports.debug.trackread) {
+        var name = x + ";" + y + " " + JSON.stringify(col);
+        if (!exports.debugout[name]) {
+            exports.debugout[name] = [];
+        }
+        debugobj = exports.debugout[name];
+    }
+    //===== make sure the full domain is inside the bitmap/buffer ======
+    if (y < 0 || y + font.height >= buffer.height) {
+        return null;
+    }
+    if (!backwards) {
+        if (x < 0 || x + font.width > buffer.width) {
+            return null;
+        }
+    }
+    else {
+        if (x - font.width < 0 || x > buffer.width) {
+            return null;
+        }
+    }
+    //====== start reading the char ======
+    var scores = [];
+    charloop: for (var chr = 0; chr < font.chars.length; chr++) {
+        var chrobj = font.chars[chr];
+        if (chrobj.secondary && !allowSecondary) {
+            continue;
+        }
+        const scoreobj = { score: 0, sizescore: 0, chr: chrobj };
+        var chrx = (backwards ? x - chrobj.width : x);
+        if (exports.debug.trackread) {
+            debugimg = new base_1.ImageData(font.width, font.height);
+        }
+        for (var a = 0; a < chrobj.pixels.length;) {
+            var i = (chrx + chrobj.pixels[a]) * 4 + (y + chrobj.pixels[a + 1]) * buffer.width * 4;
+            var penalty = 0;
+            if (!shadow) {
+                penalty = canblend(buffer.data[i], buffer.data[i + 1], buffer.data[i + 2], col[0], col[1], col[2], chrobj.pixels[a + 2] / 255);
+                a += 3;
+            }
+            else {
+                var lum = chrobj.pixels[a + 3] / 255;
+                penalty = canblend(buffer.data[i], buffer.data[i + 1], buffer.data[i + 2], col[0] * lum, col[1] * lum, col[2] * lum, chrobj.pixels[a + 2] / 255);
+                a += 4;
+            }
+            scoreobj.score += penalty;
+            // Short circuit the loop as soon as the penalty threshold (400) is reached
+            if (!debugobj && scoreobj.score > 400) {
+                continue charloop;
+            }
+            //TODO add compiler flag to this to remove it for performance
+            if (debugimg) {
+                debugimg.setPixel(chrobj.pixels[a], chrobj.pixels[a + 1], [penalty, penalty, penalty, 255]);
+            }
+        }
+        scoreobj.sizescore = scoreobj.score - chrobj.bonus;
+        if (debugobj) {
+            debugobj.push({ chr: chrobj.chr, score: scoreobj.sizescore, rawscore: scoreobj.score, img: debugimg });
+        }
+        scores.push(scoreobj);
+    }
+    if (exports.debug.printcharscores) {
+        scores.sort((a, b) => a.sizescore - b.sizescore);
+        scores.slice(0, 5).forEach(q => console.log(q.chr.chr, q.score.toFixed(3), q.sizescore.toFixed(3)));
+    }
+    let winchr = null;
+    for (const chrscore of scores) {
+        if (!winchr || (chrscore && chrscore.sizescore < winchr.sizescore))
+            winchr = chrscore;
+    }
+    if (!winchr || winchr.score > 400) {
+        return null;
+    }
+    return { chr: winchr.chr.chr, basechar: winchr.chr, x: x + shiftx, y: y + shifty, score: winchr.score, sizescore: winchr.sizescore };
+}
+exports.readChar = readChar;
+function loadFontImage(img, meta) {
+    var bg = null;
+    var pxheight = img.height - 1;
+    if (meta.unblendmode == "removebg") {
+        pxheight /= 2;
+    }
+    var inimg = img.clone({ x: 0, y: 0, width: img.width, height: pxheight });
+    var outimg;
+    if (meta.unblendmode == "removebg") {
+        bg = img.clone({ x: 0, y: pxheight + 1, width: img.width, height: pxheight });
+        outimg = unblendKnownBg(inimg, bg, meta.shadow, meta.color[0], meta.color[1], meta.color[2]);
+    }
+    else if (meta.unblendmode == "raw") {
+        outimg = unblendTrans(inimg, meta.shadow, meta.color[0], meta.color[1], meta.color[2]);
+    }
+    else if (meta.unblendmode == "blackbg") {
+        outimg = unblendBlackBackground(inimg, meta.color[0], meta.color[1], meta.color[2]);
+    }
+    else {
+        throw new Error("no unblend mode");
+    }
+    var unblended = new base_1.ImageData(img.width, pxheight + 1);
+    outimg.copyTo(unblended, 0, 0, outimg.width, outimg.height, 0, 0);
+    img.copyTo(unblended, 0, pxheight, img.width, 1, 0, pxheight);
+    return generateFont(unblended, meta.chars, meta.seconds, meta.bonus || {}, meta.basey, meta.spacewidth, meta.treshold, meta.shadow);
+}
+exports.loadFontImage = loadFontImage;
+/**
+ * Generates a font json description to use in reader functions
+ * @param unblended A source image with all characters lined up. The image should be unblended into components using the unblend functions
+ * The lowest pixel line of this image is used to mark the location and size of the charecters if the red component is 255 it means there is a character on that pixel column
+ * @param chars A string containing all the characters of the image in the same order
+ * @param seconds A string with characters that are considered unlikely and should only be detected if no other character is possible.
+ * For example the period (.) character matches positive inside many other characters and should be marked as secondary
+ * @param bonusses An object that contains bonus scores for certain difficult characters to make the more likely to be red.
+ * @param basey The y position of the baseline pixel of the font
+ * @param spacewidth the number of pixels a space takes
+ * @param treshold minimal color match proportion (0-1) before a pixel is used for the font
+ * @param shadow whether this font also uses the black shadow some fonts have. The "unblended" image should be unblended correspondingly
+ * @returns a javascript object describing the font which is used as input for the different read functions
+ */
+function generateFont(unblended, chars, seconds, bonusses, basey, spacewidth, treshold, shadow) {
+    //settings vars
+    treshold *= 255;
+    //initial vars
+    var miny = unblended.height - 1;
+    var maxy = 0;
+    var font = { chars: [], width: 0, spacewidth: spacewidth, shadow: shadow, height: 0, basey: 0 };
+    var ds = false;
+    var chardata = [];
+    //index all chars
+    for (var dx = 0; dx < unblended.width; dx++) {
+        var i = 4 * dx + 4 * unblended.width * (unblended.height - 1);
+        if (unblended.data[i] == 255 && unblended.data[i + 3] == 255) {
+            if (ds === false) {
+                ds = dx;
+            }
+        }
+        else {
+            if (ds !== false) {
+                //char found, start detection
+                var de = dx;
+                var char = chars[chardata.length];
+                var chr = {
+                    ds: ds,
+                    de: de,
+                    width: de - ds,
+                    chr: char,
+                    bonus: (bonusses && bonusses[char]) || 0,
+                    secondary: seconds.indexOf(chars[chardata.length]) != -1,
+                    pixels: []
+                };
+                chardata.push(chr);
+                font.width = Math.max(font.width, chr.width);
+                for (x = 0; x < de - ds; x++) {
+                    for (y = 0; y < unblended.height - 1; y++) {
+                        var i = (x + ds) * 4 + y * unblended.width * 4;
+                        if (unblended.data[i] >= treshold) {
+                            miny = Math.min(miny, y);
+                            maxy = Math.max(maxy, y);
+                        }
+                    }
+                }
+                ds = false;
+            }
+        }
+    }
+    font.height = maxy + 1 - miny;
+    font.basey = basey - miny;
+    //detect all pixels
+    for (var a in chardata) {
+        var chr = chardata[a];
+        for (var x = 0; x < chr.width; x++) {
+            for (var y = 0; y < maxy + 1 - miny; y++) {
+                var i = (x + chr.ds) * 4 + (y + miny) * unblended.width * 4;
+                if (unblended.data[i] >= treshold) {
+                    chr.pixels.push(x, y);
+                    chr.pixels.push(unblended.data[i]);
+                    if (shadow) {
+                        chr.pixels.push(unblended.data[i + 1]);
+                    }
+                    chr.bonus += 5;
+                }
+            }
+        }
+        //prevent js from doing the thing with unnecessary output precision
+        chr.bonus = +chr.bonus.toFixed(3);
+        font.chars.push({ width: chr.width, bonus: chr.bonus, chr: chr.chr, pixels: chr.pixels, secondary: chr.secondary });
+    }
+    return font;
+}
+exports.generateFont = generateFont;
+
+
+/***/ },
+
+/***/ "alt1/base"
+/*!**************************************************************************************************!*\
+  !*** external {"root":"A1lib","commonjs2":"alt1/base","commonjs":"alt1/base","amd":"alt1/base"} ***!
+  \**************************************************************************************************/
+(module) {
+
+module.exports = __WEBPACK_EXTERNAL_MODULE_alt1_base__;
+
+/***/ }
+
+/******/ 	});
+/************************************************************************/
+/******/ 	// The module cache
+/******/ 	var __webpack_module_cache__ = {};
+/******/ 	
+/******/ 	// The require function
+/******/ 	function __webpack_require__(moduleId) {
+/******/ 		// Check if module is in cache
+/******/ 		var cachedModule = __webpack_module_cache__[moduleId];
+/******/ 		if (cachedModule !== undefined) {
+/******/ 			return cachedModule.exports;
+/******/ 		}
+/******/ 		// Check if module exists (development only)
+/******/ 		if (__webpack_modules__[moduleId] === undefined) {
+/******/ 			var e = new Error("Cannot find module '" + moduleId + "'");
+/******/ 			e.code = 'MODULE_NOT_FOUND';
+/******/ 			throw e;
+/******/ 		}
+/******/ 		// Create a new module (and put it into the cache)
+/******/ 		var module = __webpack_module_cache__[moduleId] = {
+/******/ 			// no module.id needed
+/******/ 			// no module.loaded needed
+/******/ 			exports: {}
+/******/ 		};
+/******/ 	
+/******/ 		// Execute the module function
+/******/ 		__webpack_modules__[moduleId](module, module.exports, __webpack_require__);
+/******/ 	
+/******/ 		// Return the exports of the module
+/******/ 		return module.exports;
+/******/ 	}
+/******/ 	
+/************************************************************************/
+/******/ 	
+/******/ 	// startup
+/******/ 	// Load entry module and return exports
+/******/ 	// This entry module is referenced by other modules so it can't be inlined
+/******/ 	var __webpack_exports__ = __webpack_require__("./src/ocr/index.ts");
+/******/ 	
+/******/ 	return __webpack_exports__;
+/******/ })()
+;
+});
+;
+
+/* ======================== 12pt.js (ocr font) ======================== */
+(function webpackUniversalModuleDefinition(root, factory) {
+	if(typeof exports === 'object' && typeof module === 'object')
+		module.exports = factory();
+	else if(typeof define === 'function' && define.amd)
+		define([], factory);
+	else if(typeof exports === 'object')
+		exports["chatbox/12pt"] = factory();
+	else
+		root["Alt1Fonts"] = root["Alt1Fonts"] || {}, root["Alt1Fonts"]["chatbox"] = root["Alt1Fonts"]["chatbox"] || {}, root["Alt1Fonts"]["chatbox"]["12pt"] = factory();
+})(globalThis, () => {
+return /******/ (() => { // webpackBootstrap
+/******/ 	"use strict";
+/******/ 	var __webpack_modules__ = ({
+
+/***/ "./src/fonts/chatbox/12pt.fontmeta.json"
+/*!**********************************************!*\
+  !*** ./src/fonts/chatbox/12pt.fontmeta.json ***!
+  \**********************************************/
+(module) {
+
+module.exports = /*#__PURE__*/JSON.parse('{"chars":[{"width":7,"bonus":145,"chr":"a","pixels":[1,7,249,255,1,8,252,254,2,3,196,255,2,6,203,255,2,8,249,36,2,9,255,241,3,3,239,255,3,4,196,2,3,6,237,255,3,7,203,4,3,9,223,249,3,10,241,0,4,3,221,255,4,4,246,115,4,6,241,255,4,7,240,45,4,10,218,0,5,4,249,217,5,5,247,250,5,6,245,254,5,7,254,245,5,8,245,254,5,9,244,241,6,5,212,0,6,6,242,0,6,7,244,0,6,8,244,0,6,9,244,0,6,10,231,0],"secondary":false},{"width":8,"bonus":195,"chr":"b","pixels":[1,0,243,255,1,1,245,254,1,2,243,254,1,3,236,252,1,4,255,255,1,5,255,255,1,6,250,254,1,7,255,255,1,8,255,255,1,9,202,244,2,1,244,0,2,2,244,0,2,3,249,127,2,4,245,143,2,5,255,15,2,6,255,0,2,7,249,17,2,8,255,141,2,9,255,116,2,10,193,0,3,3,231,255,3,9,241,236,4,3,233,255,4,4,232,16,4,9,233,255,4,10,223,0,5,4,249,192,5,8,189,255,5,9,157,245,5,10,233,0,6,4,203,159,6,5,243,222,6,6,240,250,6,7,217,246,6,8,161,199,6,9,191,11,7,6,211,0,7,7,235,0,7,8,210,0],"secondary":false},{"width":6,"bonus":105,"chr":"c","pixels":[1,4,173,255,1,5,251,255,1,6,250,255,1,7,254,255,1,8,181,253,2,3,171,255,2,5,179,26,2,6,252,0,2,7,250,20,2,8,255,142,2,9,232,197,3,3,233,255,3,4,172,7,3,9,247,245,3,10,179,0,4,3,231,255,4,4,235,18,4,9,230,255,4,10,237,0,5,4,232,13,5,10,230,0],"secondary":false},{"width":8,"bonus":220,"chr":"d","pixels":[1,4,173,255,1,5,253,255,1,6,250,255,1,7,253,255,1,8,180,253,2,3,175,255,2,4,167,243,2,5,181,35,2,6,253,0,2,7,250,21,2,8,254,153,2,9,232,197,3,3,237,255,3,4,178,11,3,5,159,0,3,9,248,244,3,10,179,0,4,3,223,255,4,4,238,19,4,9,222,254,4,10,238,0,5,4,246,194,5,8,173,255,5,10,222,0,6,0,243,255,6,1,245,254,6,2,245,254,6,3,245,254,6,4,248,251,6,5,252,247,6,6,246,253,6,7,245,254,6,8,246,253,6,9,250,244,7,1,244,0,7,2,244,0,7,3,244,0,7,4,244,0,7,5,244,0,7,6,244,0,7,7,244,0,7,8,244,0,7,9,244,0,7,10,239,0],"secondary":false},{"width":7,"bonus":150,"chr":"e","pixels":[1,4,173,255,1,5,251,255,1,6,255,255,1,7,251,255,1,8,175,253,2,3,184,255,2,5,177,22,2,6,254,240,2,7,255,8,2,8,253,132,2,9,229,195,3,3,237,255,3,4,184,4,3,6,240,254,3,7,240,0,3,9,245,245,3,10,175,0,4,3,179,255,4,4,246,149,4,6,241,255,4,7,240,0,4,9,232,255,4,10,236,0,5,4,224,170,5,5,239,234,5,6,239,251,5,7,241,0,5,10,232,0,6,6,219,0,6,7,235,0],"secondary":false},{"width":4,"bonus":115,"chr":"f","pixels":[0,3,213,255,1,1,245,255,1,2,246,254,1,3,255,255,1,4,253,246,1,5,245,254,1,6,245,254,1,7,245,254,1,8,245,254,1,9,245,254,2,0,231,255,2,2,245,0,2,3,254,240,2,4,255,0,2,5,244,0,2,6,244,0,2,7,244,0,2,8,244,0,2,9,244,0,2,10,244,0,3,0,227,255,3,1,233,11,3,4,240,0],"secondary":false},{"width":8,"bonus":260,"chr":"g","pixels":[1,4,173,255,1,5,253,255,1,6,250,255,1,7,253,255,1,8,180,253,2,3,175,255,2,4,163,243,2,5,181,34,2,6,253,0,2,7,250,21,2,8,253,151,2,9,232,197,2,12,229,247,3,3,237,255,3,4,177,10,3,5,156,0,3,9,247,245,3,10,179,0,3,12,243,254,3,13,222,0,4,3,221,255,4,4,238,19,4,9,222,254,4,10,238,0,4,12,232,255,4,13,242,0,5,4,245,193,5,8,175,255,5,10,228,59,5,11,173,255,5,12,171,248,5,13,232,0,6,3,239,255,6,4,247,252,6,5,252,247,6,6,246,253,6,7,245,254,6,8,246,253,6,9,251,248,6,10,238,241,6,11,180,228,6,12,180,28,6,13,166,0,7,4,240,0,7,5,244,0,7,6,244,0,7,7,244,0,7,8,244,0,7,9,244,0,7,10,244,0,7,11,225,0,7,12,161,0],"secondary":false},{"width":7,"bonus":175,"chr":"h","pixels":[1,0,243,255,1,1,245,254,1,2,245,254,1,3,238,253,1,4,254,255,1,5,255,255,1,6,247,253,1,7,245,254,1,8,245,254,1,9,245,254,2,1,244,0,2,2,244,0,2,3,249,126,2,4,244,125,2,5,254,12,2,6,255,0,2,7,246,0,2,8,244,0,2,9,244,0,2,10,244,0,3,3,237,255,4,3,221,255,4,4,245,118,5,4,248,211,5,5,246,248,5,6,245,254,5,7,245,254,5,8,245,254,5,9,245,254,6,5,205,0,6,6,240,0,6,7,244,0,6,8,244,0,6,9,244,0,6,10,244,0],"secondary":false},{"width":3,"bonus":80,"chr":"i","pixels":[1,0,181,255,1,3,243,255,1,4,245,254,1,5,245,254,1,6,245,254,1,7,245,254,1,8,245,254,1,9,245,254,2,1,182,0,2,4,244,0,2,5,244,0,2,6,244,0,2,7,244,0,2,8,244,0,2,9,244,0,2,10,244,0],"secondary":false},{"width":3,"bonus":115,"chr":"j","pixels":[0,12,236,255,0,13,186,0,1,0,181,255,1,3,243,255,1,4,245,254,1,5,245,254,1,6,245,254,1,7,245,254,1,8,245,254,1,9,245,254,1,10,245,253,1,11,227,251,1,13,236,0,2,1,182,0,2,4,244,0,2,5,244,0,2,6,244,0,2,7,244,0,2,8,244,0,2,9,244,0,2,10,244,0,2,11,243,0,2,12,223,0],"secondary":false},{"width":6,"bonus":155,"chr":"k","pixels":[1,0,243,255,1,1,245,254,1,2,245,254,1,3,245,254,1,4,245,254,1,5,245,254,1,6,252,254,1,7,248,255,1,8,245,254,1,9,245,254,2,1,244,0,2,2,244,0,2,3,244,0,2,4,244,0,2,5,247,90,2,6,253,228,2,7,251,23,2,8,248,0,2,9,244,0,2,10,244,0,3,5,201,255,3,6,213,229,3,7,248,203,4,3,165,255,4,4,177,255,4,6,201,2,4,7,221,134,4,8,251,242,5,4,166,3,5,5,177,0,5,9,252,211],"secondary":false},{"width":3,"bonus":100,"chr":"l","pixels":[1,0,243,255,1,1,245,254,1,2,245,254,1,3,245,254,1,4,245,254,1,5,245,254,1,6,245,254,1,7,245,254,1,8,245,254,1,9,245,254,2,1,244,0,2,2,244,0,2,3,244,0,2,4,244,0,2,5,244,0,2,6,244,0,2,7,244,0,2,8,244,0,2,9,244,0,2,10,244,0],"secondary":false},{"width":11,"bonus":225,"chr":"m","pixels":[1,3,208,255,1,4,254,255,1,5,255,255,1,6,246,254,1,7,245,254,1,8,245,254,1,9,245,254,2,4,229,134,2,5,254,12,2,6,255,0,2,7,245,0,2,8,244,0,2,9,244,0,2,10,244,0,3,3,237,255,4,3,227,255,4,4,245,116,5,4,254,251,5,5,255,255,5,6,245,254,5,7,245,254,5,8,245,254,5,9,245,254,6,4,158,191,6,5,250,8,6,6,255,0,6,7,244,0,6,8,244,0,6,9,244,0,6,10,244,0,7,3,237,255,8,3,223,255,8,4,246,116,9,4,249,210,9,5,246,248,9,6,245,254,9,7,245,254,9,8,245,254,9,9,245,254,10,5,205,0,10,6,239,0,10,7,244,0,10,8,244,0,10,9,244,0,10,10,244,0],"secondary":false},{"width":7,"bonus":145,"chr":"n","pixels":[1,3,208,255,1,4,254,255,1,5,255,255,1,6,246,254,1,7,245,254,1,8,245,254,1,9,245,254,2,4,229,134,2,5,254,12,2,6,255,0,2,7,245,0,2,8,244,0,2,9,244,0,2,10,244,0,3,3,237,255,4,3,223,255,4,4,245,118,5,4,249,210,5,5,246,248,5,6,245,254,5,7,245,254,5,8,245,254,5,9,245,254,6,5,205,0,6,6,239,0,6,7,244,0,6,8,244,0,6,9,244,0,6,10,244,0],"secondary":false},{"width":8,"bonus":160,"chr":"o","pixels":[1,4,167,255,1,5,251,255,1,6,250,255,1,7,250,255,1,8,168,250,2,3,163,255,2,4,159,245,2,5,175,31,2,6,252,0,2,7,250,23,2,8,253,156,2,9,223,189,3,3,231,255,3,4,165,11,3,9,249,245,3,10,165,0,4,3,225,255,4,4,232,21,4,9,226,255,4,10,239,0,5,4,248,198,5,8,195,255,5,10,226,0,6,4,188,155,6,5,244,218,6,6,239,249,6,7,215,246,6,8,155,191,6,9,196,6,7,6,208,0,7,7,234,0,7,8,207,0],"secondary":false},{"width":8,"bonus":195,"chr":"p","pixels":[1,3,211,255,1,4,255,255,1,5,255,255,1,6,248,255,1,7,255,255,1,8,255,255,1,9,236,252,1,10,245,253,1,11,245,254,1,12,245,254,2,4,235,149,2,5,255,12,2,6,255,0,2,7,249,18,2,8,255,146,2,9,255,114,2,10,234,0,2,11,243,0,2,12,244,0,2,13,244,0,3,3,219,255,3,9,240,235,4,3,233,255,4,4,221,22,4,9,234,254,4,10,222,0,5,4,250,199,5,8,199,255,5,9,159,242,5,10,233,0,6,4,203,159,6,5,245,220,6,6,241,249,6,7,217,246,6,8,163,197,6,9,201,10,7,6,211,0,7,7,235,0,7,8,210,0],"secondary":false},{"width":8,"bonus":220,"chr":"q","pixels":[1,4,173,255,1,5,253,255,1,6,250,255,1,7,253,255,1,8,181,253,2,3,175,255,2,4,163,243,2,5,182,34,2,6,253,0,2,7,250,21,2,8,254,153,2,9,232,197,3,3,237,255,3,4,177,10,3,5,155,0,3,9,249,245,3,10,179,0,4,3,223,255,4,4,238,19,4,9,222,254,4,10,239,0,5,4,246,192,5,8,173,255,5,10,227,41,6,3,237,255,6,4,247,252,6,5,252,247,6,6,246,253,6,7,245,254,6,8,246,253,6,9,251,248,6,10,248,251,6,11,245,254,6,12,245,254,7,4,238,0,7,5,244,0,7,6,244,0,7,7,244,0,7,8,244,0,7,9,244,0,7,10,244,0,7,11,244,0,7,12,244,0,7,13,244,0],"secondary":false},{"width":5,"bonus":85,"chr":"r","pixels":[1,3,205,255,1,4,247,253,1,5,255,255,1,6,246,254,1,7,245,254,1,8,245,254,1,9,245,254,2,4,238,180,2,5,247,29,2,6,255,0,2,7,245,0,2,8,244,0,2,9,244,0,2,10,244,0,3,3,231,255,3,5,168,0,4,4,231,0],"secondary":false},{"width":7,"bonus":125,"chr":"s","pixels":[1,4,251,255,1,5,225,253,1,9,198,251,2,3,219,255,2,5,253,139,2,6,240,146,2,9,243,251,2,10,195,0,3,3,239,255,3,4,219,0,3,6,243,241,3,9,237,255,3,10,240,0,4,3,229,255,4,4,241,25,4,6,184,245,4,7,243,139,4,9,197,255,4,10,237,0,5,4,233,43,5,7,239,217,5,8,236,233,5,10,198,0,6,8,203,0,6,9,215,0],"secondary":false},{"width":4,"bonus":95,"chr":"t","pixels":[0,3,211,255,1,2,233,255,1,3,255,255,1,4,253,246,1,5,245,254,1,6,245,254,1,7,245,254,1,8,253,255,2,3,253,241,2,4,255,0,2,5,244,0,2,6,244,0,2,7,244,0,2,8,245,36,2,9,255,239,3,3,195,255,3,4,240,0,3,9,201,245,3,10,239,0],"secondary":false},{"width":7,"bonus":150,"chr":"u","pixels":[1,3,243,255,1,4,245,254,1,5,245,254,1,6,245,254,1,7,248,255,1,8,248,254,2,4,244,0,2,5,244,0,2,6,244,0,2,7,244,0,2,8,249,60,2,9,254,236,3,9,237,249,3,10,235,0,4,8,165,255,4,10,231,0,5,3,243,255,5,4,245,254,5,5,245,254,5,6,245,254,5,7,245,254,5,8,246,253,5,9,249,245,6,4,244,0,6,5,244,0,6,6,244,0,6,7,244,0,6,8,244,0,6,9,244,0,6,10,240,0],"secondary":false},{"width":6,"bonus":120,"chr":"v","pixels":[0,3,211,255,1,4,238,170,1,5,246,246,1,6,207,246,2,5,160,8,2,6,243,78,2,7,234,171,2,8,239,242,2,9,195,247,3,7,168,202,3,8,237,225,3,9,250,216,3,10,189,0,4,5,219,255,4,6,223,255,4,7,158,217,4,8,154,74,4,9,209,0,4,10,212,0,5,3,231,255,5,4,167,221,5,5,162,88,5,6,220,0,5,7,223,0],"secondary":false},{"width":9,"bonus":200,"chr":"w","pixels":[0,3,187,255,1,4,227,164,1,5,229,229,1,6,244,252,1,7,187,253,2,6,208,16,2,7,246,105,2,8,244,223,2,9,255,255,3,6,217,255,3,7,213,253,3,8,183,190,3,9,223,70,3,10,255,0,4,3,245,255,4,4,212,254,4,6,158,50,4,7,218,0,4,8,211,0,5,4,252,185,5,5,251,237,5,6,210,218,6,5,185,11,6,6,239,76,6,7,220,161,6,8,232,237,6,9,224,250,7,6,163,251,7,7,229,245,7,8,242,240,7,9,240,174,7,10,220,0,8,3,231,255,8,4,233,255,8,5,180,237,8,6,162,162,8,7,174,56,8,8,220,0,8,9,228,0,8,10,164,0],"secondary":false},{"width":6,"bonus":105,"chr":"x","pixels":[1,3,209,255,1,4,206,222,1,8,202,255,1,9,186,254,2,4,230,133,2,5,248,238,2,6,169,240,2,7,229,255,2,9,202,0,2,10,185,0,3,5,225,227,3,6,254,240,3,7,224,198,3,8,231,22,4,4,231,255,4,6,201,8,4,7,247,132,4,8,247,237,5,3,177,255,5,5,231,0,5,9,250,207],"secondary":false},{"width":6,"bonus":150,"chr":"y","pixels":[0,3,205,255,0,12,201,255,1,4,238,183,1,5,247,249,1,6,179,247,1,12,231,255,1,13,201,0,2,5,176,20,2,6,246,100,2,7,231,201,2,8,233,245,2,10,155,255,2,11,237,255,2,13,231,0,3,7,178,187,3,8,242,222,3,9,249,215,3,10,194,156,3,11,165,34,3,12,237,0,4,5,217,255,4,6,225,255,4,7,159,219,4,9,211,0,4,10,210,0,5,3,235,255,5,4,170,226,5,5,162,96,5,6,218,1,5,7,225,0],"secondary":false},{"width":6,"bonus":115,"chr":"z","pixels":[1,3,191,255,1,9,251,255,2,3,239,255,2,4,191,0,2,7,217,255,2,9,250,248,2,10,252,0,3,3,239,255,3,4,241,19,3,5,161,255,3,6,208,255,3,8,218,0,3,9,248,246,3,10,243,0,4,3,249,255,4,4,253,227,4,6,162,7,4,7,208,0,4,9,239,255,4,10,240,0,5,4,251,39,5,5,225,0,5,10,240,0],"secondary":false},{"width":8,"bonus":175,"chr":"A","pixels":[0,9,208,255,1,6,179,255,1,7,235,255,1,8,165,242,1,10,208,0,2,4,231,255,2,5,177,252,2,6,247,251,2,7,187,39,2,8,235,0,2,9,157,0,3,1,215,255,3,2,202,255,3,4,158,32,3,5,232,0,3,6,247,239,3,7,244,25,4,2,249,223,4,3,242,203,4,4,165,156,4,6,231,255,4,7,234,26,5,3,226,69,5,4,230,173,5,5,242,246,5,6,251,255,5,7,241,105,6,5,159,14,6,6,241,96,6,7,254,186,6,8,245,249,6,9,164,251,7,8,192,36,7,9,246,124,7,10,161,0],"secondary":false},{"width":8,"bonus":260,"chr":"B","pixels":[1,1,255,255,1,2,245,254,1,3,245,254,1,4,245,254,1,5,255,255,1,6,245,254,1,7,245,254,1,8,245,254,1,9,255,255,2,1,239,255,2,2,255,0,2,3,244,0,2,4,244,0,2,5,254,240,2,6,255,0,2,7,244,0,2,8,244,0,2,9,254,240,2,10,255,0,3,1,241,255,3,2,240,0,3,5,241,255,3,6,240,0,3,9,239,255,3,10,240,0,4,1,237,255,4,2,242,13,4,5,255,255,4,6,243,19,4,9,235,255,4,10,240,0,5,1,181,255,5,2,247,150,5,5,201,251,5,6,255,152,5,9,176,251,5,10,236,0,6,2,237,209,6,3,245,241,6,4,173,227,6,5,155,27,6,6,237,190,6,7,246,242,6,8,195,238,6,9,160,43,6,10,173,0,7,3,194,0,7,4,232,0,7,5,154,0,7,7,177,0,7,8,233,0,7,9,182,0],"secondary":false},{"width":8,"bonus":140,"chr":"C","pixels":[1,3,199,255,1,4,253,255,1,5,251,255,1,6,252,254,1,7,206,255,2,2,235,255,2,4,203,25,2,5,254,0,2,6,251,19,2,7,253,99,2,8,251,239,3,1,191,255,3,3,235,0,3,9,251,215,4,1,237,255,4,2,193,9,4,9,248,252,4,10,212,0,5,1,237,255,5,2,238,10,5,9,240,254,5,10,245,0,6,1,189,255,6,2,241,69,6,9,170,255,6,10,240,0,7,2,189,0,7,10,170,0],"secondary":false},{"width":9,"bonus":240,"chr":"D","pixels":[1,1,255,255,1,2,245,254,1,3,245,254,1,4,245,254,1,5,245,254,1,6,245,254,1,7,245,254,1,8,245,254,1,9,255,255,2,1,239,255,2,2,255,0,2,3,244,0,2,4,244,0,2,5,244,0,2,6,244,0,2,7,244,0,2,8,244,0,2,9,254,240,2,10,255,0,3,1,243,255,3,2,240,0,3,9,245,255,3,10,240,0,4,1,233,255,4,2,244,25,4,9,227,255,4,10,245,0,5,1,165,255,5,2,244,138,5,9,167,236,5,10,227,0,6,2,248,242,6,3,207,192,6,7,167,255,6,8,229,255,6,9,160,43,6,10,154,0,7,3,248,163,7,4,242,233,7,5,242,251,7,6,222,248,7,7,179,209,7,8,176,36,7,9,229,0,8,4,158,0,8,5,222,0,8,6,238,0,8,7,216,0],"secondary":false},{"width":6,"bonus":180,"chr":"E","pixels":[1,1,255,255,1,2,245,254,1,3,245,254,1,4,245,254,1,5,255,255,1,6,245,254,1,7,245,254,1,8,245,254,1,9,255,255,2,1,239,255,2,2,255,0,2,3,244,0,2,4,244,0,2,5,254,240,2,6,255,0,2,7,244,0,2,8,244,0,2,9,254,240,2,10,255,0,3,1,239,255,3,2,240,0,3,5,239,255,3,6,240,0,3,9,239,255,3,10,240,0,4,1,239,255,4,2,240,0,4,5,239,255,4,6,240,0,4,9,239,255,4,10,240,0,5,1,157,255,5,2,240,0,5,6,240,0,5,9,157,255,5,10,240,0],"secondary":false},{"width":6,"bonus":150,"chr":"F","pixels":[1,1,255,255,1,2,245,254,1,3,245,254,1,4,245,254,1,5,255,255,1,6,245,254,1,7,245,254,1,8,245,254,1,9,245,254,2,1,239,255,2,2,255,0,2,3,244,0,2,4,244,0,2,5,254,240,2,6,255,0,2,7,244,0,2,8,244,0,2,9,244,0,2,10,244,0,3,1,239,255,3,2,240,0,3,5,239,255,3,6,240,0,4,1,239,255,4,2,240,0,4,5,239,255,4,6,240,0,5,1,157,255,5,2,240,0,5,6,240,0],"secondary":false},{"width":9,"bonus":210,"chr":"G","pixels":[1,3,190,255,1,4,253,255,1,5,251,255,1,6,255,255,1,7,211,252,2,2,235,255,2,4,196,31,2,5,254,0,2,6,251,23,2,7,255,106,2,8,252,242,3,1,171,255,3,3,236,0,3,8,161,150,3,9,251,201,4,1,233,255,4,2,176,23,4,9,249,251,4,10,198,0,5,1,241,255,5,2,233,0,5,5,239,255,5,9,240,254,5,10,245,0,6,1,221,255,6,2,243,34,6,5,241,255,6,6,242,38,6,9,225,255,6,10,240,0,7,2,226,52,7,5,235,255,7,6,254,245,7,7,245,254,7,8,245,254,7,9,186,226,7,10,225,0,8,6,236,0,8,7,244,0,8,8,244,0,8,9,244,0,8,10,165,0],"secondary":false},{"width":8,"bonus":210,"chr":"H","pixels":[1,1,243,255,1,2,245,254,1,3,245,254,1,4,245,254,1,5,255,255,1,6,245,254,1,7,245,254,1,8,245,254,1,9,245,254,2,2,244,0,2,3,244,0,2,4,244,0,2,5,254,240,2,6,255,0,2,7,244,0,2,8,244,0,2,9,244,0,2,10,244,0,3,5,239,255,3,6,240,0,4,5,239,255,4,6,240,0,5,5,241,255,5,6,242,38,6,1,243,255,6,2,245,254,6,3,245,254,6,4,245,254,6,5,245,254,6,6,254,245,6,7,245,254,6,8,245,254,6,9,245,254,7,2,244,0,7,3,244,0,7,4,244,0,7,5,244,0,7,6,244,0,7,7,244,0,7,8,244,0,7,9,244,0,7,10,244,0],"secondary":false},{"width":4,"bonus":110,"chr":"I","pixels":[1,1,211,255,1,9,209,255,2,1,253,255,2,2,253,246,2,3,245,254,2,4,245,254,2,5,245,254,2,6,245,254,2,7,245,254,2,8,245,254,2,9,254,255,2,10,209,0,3,1,191,255,3,2,254,0,3,3,244,0,3,4,244,0,3,5,244,0,3,6,244,0,3,7,244,0,3,8,244,0,3,9,253,192,3,10,254,0],"secondary":false},{"width":3,"bonus":125,"chr":"J","pixels":[0,12,206,254,0,13,232,0,1,1,243,255,1,2,245,254,1,3,245,254,1,4,245,254,1,5,245,254,1,6,245,254,1,7,245,254,1,8,245,254,1,9,245,254,1,10,238,253,1,11,198,242,1,13,205,0,2,2,244,0,2,3,244,0,2,4,244,0,2,5,244,0,2,6,244,0,2,7,244,0,2,8,244,0,2,9,244,0,2,10,244,0,2,11,236,0,2,12,188,0],"secondary":false},{"width":7,"bonus":170,"chr":"K","pixels":[1,1,243,255,1,2,245,254,1,3,245,254,1,4,245,254,1,5,252,254,1,6,250,254,1,7,245,254,1,8,245,254,1,9,245,254,2,2,244,0,2,3,244,0,2,4,247,69,2,5,253,221,2,6,252,30,2,7,249,0,2,8,244,0,2,9,244,0,2,10,244,0,3,4,221,255,3,5,239,249,3,6,241,165,4,3,203,255,4,5,224,26,4,6,249,184,4,7,241,232,5,1,175,255,5,2,177,255,5,4,203,0,5,7,210,124,5,8,252,242,5,9,153,210,6,2,176,3,6,3,177,0,6,9,251,201],"secondary":false},{"width":6,"bonus":120,"chr":"L","pixels":[1,1,243,255,1,2,245,254,1,3,245,254,1,4,245,254,1,5,245,254,1,6,245,254,1,7,245,254,1,8,245,254,1,9,255,255,2,2,244,0,2,3,244,0,2,4,244,0,2,5,244,0,2,6,244,0,2,7,244,0,2,8,244,8,2,9,255,255,2,10,255,0,3,9,255,255,3,10,255,0,4,9,255,255,4,10,255,0,5,9,178,252,5,10,255,0],"secondary":false},{"width":10,"bonus":295,"chr":"M","pixels":[1,1,255,255,1,2,247,253,1,3,245,254,1,4,245,254,1,5,245,254,1,6,245,254,1,7,245,254,1,8,245,254,1,9,245,254,2,1,175,255,2,2,254,225,2,3,251,155,2,4,247,73,2,5,244,5,2,6,244,0,2,7,244,0,2,8,244,0,2,9,244,0,2,10,244,0,3,2,179,15,3,3,234,92,3,4,220,194,3,5,233,246,3,6,163,252,4,5,170,11,4,6,234,84,4,7,219,185,4,8,237,247,4,9,172,250,5,7,212,232,5,8,231,211,5,9,240,120,5,10,169,0,6,4,196,255,6,5,184,255,6,8,193,0,6,9,192,0,7,1,205,255,7,2,213,255,7,5,204,45,7,6,194,47,8,1,243,255,8,2,252,247,8,3,253,246,8,4,249,250,8,5,246,253,8,6,245,254,8,7,245,254,8,8,245,254,8,9,245,254,9,2,244,0,9,3,244,0,9,4,244,0,9,5,244,0,9,6,244,0,9,7,244,0,9,8,244,0,9,9,244,0,9,10,244,0],"secondary":false},{"width":9,"bonus":240,"chr":"N","pixels":[1,1,255,255,1,2,250,255,1,3,245,254,1,4,245,254,1,5,245,254,1,6,245,254,1,7,245,254,1,8,245,254,1,9,245,254,2,2,255,239,2,3,252,116,2,4,244,4,2,5,244,0,2,6,244,0,2,7,244,0,2,8,244,0,2,9,244,0,2,10,244,0,3,2,161,70,3,3,251,196,3,4,230,231,4,4,215,110,4,5,250,234,4,6,173,222,5,6,245,152,5,7,244,240,6,7,182,118,6,8,251,227,6,9,211,226,7,1,243,255,7,2,245,254,7,3,245,254,7,4,245,254,7,5,245,254,7,6,245,254,7,7,245,254,7,8,247,252,7,9,253,246,7,10,187,0,8,2,244,0,8,3,244,0,8,4,244,0,8,5,244,0,8,6,244,0,8,7,244,0,8,8,244,0,8,9,244,0,8,10,244,0],"secondary":false},{"width":10,"bonus":210,"chr":"O","pixels":[1,3,211,255,1,4,255,255,1,5,251,255,1,6,255,255,1,7,212,252,2,2,233,255,2,4,214,21,2,5,255,0,2,6,251,19,2,7,255,96,2,8,251,237,3,1,199,255,3,3,233,0,3,9,251,206,4,1,243,255,4,2,201,9,4,9,247,252,4,10,202,0,5,1,239,255,5,2,243,11,5,9,241,255,5,10,244,0,6,1,181,255,6,2,246,105,6,9,185,251,6,10,241,0,7,2,248,240,7,3,186,193,7,8,233,255,7,10,182,0,8,3,247,164,8,4,240,235,8,5,243,251,8,6,227,248,8,7,183,219,8,8,158,58,8,9,234,0,9,4,158,0,9,5,221,0,9,6,239,0,9,7,221,0,9,8,157,0],"secondary":false},{"width":7,"bonus":175,"chr":"P","pixels":[1,1,255,255,1,2,245,254,1,3,245,254,1,4,245,254,1,5,255,255,1,6,245,254,1,7,245,254,1,8,245,254,1,9,245,254,2,1,239,255,2,2,255,0,2,3,244,0,2,4,244,0,2,5,254,240,2,6,255,0,2,7,244,0,2,8,244,0,2,9,244,0,2,10,244,0,3,1,235,255,3,2,240,5,3,5,227,255,3,6,240,0,4,1,185,255,4,2,246,141,4,5,166,248,4,6,227,0,5,2,238,208,5,3,244,241,5,4,188,235,5,5,158,34,5,6,161,0,6,3,194,0,6,4,231,0,6,5,173,0],"secondary":false},{"width":10,"bonus":220,"chr":"Q","pixels":[1,3,211,255,1,4,255,255,1,5,251,255,1,6,255,255,1,7,212,252,2,2,233,255,2,4,214,21,2,5,255,0,2,6,251,19,2,7,255,96,2,8,251,237,3,1,199,255,3,3,233,0,3,9,251,206,4,1,243,255,4,2,201,9,4,9,247,252,4,10,202,0,5,1,239,255,5,2,243,11,5,9,254,255,5,10,247,90,6,1,181,255,6,2,246,105,6,9,211,253,6,10,254,237,6,11,165,184,7,2,248,240,7,3,186,193,7,8,231,255,7,10,217,53,7,11,253,234,8,3,247,164,8,4,240,235,8,5,242,251,8,6,222,248,8,7,179,217,8,8,158,60,8,9,232,0,8,12,232,0,9,4,158,0,9,5,221,0,9,6,238,0,9,7,216,0],"secondary":false},{"width":7,"bonus":200,"chr":"R","pixels":[1,1,255,255,1,2,245,254,1,3,245,254,1,4,245,254,1,5,255,255,1,6,245,254,1,7,245,254,1,8,245,254,1,9,245,254,2,1,239,255,2,2,255,0,2,3,244,0,2,4,244,0,2,5,254,240,2,6,255,0,2,7,244,0,2,8,244,0,2,9,244,0,2,10,244,0,3,1,235,255,3,2,240,3,3,5,249,255,3,6,244,80,4,1,189,255,4,2,246,133,4,5,178,252,4,6,254,196,4,7,224,240,5,2,239,208,5,3,244,244,5,4,188,235,5,6,176,0,5,7,212,87,5,8,246,211,5,9,235,242,6,3,195,0,6,4,234,0,6,5,173,0,6,9,219,94,6,10,223,0],"secondary":false},{"width":7,"bonus":150,"chr":"S","pixels":[1,2,241,255,1,3,253,255,1,4,210,250,1,9,214,250,2,1,209,255,2,3,241,8,2,4,254,172,2,5,237,170,2,9,244,252,2,10,210,0,3,1,239,255,3,2,210,0,3,5,252,248,3,6,169,43,3,9,235,255,3,10,241,0,4,1,225,255,4,2,241,29,4,5,172,240,4,6,252,190,4,9,177,253,4,10,235,0,5,2,231,46,5,6,224,195,5,7,248,236,5,8,198,236,5,10,176,0,6,7,171,0,6,8,230,0,6,9,183,0],"secondary":false},{"width":8,"bonus":135,"chr":"T","pixels":[1,1,239,255,2,1,239,255,2,2,240,0,3,1,241,255,3,2,242,38,4,1,255,255,4,2,254,245,4,3,245,254,4,4,245,254,4,5,245,254,4,6,245,254,4,7,245,254,4,8,245,254,4,9,245,254,5,1,239,255,5,2,255,0,5,3,244,0,5,4,244,0,5,5,244,0,5,6,244,0,5,7,244,0,5,8,244,0,5,9,244,0,5,10,244,0,6,1,239,255,6,2,240,0,7,2,240,0],"secondary":false},{"width":9,"bonus":190,"chr":"U","pixels":[1,1,243,255,1,2,245,254,1,3,245,254,1,4,245,254,1,5,245,254,1,6,245,254,1,7,252,254,1,8,164,251,2,2,244,0,2,3,244,0,2,4,244,0,2,5,244,0,2,6,244,0,2,7,245,21,2,8,254,172,2,9,213,168,3,9,244,233,4,9,240,254,4,10,223,0,5,9,211,255,5,10,239,0,6,8,205,255,6,10,212,0,7,1,243,255,7,2,245,254,7,3,245,254,7,4,245,254,7,5,245,254,7,6,243,254,7,7,216,247,7,9,205,1,8,2,244,0,8,3,244,0,8,4,244,0,8,5,244,0,8,6,244,0,8,7,242,0,8,8,209,0],"secondary":false},{"width":7,"bonus":155,"chr":"V","pixels":[0,1,211,255,1,2,239,172,1,3,247,247,1,4,214,247,2,3,163,9,2,4,244,80,2,5,238,175,2,6,247,247,2,7,209,247,3,6,165,11,3,7,245,94,3,8,247,227,3,9,254,255,4,6,199,255,4,7,242,255,4,8,198,214,4,9,230,87,4,10,254,0,5,3,199,255,5,4,245,255,5,5,180,242,5,6,161,134,5,7,200,11,5,8,242,0,5,9,166,0,6,1,247,255,6,2,184,244,6,3,162,140,6,4,202,15,6,5,245,0,6,6,171,0],"secondary":false},{"width":11,"bonus":295,"chr":"W","pixels":[0,1,187,255,1,2,230,179,1,3,238,240,1,4,246,253,1,5,186,253,2,3,161,0,2,4,228,34,2,5,248,96,2,6,227,173,2,7,227,229,2,8,238,250,2,9,180,254,3,6,180,195,3,7,230,214,3,8,248,225,3,9,247,168,3,10,180,0,4,3,183,255,4,4,239,255,4,5,192,253,4,6,156,194,4,7,160,77,4,8,193,2,4,9,219,0,4,10,163,0,5,1,255,255,5,2,236,252,5,3,182,174,5,4,187,19,5,5,240,0,5,6,190,0,6,2,255,134,6,3,251,212,6,4,244,244,6,5,168,247,7,4,213,32,7,5,242,105,7,6,225,194,7,7,236,244,7,8,205,250,8,6,168,170,8,7,227,190,8,8,252,239,8,9,246,223,9,3,185,255,9,4,241,255,9,5,219,255,9,6,175,225,9,7,162,140,9,8,177,36,9,9,236,0,9,10,216,0,10,1,223,255,10,2,182,222,10,3,171,139,10,4,193,37,10,5,242,0,10,6,219,0,10,7,154,0],"secondary":false},{"width":7,"bonus":150,"chr":"X","pixels":[0,9,166,255,1,1,187,255,1,2,231,233,1,8,231,255,1,10,166,0,2,2,209,101,2,3,249,229,2,4,178,223,2,6,208,255,2,7,170,255,2,9,231,0,3,4,249,217,3,5,255,255,3,6,167,203,3,7,208,0,3,8,170,0,4,3,211,255,4,4,160,247,4,5,225,89,4,6,254,215,4,7,217,206,5,1,169,255,5,2,211,255,5,4,211,0,5,5,155,0,5,7,233,130,5,8,249,243,6,2,170,7,6,3,212,0,6,9,249,178],"secondary":false},{"width":7,"bonus":115,"chr":"Y","pixels":[0,1,190,255,1,2,248,234,1,3,200,233,2,3,238,115,2,4,247,235,2,5,191,235,3,5,251,227,3,6,253,251,3,7,246,253,3,8,245,254,3,9,245,254,4,4,231,255,4,6,225,12,4,7,249,0,4,8,244,0,4,9,244,0,4,10,244,0,5,1,155,255,5,2,237,255,5,4,158,26,5,5,232,0,6,2,164,33,6,3,237,0],"secondary":false},{"width":8,"bonus":190,"chr":"Z","pixels":[1,1,239,255,1,9,251,255,2,1,239,255,2,2,240,0,2,7,221,255,2,8,182,252,2,9,251,249,2,10,252,0,3,1,239,255,3,2,240,0,3,5,161,255,3,6,233,255,3,8,222,0,3,9,250,244,3,10,245,0,4,1,239,255,4,2,240,0,4,4,233,255,4,5,167,245,4,6,168,27,4,7,233,0,4,9,239,255,4,10,240,0,5,1,245,255,5,2,250,183,5,3,221,255,5,5,233,0,5,6,160,0,5,9,239,255,5,10,240,0,6,1,251,255,6,2,251,143,6,3,183,14,6,4,222,0,6,9,239,255,6,10,240,0,7,2,252,0,7,10,240,0],"secondary":false},{"width":7,"bonus":190,"chr":"0","pixels":[1,2,173,255,1,3,245,255,1,4,254,255,1,5,248,254,1,6,254,255,1,7,238,254,1,8,157,255,2,1,203,255,2,3,184,46,2,4,245,1,2,5,254,0,2,6,247,1,2,7,254,33,2,8,247,139,2,9,233,218,3,1,243,255,3,2,206,13,3,9,250,250,3,10,199,0,4,1,169,255,4,2,251,185,4,8,181,255,4,9,181,251,4,10,245,0,5,2,208,141,5,3,237,209,5,4,232,243,5,5,241,252,5,6,228,250,5,7,206,240,5,8,161,182,5,9,184,14,5,10,178,0,6,4,194,0,6,5,222,0,6,6,238,0,6,7,224,0,6,8,194,0],"secondary":false},{"width":7,"bonus":105,"chr":"1","pixels":[1,2,191,255,2,2,165,253,2,3,201,46,3,1,243,255,3,2,250,249,3,3,251,248,3,4,245,254,3,5,245,254,3,6,245,254,3,7,245,254,3,8,245,254,3,9,245,254,4,2,244,0,4,3,244,0,4,4,244,0,4,5,244,0,4,6,244,0,4,7,244,0,4,8,244,0,4,9,244,0,4,10,244,0],"secondary":false},{"width":7,"bonus":140,"chr":"2","pixels":[1,9,253,255,2,1,203,255,2,8,191,255,2,9,248,251,2,10,253,0,3,1,241,255,3,2,203,2,3,6,181,255,3,7,170,253,3,9,251,243,3,10,244,0,4,1,201,255,4,2,247,124,4,5,219,255,4,7,181,2,4,8,169,0,4,9,240,254,4,10,240,0,5,2,241,203,5,3,243,245,5,4,199,241,5,6,220,0,5,9,239,255,5,10,240,0,6,3,192,0,6,4,233,0,6,5,188,0,6,10,240,0],"secondary":false},{"width":7,"bonus":160,"chr":"3","pixels":[1,9,197,250,2,1,221,255,2,5,205,255,2,9,243,251,2,10,193,0,3,1,239,255,3,2,221,1,3,5,255,255,3,6,209,17,3,9,235,255,3,10,239,0,4,1,199,255,4,2,247,126,4,4,169,255,4,5,187,248,4,6,255,148,4,9,177,252,4,10,235,0,5,2,242,211,5,3,241,243,5,4,159,219,5,5,173,18,5,6,233,195,5,7,245,241,5,8,193,237,5,9,157,44,5,10,175,0,6,3,200,0,6,4,230,0,6,7,178,0,6,8,232,0,6,9,179,0],"secondary":false},{"width":7,"bonus":160,"chr":"4","pixels":[1,6,157,255,1,7,253,255,2,5,211,255,2,7,247,243,2,8,254,28,3,3,189,255,3,6,212,0,3,7,242,248,3,8,238,30,4,2,203,255,4,4,198,46,4,5,163,56,4,7,237,255,4,8,241,64,5,1,243,255,5,2,249,250,5,3,252,247,5,4,247,252,5,5,245,254,5,6,245,254,5,7,255,255,5,8,254,246,5,9,246,253,6,2,244,0,6,3,244,0,6,4,244,0,6,5,244,0,6,6,244,0,6,7,254,237,6,8,255,28,6,9,245,0,6,10,244,0],"secondary":false},{"width":7,"bonus":170,"chr":"5","pixels":[1,1,175,255,1,2,197,255,1,3,219,255,1,4,231,255,1,9,203,251,2,1,243,255,2,2,191,69,2,3,203,32,2,4,252,234,2,5,232,2,2,9,243,251,2,10,200,0,3,1,239,255,3,2,244,0,3,4,236,252,3,5,233,22,3,9,229,255,3,10,240,0,4,1,239,255,4,2,240,0,4,4,163,255,4,5,248,185,4,8,173,255,4,9,154,247,4,10,229,0,5,2,240,0,5,5,221,183,5,6,247,235,5,7,225,246,5,8,165,215,5,9,177,16,6,6,159,0,6,7,227,0,6,8,217,0],"secondary":false},{"width":7,"bonus":175,"chr":"6","pixels":[1,3,205,255,1,4,251,255,1,5,255,255,1,6,251,255,1,7,250,254,1,8,166,251,2,2,202,255,2,4,228,134,2,5,253,120,2,6,255,4,2,7,251,18,2,8,252,139,2,9,228,202,3,1,217,255,3,3,202,0,3,4,238,250,3,9,247,245,3,10,181,0,4,1,241,255,4,2,218,0,4,4,196,255,4,5,246,152,4,9,184,254,4,10,238,0,5,2,242,2,5,5,236,190,5,6,245,240,5,7,228,248,5,8,178,225,5,9,161,35,5,10,183,0,6,6,176,0,6,7,231,0,6,8,222,0,6,9,157,0],"secondary":false},{"width":7,"bonus":135,"chr":"7","pixels":[1,1,239,255,2,1,239,255,2,2,240,0,3,1,239,255,3,2,240,0,3,7,171,255,3,8,247,255,3,9,181,241,4,1,239,255,4,2,240,0,4,5,199,255,4,6,237,255,4,7,162,215,4,8,180,41,4,9,248,0,4,10,171,0,5,1,243,255,5,2,246,117,5,3,223,255,5,4,212,255,5,5,153,171,5,6,201,13,5,7,237,0,6,1,253,255,6,2,251,182,6,4,223,0,6,5,212,0],"secondary":false},{"width":7,"bonus":190,"chr":"8","pixels":[1,2,245,255,1,3,251,255,1,4,160,243,1,6,217,255,1,7,251,255,1,8,242,254,2,1,215,255,2,3,246,12,2,4,254,185,2,5,247,243,2,7,217,1,2,8,252,66,2,9,253,219,3,1,239,255,3,2,216,0,3,5,247,235,3,6,235,8,3,9,243,251,3,10,217,0,4,1,201,255,4,2,246,113,4,4,209,255,4,5,210,230,4,6,246,177,4,9,195,255,4,10,239,0,5,2,244,215,5,3,237,241,5,5,210,11,5,6,230,176,5,7,247,238,5,8,201,240,5,10,195,0,6,3,206,0,6,4,224,0,6,7,159,0,6,8,231,0,6,9,189,0],"secondary":false},{"width":7,"bonus":155,"chr":"9","pixels":[1,2,229,255,1,3,251,255,1,4,243,254,2,1,211,255,2,3,229,0,2,4,252,72,2,5,253,221,2,9,241,255,3,1,233,255,3,2,211,6,3,5,235,247,3,6,220,0,3,9,209,255,3,10,241,0,4,2,246,161,4,6,236,80,4,8,241,255,4,10,209,0,5,2,195,147,5,3,237,224,5,4,241,252,5,5,245,245,5,6,233,231,5,7,184,215,5,8,163,78,5,9,242,0,6,4,208,0,6,5,238,0,6,6,235,0,6,7,211,0,6,8,155,0],"secondary":false},{"width":11,"bonus":220,"chr":"%","pixels":[1,3,251,255,1,4,253,255,2,2,229,255,2,4,253,41,2,5,254,233,3,2,219,255,3,3,237,83,3,5,228,250,3,6,232,0,3,9,217,255,4,3,250,226,4,4,231,245,4,6,235,99,4,7,217,255,4,10,218,0,5,4,229,62,5,5,248,205,5,6,200,220,5,8,217,6,6,3,166,255,6,4,197,255,6,5,170,220,6,6,252,247,6,7,252,251,6,8,247,253,7,2,209,255,7,4,166,2,7,5,244,214,7,6,161,57,7,7,244,0,7,8,249,40,7,9,254,234,8,3,210,0,8,5,197,254,8,6,222,102,8,9,230,250,8,10,234,0,9,6,242,210,9,7,242,248,9,8,213,245,9,10,226,0,10,7,199,0,10,8,235,0,10,9,205,0],"secondary":false},{"width":5,"bonus":125,"chr":"/","pixels":[1,8,167,255,1,9,227,255,1,10,219,255,1,11,172,235,2,4,173,255,2,5,233,255,2,6,212,255,2,7,167,228,2,8,156,143,2,9,176,38,2,10,228,0,2,11,220,0,2,12,158,0,3,0,181,255,3,1,237,255,3,2,203,255,3,3,163,221,3,4,156,129,3,5,180,27,3,6,233,0,3,7,212,0,4,0,157,115,4,1,185,18,4,2,237,0,4,3,203,0],"secondary":false},{"width":7,"bonus":90,"chr":"+","pixels":[1,6,239,255,2,6,241,255,2,7,242,38,3,3,243,255,3,4,245,254,3,5,245,254,3,6,255,255,3,7,254,245,3,8,245,254,4,4,244,0,4,5,244,0,4,6,254,240,4,7,255,0,4,8,244,0,4,9,244,0,5,6,239,255,5,7,240,0,6,7,240,0],"secondary":false},{"width":6,"bonus":100,"chr":"?","pixels":[1,1,209,255,2,1,239,255,2,2,209,0,2,5,177,255,2,6,191,255,2,8,182,252,2,9,219,255,3,1,207,255,3,2,246,110,3,4,175,255,3,6,177,0,3,7,192,0,3,9,207,113,3,10,219,0,4,2,245,214,4,3,241,245,4,4,158,217,4,5,177,3,5,3,206,0,5,4,232,0],"secondary":false},{"width":5,"bonus":80,"chr":"!","pixels":[2,1,243,255,2,2,245,254,2,3,245,254,2,4,245,254,2,5,245,254,2,6,245,254,2,8,199,255,2,9,241,253,3,2,244,0,3,3,244,0,3,4,244,0,3,5,244,0,3,6,244,0,3,7,244,0,3,9,206,41,3,10,239,0],"secondary":false},{"width":11,"bonus":365,"chr":"@","pixels":[1,4,219,255,1,5,255,255,1,6,251,255,1,7,252,254,1,8,191,252,2,2,187,255,2,3,186,254,2,5,222,26,2,6,255,28,2,7,251,34,2,8,254,137,2,9,250,243,3,2,175,253,3,3,194,29,3,4,234,195,3,5,253,255,3,6,251,255,3,7,232,252,3,9,199,172,3,10,249,165,4,1,209,255,4,3,229,192,4,4,161,242,4,5,184,23,4,6,253,1,4,7,252,88,4,8,251,219,4,10,241,238,4,11,161,0,5,1,237,255,5,2,209,1,5,3,242,252,5,4,174,10,5,8,239,246,5,9,215,2,5,10,241,253,5,11,225,0,6,1,229,255,6,2,239,17,6,3,238,255,6,4,241,43,6,7,155,255,6,9,232,9,6,10,220,255,6,11,239,0,7,1,154,255,7,2,243,142,7,3,189,249,7,4,254,245,7,5,245,254,7,6,245,254,7,7,238,250,7,8,197,141,7,10,160,250,7,11,220,0,8,2,240,231,8,3,214,201,8,4,204,91,8,5,245,43,8,6,246,49,8,7,249,105,8,8,252,226,8,11,157,0,9,3,236,137,9,4,239,221,9,5,241,249,9,6,222,248,9,7,185,233,9,9,224,0,10,5,207,0,10,6,235,0,10,7,216,0,10,8,169,0],"secondary":false},{"width":8,"bonus":185,"chr":"#","pixels":[1,4,208,255,1,7,239,255,1,8,164,78,2,4,231,255,2,5,239,185,2,6,211,255,2,7,251,255,2,8,249,168,3,2,179,255,3,4,234,244,3,5,235,44,3,6,175,6,3,7,252,242,3,8,252,0,3,9,164,0,4,3,179,0,4,4,233,229,4,5,229,50,4,7,248,255,4,8,250,178,4,9,213,255,5,2,153,255,5,3,199,255,5,4,245,255,5,5,240,182,5,7,248,252,5,8,249,38,5,9,175,2,5,10,213,0,6,3,157,18,6,4,245,217,6,5,246,0,6,6,171,0,6,7,247,247,6,8,245,0,7,5,208,0,7,8,240,0],"secondary":false},{"width":7,"bonus":180,"chr":"$","pixels":[1,2,245,255,1,3,253,255,1,4,155,242,1,8,205,249,2,1,205,255,2,3,247,62,2,4,255,235,2,5,181,114,2,8,243,251,2,9,208,44,3,0,243,255,3,1,254,255,3,2,252,247,3,3,248,251,3,4,249,254,3,5,254,252,3,6,247,252,3,7,245,254,3,8,254,255,3,9,254,245,4,1,252,212,4,2,254,26,4,3,244,0,4,4,246,46,4,5,254,234,4,6,252,70,4,7,249,120,4,8,252,196,4,9,254,0,4,10,244,0,5,2,217,54,5,6,252,228,5,7,218,240,5,9,194,0,6,7,225,0,6,8,205,0],"secondary":false},{"width":7,"bonus":80,"chr":"^","pixels":[1,5,213,255,2,2,160,255,2,3,197,255,2,6,214,0,3,1,217,255,3,2,203,241,3,3,173,53,3,4,197,0,4,2,228,84,4,3,238,198,4,4,194,242,5,4,197,57,5,5,227,174,5,6,228,241,6,6,163,31,6,7,216,0],"secondary":false},{"width":7,"bonus":30,"chr":"~","pixels":[2,5,235,255,2,6,155,22,3,6,246,142,4,6,246,244,5,6,154,238,5,7,235,0],"secondary":false},{"width":9,"bonus":225,"chr":"&","pixels":[1,6,237,255,1,7,252,254,1,8,231,253,2,2,253,255,2,3,227,253,2,5,217,255,2,7,238,2,2,8,253,106,2,9,250,209,3,1,235,255,3,3,253,55,3,4,254,246,3,5,162,185,3,6,218,0,3,9,247,250,3,10,205,0,4,1,233,255,4,2,241,77,4,4,189,231,4,5,254,222,4,6,178,161,4,9,228,254,4,10,242,0,5,2,252,232,5,3,196,225,5,5,179,38,5,6,249,216,5,7,201,201,5,8,175,255,5,9,153,231,5,10,228,0,6,3,230,0,6,4,173,0,6,7,253,247,6,8,253,251,6,9,183,36,7,5,187,255,7,6,239,255,7,7,155,224,7,8,252,173,7,9,254,212,8,6,191,18,8,7,239,0,8,9,218,167,8,10,211,0],"secondary":false},{"width":7,"bonus":90,"chr":"*","pixels":[1,2,253,255,2,2,208,250,2,3,254,74,2,4,214,254,3,0,219,255,3,1,193,255,3,2,223,255,3,3,250,236,3,5,213,0,4,1,224,39,4,2,237,195,4,3,243,170,4,4,252,226,5,2,245,253,5,3,184,18,5,4,185,89,5,5,232,78,6,3,243,0],"secondary":false},{"width":4,"bonus":115,"chr":"(","pixels":[1,2,205,255,1,3,249,255,1,4,255,255,1,5,248,254,1,6,255,255,1,7,248,254,1,8,203,254,2,0,225,255,2,1,160,228,2,2,170,111,2,3,211,33,2,4,249,3,2,5,255,0,2,6,247,4,2,7,255,29,2,8,249,77,2,9,232,159,2,10,241,240,2,11,170,233,3,0,160,7,3,1,226,0,3,11,238,110,3,12,156,0],"secondary":false},{"width":5,"bonus":110,"chr":")","pixels":[2,0,246,242,2,1,200,247,2,9,191,255,2,10,237,255,3,1,241,91,3,2,231,172,3,3,227,226,3,4,235,247,3,5,242,252,3,6,233,251,3,7,215,244,3,8,189,216,3,9,171,137,3,10,193,14,3,11,237,0,4,3,156,0,4,4,201,0,4,5,227,0,4,6,239,0,4,7,229,0,4,8,206,0,4,9,160,0],"secondary":false},{"width":5,"bonus":45,"chr":"_","pixels":[0,11,239,255,1,11,239,255,1,12,240,0,2,11,239,255,2,12,240,0,3,11,239,255,3,12,240,0,4,11,227,255,4,12,240,0],"secondary":false},{"width":4,"bonus":25,"chr":"-","pixels":[1,6,239,255,2,6,239,255,2,7,240,0,3,6,217,255,3,7,240,0],"secondary":true},{"width":7,"bonus":100,"chr":"=","pixels":[1,4,239,255,1,7,239,255,2,4,239,255,2,5,240,0,2,7,239,255,2,8,240,0,3,4,239,255,3,5,240,0,3,7,239,255,3,8,240,0,4,4,239,255,4,5,240,0,4,7,239,255,4,8,240,0,5,4,239,255,5,5,240,0,5,7,239,255,5,8,240,0,6,5,240,0,6,8,240,0],"secondary":false},{"width":4,"bonus":135,"chr":"[","pixels":[1,0,245,254,1,1,245,254,1,2,245,254,1,3,245,254,1,4,245,254,1,5,245,254,1,6,245,254,1,7,245,254,1,8,245,254,1,9,245,254,1,10,245,254,1,11,248,254,2,0,247,0,2,1,244,0,2,2,244,0,2,3,244,0,2,4,244,0,2,5,244,0,2,6,244,0,2,7,244,0,2,8,244,0,2,9,244,0,2,10,244,0,2,11,254,240,2,12,247,0,3,0,240,0,3,12,240,0],"secondary":false},{"width":4,"bonus":135,"chr":"]","pixels":[1,11,241,255,2,0,254,245,2,1,245,254,2,2,245,254,2,3,245,254,2,4,245,254,2,5,245,254,2,6,245,254,2,7,245,254,2,8,245,254,2,9,245,254,2,10,245,254,2,11,238,253,2,12,241,0,3,0,236,0,3,1,244,0,3,2,244,0,3,3,244,0,3,4,244,0,3,5,244,0,3,6,244,0,3,7,244,0,3,8,244,0,3,9,244,0,3,10,244,0,3,11,244,0,3,12,236,0],"secondary":false},{"width":5,"bonus":125,"chr":"{","pixels":[0,5,153,255,1,5,233,255,1,6,194,135,2,0,253,255,2,1,244,255,2,2,245,254,2,3,245,253,2,4,214,247,2,6,251,210,2,7,248,250,2,8,245,254,2,9,245,254,2,10,253,255,3,1,253,0,3,2,244,0,3,3,244,0,3,4,243,0,3,5,207,0,3,7,207,0,3,8,243,0,3,9,244,0,3,10,245,30,3,11,255,229,4,0,228,0,4,12,229,0],"secondary":false},{"width":5,"bonus":115,"chr":"}","pixels":[1,11,217,255,2,0,251,229,2,1,247,252,2,2,245,254,2,3,245,254,2,4,245,253,2,6,243,255,2,7,244,255,2,8,245,254,2,9,245,254,2,10,227,251,2,12,218,0,3,1,225,0,3,2,244,0,3,3,244,0,3,4,246,57,3,5,255,247,3,7,243,0,3,8,244,0,3,9,244,0,3,10,244,0,3,11,223,0,4,6,247,0],"secondary":false},{"width":4,"bonus":40,"chr":":","pixels":[1,3,215,255,1,4,175,255,1,8,175,255,1,9,213,255,2,4,227,86,2,5,176,0,2,9,206,120,2,10,214,0],"secondary":true},{"width":4,"bonus":45,"chr":";","pixels":[1,3,215,255,1,4,175,255,1,9,243,255,1,10,234,254,1,11,155,228,2,4,227,86,2,5,176,0,2,10,243,4,2,11,234,0],"secondary":true},{"width":6,"bonus":50,"chr":"\\"","pixels":[2,1,166,255,2,2,207,174,2,3,183,162,3,2,198,116,3,3,170,97,4,1,193,255,4,2,208,207,4,3,182,201,5,2,194,0,5,3,169,0],"secondary":true},{"width":4,"bonus":20,"chr":"\'","pixels":[2,1,166,255,2,2,207,174,2,3,183,162,3,2,166,0],"secondary":true},{"width":7,"bonus":80,"chr":"<","pixels":[1,6,154,255,2,5,195,255,2,6,234,226,2,7,165,44,3,4,166,255,3,6,218,113,3,7,234,158,4,4,190,255,4,5,166,0,4,7,233,240,4,8,155,37,5,3,191,255,5,5,190,0,5,8,238,147,6,4,191,0,6,8,179,163],"secondary":false},{"width":7,"bonus":80,"chr":">","pixels":[1,3,219,255,1,8,197,255,2,4,237,134,2,7,175,255,2,9,198,0,3,4,232,232,3,7,203,255,3,8,176,0,4,5,234,147,4,6,162,245,4,8,204,0,5,5,219,230,5,6,231,227,5,7,156,2,6,6,211,74,6,7,206,0],"secondary":false},{"width":5,"bonus":95,"chr":"\\\\","pixels":[1,0,231,240,1,1,231,251,1,2,167,255,2,0,154,0,2,1,220,27,2,2,237,91,2,3,218,172,2,4,228,234,2,5,237,251,2,6,174,254,3,5,212,20,3,6,240,83,3,7,219,163,3,8,226,228,3,9,239,251,3,10,182,255,4,9,205,15,4,10,240,74,4,11,219,153],"secondary":false},{"width":3,"bonus":20,"chr":".","pixels":[1,8,197,255,1,9,236,255,2,9,210,68,2,10,236,0],"secondary":true},{"width":3,"bonus":20,"chr":",","pixels":[1,9,255,255,1,10,204,247,2,10,255,0,2,11,198,0],"secondary":true},{"width":7,"bonus":125,"chr":"|","pixels":[3,0,245,254,3,1,245,254,3,2,245,254,3,3,245,254,3,4,245,254,3,5,245,254,3,6,245,254,3,7,245,254,3,8,245,254,3,9,245,254,3,10,245,254,3,11,245,254,4,0,244,0,4,1,244,0,4,2,244,0,4,3,244,0,4,4,244,0,4,5,244,0,4,6,244,0,4,7,244,0,4,8,244,0,4,9,244,0,4,10,244,0,4,11,244,0,4,12,244,0],"secondary":false}],"width":11,"spacewidth":3,"shadow":true,"height":14,"basey":9}');
+
+/***/ }
+
+/******/ 	});
+/************************************************************************/
+/******/ 	// The module cache
+/******/ 	var __webpack_module_cache__ = {};
+/******/ 	
+/******/ 	// The require function
+/******/ 	function __webpack_require__(moduleId) {
+/******/ 		// Check if module is in cache
+/******/ 		var cachedModule = __webpack_module_cache__[moduleId];
+/******/ 		if (cachedModule !== undefined) {
+/******/ 			return cachedModule.exports;
+/******/ 		}
+/******/ 		// Check if module exists (development only)
+/******/ 		if (__webpack_modules__[moduleId] === undefined) {
+/******/ 			var e = new Error("Cannot find module '" + moduleId + "'");
+/******/ 			e.code = 'MODULE_NOT_FOUND';
+/******/ 			throw e;
+/******/ 		}
+/******/ 		// Create a new module (and put it into the cache)
+/******/ 		var module = __webpack_module_cache__[moduleId] = {
+/******/ 			// no module.id needed
+/******/ 			// no module.loaded needed
+/******/ 			exports: {}
+/******/ 		};
+/******/ 	
+/******/ 		// Execute the module function
+/******/ 		__webpack_modules__[moduleId](module, module.exports, __webpack_require__);
+/******/ 	
+/******/ 		// Return the exports of the module
+/******/ 		return module.exports;
+/******/ 	}
+/******/ 	
+/************************************************************************/
+/******/ 	
+/******/ 	// startup
+/******/ 	// Load entry module and return exports
+/******/ 	// This entry module doesn't tell about it's top-level declarations so it can't be inlined
+/******/ 	var __webpack_exports__ = __webpack_require__("./src/fonts/chatbox/12pt.fontmeta.json");
+/******/ 	
+/******/ 	return __webpack_exports__;
+/******/ })()
+;
+});
+;
+
+/* ======================== runeappslib.js (runeapps helpers) ======================== */
+floor = Math.floor;
+round=Math.round;
+ceil=Math.ceil;
+PI=Math.PI;
+PI2=2*Math.PI;
+LOG10=Math.log(10);
+lvl90=lvltoxp(90);
+lvl99=lvltoxp(99);
+lvl120=lvltoxp(120);
+maxtotlvl=2595;
+maxqp=378;
+taskmaster={"att":75,"str":76,"ran":64,"mag":83,"def":70,"hpx":35,"pra":95,"sum":95,"dun":95,"agi":90,"thi":91,"sla":93,"hun":59,"smi":95,"cra":98,"fle":85,"her":94,"run":91,"coo":95,"con":60,"fir":92,"woo":80,"far":91,"fis":96,"min":81,"div":86,"inv":0,"arc":0,"nec":0};
+
+skillnames=["tot","att","str","ran","mag","def","hpx","pra","sum","dun","agi","thi","sla","hun","smi","cra","fle","her","run","coo","con","fir","woo","far","fis","min","div","inv","arc","nec"];
+fullskillnames=["Total","Attack","Strength","Ranged","Magic","Defence","Constitution","Prayer","Summoning","Dungeoneering","Agility","Thieving","Slayer","Hunter","Smithing","Crafting","Fletching","Herblore","Runecrafting","Cooking","Construction","Firemaking","Woodcutting","Farming","Fishing","Mining","Divination","Invention","Archeology","Necromancy"];
+bossnames=["ban","arm","zam","sar","qbd","nex","kkx","kqx","kbd","tds","pho","cor","dks","jad","kil","bor","gla","skh","mol","clb","clm","clh","cle","cha","vor","ara"];
+fullbossnames=["Bandos","Armadyl","Zamorak","Saradomin","Queen Black Dragon","Nex","Kalphite King","Kalphite Queen","King Black Dragon","Tormented Demon","Phoenix","Corpereal Beast","Dagannoth Kings","TzTok-Jad","Fight Kiln","Bork","Glacor","Skeletal Horror","Giant Mole","Easy Clue","Medium Clue","Hard Clue","Elite Clue","Chaos Elemental","Vorago","Araxxor"];
+shortbossnames=["Band","Arma","Zam","Sara","QBD","Nex","KK","KQ","KBD","TDS","Phoen","Corp","DKS","Jad","Kiln","Bork","Glacor","Sk. H.","Mole","TT 1","TT 2","TT 3","TT 4","Chaos","Vor","Arax"];
+medbossnames=["Bandos","Armadyl","Zamorak","Saradomin","QBD","Nex","Kal King","Kal Queen","KBD","TDS","Phoenix","Corp Beast","Dagg kings","TzTok-Jad","Fight Kiln","Bork","Glacor","Sk Horror","Giant Mole","Easy Clue","Med Clue","Hard Clue","1337 Clue","Chaos Ele","Vorago","Araxxor"];
+minignames=["dom","cru","cas","baa","bad","bac","bah","mob","cnq","fog"];
+fullminignames=["Dominion tower","The Crucible","Castle Wars","Barbarian Assault Attacker","Barbarian Assault Defender","Barbarian Assault Collecter","Barbarian Assault Healer","Mobilising Armies","Conquest","Fist of Guthix"];
+medminignames=["D Tower","Crucible","C Wars","BA Att","BA Def","BA Col","BA heal","M Armies","Conquest","Fist of G"];
+shortminignames=["Dom","Cruc","CW","BA a","BA d","BA c","BA h","Mob","Conq","FOG"];
+
+monthnames = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
+fullmonthnames = ["January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December"];
+weekdaynames=["mon","tue","wed","thu","fri","sat","sun"];
+
+trackables=["totlv","qpxam","rptsc","rptra"];//create array with all trackables
+skillnames.forEach(function(c){trackables.push(c+"xp"); trackables.push(c+"ra");});
+minignames.forEach(function(c){trackables.push(c+"sc"); trackables.push(c+"ra");});
+bossnames.forEach(function(c){trackables.push(c+"kc"); trackables.push(c+"ra");});
+
+mouseloc={x:-1,y:-1,dx:0,dy:0,sx:-1,sy:-1};
+draghandler=false;
+
+binchars="ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789_-";
+
+clogcount=0;
+window.onerror=reporterror;
+reportederrors=[];
+function reporterror(message,file,line,col,error){
+	var body;
+	if(reportederrors.length<2 && false){//disable this feature for now
+		reportederrors.push(error);
+		body="-AUTOMATED ERROR REPORT-\n";
+		if(window.alt1){body+="Alt1 version: "+alt1.version+"\n";}
+		body+=getbrowser()+" - "+navigator.userAgent+"\n\n";
+		body+=message+"\n\n";
+		body+=error.stack;
+		dlpagepost("/submitbug.php",{body:body});
+		qw("Automated error report sent");}
+	else{
+		qw("Error not reported.")
+	}
+}
+
+window.addEventListener("load",function(){
+	var a=getframeelement();
+	var b=document.documentElement||document.body; 
+	if((document.body.getAttribute("data-noscroll")=="" || document.body.getAttribute("data-noscroll")=="true") || (a && (a.getAttribute("data-noscroll")=="" || a.getAttribute("data-noscroll")=="true"))){
+		document.addEventListener("scroll",function(){if(b.scrollLeft!=0){b.scrollLeft=0;}});
+		b.addEventListener("scroll",function(){if(b.scrollLeft!=0){b.scrollLeft=0;}});}
+});
+
+storageallowed=true;
+try{storageallowed=!!window.localStorage}catch(e){storageallowed=false;}
+
+if(storageallowed){
+	if(localStorage.timeoffset==undefined){localStorage.timeoffset="auto";}
+}
+
+function dlpage(url,func,errorfunc){
+  var req;
+  req=new XMLHttpRequest();
+  if(func){
+		req.onload=function(){func(req.responseText);}}
+	if(errorfunc){
+		req.onerror=function(){errorfunc();};}
+  req.open("GET",url,true);
+  req.send();
+}
+
+function dlpagepost(url,data,func,errorfunc){
+	var req,post,a,b;
+	if(window.XMLHttpRequest){req=new XMLHttpRequest();}
+	if(func){req.onload=function(){func(req.responseText);}}
+	if(errorfunc){req.onerror=errorfunc;}
+	post="";
+	b="";
+	for (a in data) {
+		var valstr;
+		if (typeof data[a] == "object") { valstr = jsonEncode(data[a]); }
+		else { valstr = data[a] + "";}
+		post += b + encodeURIComponent(a) + "=" + encodeURIComponent(valstr);
+		b = "&";
+	}
+	req.open("POST",url,true);
+	req.setRequestHeader("Content-type","application/x-www-form-urlencoded");
+	req.send(post);
+}
+
+function dlpagejson(url, obj, func, errorfunc) {
+	var req = new XMLHttpRequest();
+	req.onload = function () {
+		var obj = jsonDecode(req.responseText);
+		if (obj == null) {
+			if (errorfunc) { errorfunc(); }
+			return;
+		}
+		if (func) { func(obj); }
+	}
+	req.onerror = errorfunc;
+	if (obj) {
+		req.open("POST", url, true);
+		req.setRequestHeader("Content-type", "application/json");
+		req.send(jsonEncode(obj));
+	} else {
+		req.open("GET", url, true);
+		req.send();
+	}
+}
+
+function clog(a,b){
+	clogcount++;
+	if(clogcount==5000){console.log("WARNING more than 5000 logs. clog has been disabled to prevent crash."); debugger;}
+	if(clogcount>5000){return;}
+	if(typeof b!="undefined"){
+		console.log(a,b);
+		return b;}
+	console.log(a);
+	return a;
+}
+
+//i'm lazy ok? no1 will ever use the name qw and it singlehand
+//clog doesn't give me the right line number
+qw = console.log.bind(console);
+qe = console.trace.bind(console);
+
+function clogarray(array){
+	var a,max,str,strl;
+	max=Math.max.apply(null,array);
+	strl=Math.ceil(max).toString().length;
+	
+	for(a=0; a<array.length; a++){
+		str="";
+		b=0;
+		while(b<max){
+			b+=max/150;
+			if(b>array[a]){break;}
+			str+="=";}
+		clog(addzeros(a,3," ")+" - "+addzeros(Math.round(array[a]),strl," "),str);
+	}
+}
+
+function divfill(id,content){
+	var el=elid(id);
+	if(el){el.innerHTML=content;}
+}
+
+function promptbox(title, options, buttons, func) {
+	if (typeof options == "number") { options = { width: options }; }//legacy function, allow options to define width only
+	options = applyobject({
+		width: 400,
+		measurewidth: 0,
+		measureheight: 0,
+		btnwidth: 200,
+		style: "default",
+		parent: null,
+		closefunction: null,
+		title: title,
+		fadein: true,
+		stylesheets: []
+	}, options);
+
+	//====== script functions object ======
+	var functions;
+	if (typeof func == "object") { functions = func; }//define functions object
+	else if (func != undefined) { functions.cancel = func; }
+	//list of all inputs with ids
+	functions.inputs = {};
+	//closes the promptbox
+	functions.close = function () {
+		if (els.closefunc) { els.closefunc(); }
+		else {
+			var remove = function () { try { els.root.remove(); } catch (e) { } };
+			if (options.fadein) { els.root.style.opacity = 0; els.root.style.pointerEvents = "none"; setTimeout(remove, 1000); }
+			else { remove(); }
+		}
+	}
+	//run when close button is clicked, can be prevented by returning false on the "close" function
+	functions.exit = function () { if (functions.runfunc("cancel") !== false) { functions.close(); } }
+	//[depricated] gets the element with id
+	functions.getid = function (id) { return els.root.ownerDocument.getElementById("promptboxid_" + id); }
+	//runs a list of functions seperated by spaces
+	functions.runfunc = function (funcstr, sender) {
+		var funcs = funcstr.split(" ");
+		var r = null;
+		for (var a = 0; a < funcs.length; a++) {
+			r = functions.runsingle(funcs[a]);
+		}
+		return r;
+	};
+	//runs a single function
+	functions.runsingle = function (str,sender) {
+		var parts = str.split("-");
+		if (!functions[parts[0]]) { return null; }
+		var data = functions.data();
+		data.args = parts.slice(1);
+		data.sender = sender;
+		functions[parts[0]](data, els);
+	};
+	//returns all input values in an array
+	functions.data = function () {
+		var d = [];
+		var b = els.root.getElementsByClassName("input");
+		for (var c in b) {
+			if (typeof b[c] != "object") { continue; }
+			if (b[c].type == "checkbox") { d.push(b[c].checked); }
+			if (b[c].type == "color") { d.push(b[c].value); }
+			if (b[c].type == "text") { d.push(b[c].value); }
+			if (b[c].tagName == "SELECT") { d.push(b[c].value); }
+		}
+		return d;
+	}
+
+	//====== generate content box ======
+	var framefunc;
+	if (typeof options.style == "function") { framefunc = options.style; }
+	else if (options.style == "nis") { framefunc = promptbox_nis; }
+	else if (options.style == "popup") { framefunc = promptbox_popup; }
+	else { framefunc = promptbox_default; }
+	var els = framefunc(options);
+
+	//======= insert content ======
+	var rootel = promptboxbuttons(options, buttons, functions);
+	els.contentbox.appendChild(rootel);
+	els.root.classList.add("measuring");
+	document.body.appendChild(els.root);
+	options.measurewidth = els.root.clientWidth;
+	options.measureheight = els.root.clientHeight;
+
+	//functions on content
+	if (els.closebutton) { els.closebutton.onclick = functions.runfunc.bind(null, "exit"); }
+	els.root.onchange = functions.runfunc.bind(null, "change");
+
+
+	//====== insert into page ======
+	if (els.insertfunc) {
+		els.insertfunc(els, options, functions);
+		els.root.classList.remove("measuring");
+	}
+	else {
+		els.root.style.marginTop = (-options.measureheight / 2) + "px";
+		els.root.style.marginLeft = (-options.measurewidth / 2) + "px";
+		top.document.body.appendChild(els.root);
+		els.root.classList.remove("measuring");
+		els.root.style.opacity = 0;
+		if (options.fadein) {
+			setTimeout(function () { els.root.style.opacity = 1; }, 1);
+		}
+	}
+
+	var obj = { els: els, functions: functions, options: options };
+	return obj;
+}
+
+function promptbox2(options,buttons) {
+	options = applyobject({
+		width: 400,
+		measurewidth: 0,
+		measureheight: 0,
+		style: "default",
+		onclose: null,
+		onchange: null,
+		title: "",
+		fadein: true,
+		stylesheets: [],
+		parent: document.body,
+		v2: true//flag for the promptboxcontainer functions
+	}, options);
+
+
+	//====== generate content box ======
+	var framefunc;
+	if (typeof options.style == "function") { framefunc = options.style; }
+	else if (options.style == "nis") { framefunc = promptbox_nis; }
+	else if (options.style == "popup") { framefunc = promptbox_popup; }
+	else if (options.style == "fakepopup") { framefunc = promptbox_fakepopup; }
+	else { framefunc = promptbox_default; }
+	var box = framefunc(options);
+
+	box.close = function () {
+		if (box.closefunc) { box.closefunc(); }
+		else {
+			var remove = function () { try { box.root.remove(); } catch (e) { } };
+			if (options.fadein) { box.root.style.opacity = 0; box.root.style.pointerEvents = "none"; setTimeout(remove, 1000); }
+			else { remove(); }
+		}
+	}
+
+	//======= insert content ======
+	var els = promptboxbuttons2(buttons);
+	els.frame = box;
+	box.contentbox.appendChild(els.frag);
+	box.root.classList.add("measuring");
+	options.parent.appendChild(box.root);
+	options.measurewidth = box.root.clientWidth;
+	options.measureheight = box.root.clientHeight;
+	//====== functions =====
+	var closeclicked = function () {
+		if (!options.onclose || options.onclose() !== false) { box.close(); }
+	}
+
+	if (box.closebutton) { box.closebutton.onclick = closeclicked; }
+	if (options.onchange) { box.root.onchange = options.onchange.b(); }
+
+	//====== insert into page ======
+	if (box.insertfunc) {
+		box.insertfunc(box, options);
+		box.root.classList.remove("measuring");
+	}
+	else {
+		box.root.style.marginTop = (-options.measureheight / 2) + "px";
+		box.root.style.marginLeft = (-options.measurewidth / 2) + "px";
+		options.parent.appendChild(box.root);
+		box.root.classList.remove("measuring");
+		box.root.style.opacity = 0;
+		if (options.fadein) {
+			setTimeout(function () { box.root.style.opacity = 1; }, 1);
+		}
+	}
+
+	return els;
+}
+
+function promptboxbuttons(options,buttons,functions) {
+	var id;
+
+	var frag = document.createDocumentFragment();
+	for (b in buttons) {
+		var but = buttons[b];
+		if (but.id) { id = "promptboxid_" + but.id; }
+		else { id = ""; }
+		var width = but.width || options.btnwidth;
+
+		if (but.type == "text") { frag.appendChild(elcreate("div", "promptboxtext", "width:" + (width - 10) + "px", { id: id }, but.title)); }
+		if (but.type == "story") { frag.appendChild(elcreate("div", "promptboxstory", "width:" + (width - 10) + "px"), { id: id }, but.title); }
+		if (but.type == "br") { frag.appendChild(elcreate("div", "promptboxbr", null, { id: id })); }
+		if (but.type == "label") { frag.appendChild(elcreate("div", null, "display:none", { id: id, "data-label": but.value })); }
+		if (but.type == "input") { frag.appendChild(elcreate("input", "sliminput promptboxinput input", "width:" + (width - 10) + "px", { id: id, type: "text", value: but.value || "" })); }
+		if (but.type == "checkbox") {
+			frag.appendChild(elcreate("label", "promptboxtext", "width:" + (width - 10) + "px", { id: id }, [
+				elcreate("input", "input", null, applyobject({ type: "checkbox" }, but.value ? { checked: "" } : {})),
+				"\xA0" + but.title
+			]));
+		}
+		if (but.type == "button") {
+			var el = elcreate("input", "sliminput promptboxbutton", "width:" + (width - 10) + "px", { id: id, type: "button", value: but.title });
+			el.onclick = functions.runfunc.bind(null, but.func);
+			frag.appendChild(el);
+		}
+		if (but.type == "color") { 
+			var el = elcreate("input", "sliminput promptboxcolor input", "width:" + (width - 10) + "px", { id: id, type: "color" });
+			el.value = but.value || "";//chrome doesnt update input correctly if done by attributes
+			frag.appendChild(el);
+		}
+		if (but.type == "dropdown") {
+			var el = elcreate("select", "sliminput promptboxdropdown input", "width:" + (width - 10) + "px", { id: id });
+			for (var c in but.title) { el.appendChild(elcreate("option", null, null, applyobject({ value: but.title[c][0] }, (but.title[c][0] == but.value ? { selected: "" } : {})), but.title[c][1])); }
+			frag.appendChild(el);
+		}
+	}
+	return frag;
+}
+
+function csslength(l) {
+	return typeof l == "number" ? l + "px" : l;
+}
+
+function promptboxbuttons2(buttons) {
+	var frag = document.createDocumentFragment();
+	var els = {};
+	els.frag = frag;
+	for (var a = 0; a < buttons.length; a++) {
+		var button = buttons[a];
+		var m = button.t.match(/^(\w+)(?:\/([\w-]+))?(?::([\w-]+))?$/);// "type/typearg:id"
+		var type = m[1] || button.type, arg = m[2] || button.arg, id = m[3] || button.id;
+		var el = null;
+		var isinput = !!button.isinput || false;
+
+		//css
+		var style = button.style || "";
+		if (button.flexwidth!=null) { style += "width:" + (100 * button.flexwidth) + "%;"; }
+		if (button.flexheight!=null) { style += "height:" + (100 * button.flexheight) + "%;"; }
+		if (button.height != null) { style += "height:" + csslength(button.height) + ";"; }
+		if (button.width != null) { style += "width:" + csslength(button.width) + ";"; }
+
+		//attributes
+		var attr = {};
+		if (style) { attr.style = style; }
+		if (button.attr) { applyobject(attr, button.attr); }
+
+		//===== input types ======
+		if (type == "string" || type == "password") {
+			if (type == "password") {
+				el = eldiv("pb2-string pbs-password:input/password", attr);
+			} else {
+				el = eldiv("pb2-string:input/text", attr);
+			}
+			el.getValue = function () { return this.value; }.bind(el);
+			el.setValue = function (v) { this.value = v; }.bind(el);
+			isinput = true;
+		}
+		if (type == "file") {
+			el = eldiv("pb2-text:input/file", attr);
+			el.getValue = function () { return this.files[0]; }.bind(el);
+			el.setValue = function () { this.value = ""; }.bind(el);//can only reset it
+			isinput = true;
+		}
+		if (type == "number") {
+			if (button.min != null) { attr.min = button.min; }
+			if (button.max != null) { attr.max = button.max; }
+			el = eldiv("pb2-number:input/text", attr);
+			el.getValue = function () { return parseFloat(this.value); }.bind(el);
+			el.setValue = function (v) { this.value = parseFloat(v); }.bind(el);
+			isinput = true;
+		}
+		if (type == "int") {
+			if (button.min != null) { attr.min = button.min; }
+			if (button.max != null) { attr.max = button.max; }
+			if (button.step != null) { attr.step = button.step; }
+			el = eldiv("pb2-int:input/number", attr);
+			el.getValue = function () { return parseInt(this.value); }.bind(el);
+			el.setValue = function (v) { this.value = parseInt(v); }.bind(el);
+			if (button.step == null) { el.addEventListener("change", function () { el.step = Math.max(1, Math.pow(10, Math.floor(Math.log10(Math.abs(el.value))) - 1)); }); }
+			isinput = true;
+		}
+		if (type == "color"){
+			el = eldiv("pb2-color:input/color", attr);
+			el.getValue = function () {
+				var m = this.value.match(/^#([a-f\d]{2})([a-f\d]{2})([a-f\d]{2})$/);
+				if (!m) { return [0, 0, 0] }
+				else { return [parseInt(m[1], 16), parseInt(m[2], 16), parseInt(m[3], 16)]; }
+			}.bind(el);
+			el.setValue = function (v) {
+				this.value = "#" + addzeros(v[0].toString(16), 2) + addzeros(v[1].toString(16), 2) + addzeros(v[2].toString(16), 2);
+			}.bind(el);
+			isinput = true;
+		}
+		if (type == "bool") {
+			var sub = eldiv(":input/checkbox");
+			el = eldiv("pb2-bool", attr, [eldiv(":label", [sub, button.text])]);
+			el.getValue = function () { return this.checked; }.bind(sub);
+			el.setValue = function (v) { this.checked = !!v; }.bind(sub);
+			isinput = true;
+		}
+		if (type == "dropdown") {
+			el = eldiv("pb2-dropdown:select", attr);
+			if (button.options) { el.appendChild(elselect(button.options, button.v)); }
+			el.getValue = function () { return this.value }.bind(el);
+			el.setValue = function (v) { this.value = v; }.bind(el);
+			isinput = true;
+		}
+		if (type == "radio") {
+			var uuid = "";
+			var groupid = button.group || arg;
+			if (!els[groupid]) {
+				uuid = getuuid();
+				els[groupid] = {
+					els: {},
+					uuid: uuid,
+					getValue: function () { for (var a in this.els) { if (this.els[a].checked) { return this.els[a].value; } } return null; },
+					setValue: function (v) { for (var a in this.els) { if (this.els[a].value == v) { this.els[a].checked = true; } } },
+					onchange: null
+				};
+			}
+			var groupobj = els[groupid];
+			var sub = eldiv(":input/radio", { name: groupobj.uuid, value: button.v });
+			el = eldiv("pb2-radio:label", attr, [sub, button.text]);
+			els[groupid].els[id || getuuid()] = sub;
+			sub.onchange = function (groupobj) { if (groupobj.onchange) { groupobj.onchange(groupobj.getValue()); } }.b(groupobj);
+		}
+		if (type == "slider") {
+			var subs = {};
+			el = eldiv("pb2-slide", [
+				subs.label = eldiv("pb2-slide-title"),
+				subs.bar = eldiv("pb2-slide-bar", [
+					subs.node = eldiv("pb2-slide-node")
+				])
+			]);
+			el.drawValue = function () {
+				var v = this.subs.value;
+				var str = "";
+				var rounded = +v.toFixed(10);
+				if (typeof this.subs.text == "string") { str = this.subs.text.replace(/%s/g, rounded); }
+				if (typeof this.subs.text == "function") { str = this.subs.text(rounded); }
+				this.subs.label.innerText = str;
+				var barvalue = this.subs.snaps ? this.subs.snaps.indexOf(v) : v;
+				this.subs.node.style.left = (barvalue - this.subs.min) / (this.subs.max - this.subs.min) * 100 + "%";
+			}.bind(el);
+
+			subs.el = el;
+			if (button.snaps) {
+				subs.snaps = button.snaps;
+				subs.min = 0;
+				subs.max = button.snaps.length - 1;
+				subs.step = 1;
+				subs.value = button.value;
+			}
+			else {
+				subs.snaps = null;
+				subs.min = (button.min != null ? button.min : 0);
+				subs.step = (button.step != null ? button.step : 1);
+				subs.max = floorx(button.max != null ? button.max : 100, subs.step);
+				subs.value = subs.min;
+			}
+			subs.text = button.text;
+			subs.oninput = button.oninput;
+			subs.onchange = button.onchange;
+			(function (subs) {
+				var wnd = null;
+				var mousemoved = function (e) {
+					var rect = subs.bar.getBoundingClientRect();
+					var steps = Math.round((subs.max - subs.min) / subs.step);
+					var stepn = Math.round((e.clientX - rect.left) * steps / rect.width); 
+					stepn = Math.max(0, Math.min(steps, stepn));
+					var v = subs.min + stepn * subs.step;
+					if (subs.snaps) { subs.value = subs.snaps[v]; }
+					else { subs.value = v;}
+					subs.el.drawValue();
+
+					if (subs.oninput) { subs.oninput(subs.value, subs); }
+				}
+				var mouseup = function (e) {
+					wnd.removeEventListener("mousemove", mousemoved);
+					wnd.removeEventListener("mouseup", mouseup);
+					if (subs.onchange) { subs.onchange(subs.value,subs); }
+				}
+				subs.bar.onmousedown = function (e) {
+					e.preventDefault();
+					wnd = subs.bar.ownerDocument.defaultView;
+					wnd.addEventListener("mousemove", mousemoved);
+					wnd.addEventListener("mouseup", mouseup);
+				}
+			})(subs);
+			el.subs = subs;
+
+			el.setValue = function (v) { this.subs.value = v; this.drawValue(); }.bind(el);
+			el.getValue = function () { return this.subs.value }.bind(el);
+			isinput = true;
+		}
+
+		//====== flat types ======
+		if (type == "text") {
+			el = eldiv("pb2-text", attr, [button.text]);
+		}
+		if (type == "br") {
+			el = eldiv("pb2-br",attr);
+		}
+		if (type == "header") {
+			el = eldiv("pb2-header", attr, [button.text]);
+		}
+
+		//====== structure types ======
+		if (type == "h" || type == "v" || type == "subregion") {
+			if (type == "h" || type == "v") {
+				if (!button.sub && arg) { button.sub = buttons.splice(a + 1, arg.length); }
+				if (arg) {
+					var total = 0;
+					for (var b = 0; b < arg.length; b++) { total += +arg[b]; }
+					for (var b = 0; b < arg.length; b++) { button.sub[b][type == "h" ? "flexwidth" : "flexheight"] = +arg[b] / total; }
+				}
+				el = eldiv("pb2-flex-" + type, attr);
+			}
+
+			if (type == "subregion") {
+				if (!button.sub && arg) { button.sub = buttons.splice(a + 1, +arg); }
+				el = eldiv("pb2-subregion", attr);
+				el.setLocked = function (v) { toggleclass(this, "locked", !!v) }.bind(el);
+				if (button.locked) { toggleclass(el, "locked", true);}
+			}
+
+			//fix recursive call
+			var sub = promptboxbuttons2(button.sub);
+			el.appendChild(sub.frag);
+			for (var b in sub) {
+				if (b == "frag") { continue; }
+				els[b] = sub[b];
+			}
+		}
+		//====== other types =====
+		if (type == "button") {
+			attr.value = attr.value || button.text;
+			el = eldiv("pb2-button:input/button", attr);
+		}
+		if (type == "custom") {
+			el = button.dom;
+			for (var b in attr) { el.setAttribute(b, attr[b]); }
+		}
+		if (type == "div") {
+			el = eldiv(arg||"", attr, button.sub);
+		}
+
+		//===== events =====
+		if (button.onclick) { el.onclick = button.onclick.b(); }
+		if (button.onchange) { el.onchange = button.onchange.b(); }
+
+		//general properties
+		if (!el) { debugger;}
+		if (isinput && button.v !== undefined) { el.setValue(button.v); }
+		if (id) { els[id] = el; }
+		frag.appendChild(el);
+	}
+	return els;
+}
+
+function promptboxinsert(box, node, buttons, func,after) {
+	if (func != undefined) { applyobject(box.functions, func); }
+	var frag=promptboxbuttons(box, buttons);
+	if (after) { node.parentNode.insertBefore(frag, node.nextSibling);}
+	else { node.parentNode.insertBefore(frag, node);}
+	box.root.style.marginTop = (-box.clientHeight / 2) + "px";//center root now that we know the height
+}
+
+function promptbox_default(options) {
+	//important els
+	var els = { root: null, title: null, closebutton: null, contentbox: null, insertfunc: null, closefunc: null };
+	els.root = elcreate("div", options.v2?"contentbox pb2 pb2_default":"contentbox promptbox promptbox_default", null, null, [
+		elcreate("div", "contentboxhead", null, null, [
+			elcreate("div", "carbonleft"),
+			elcreate("div", "carbonmid contenttitle", null, null, [
+				els.title = eldiv([options.title])
+			]),
+			elcreate("div", "carbontoal"),
+			elcreate("div", "almid"),
+			elcreate("div", "alright", null, null, [
+				els.closebutton = elcreate("div", "closeboxbutton", "display:block; margin-right:10px;")
+			])
+		]),
+		els.contentbox = elcreate("div", "contentboxinner")
+	]);
+	els.root.style.width = options.width + "px";
+
+	return els;
+}
+
+function promptbox_popup(options) {
+	options.fadein = false;
+
+	var els = { root: null, title: null, closebutton: null, contentbox: null, insertfunc: null, closefunc: null, window: null };
+	els.root = els.contentbox = elcreate("div", options.v2 ? "pb2 pb2_popup" : "promptbox promptbox_popup");
+	els.root.style.width = options.width + "px";
+
+	els.insertfunc = function (els, options) {
+		var popid = "testpopup_" + Date.now();//"_blank";
+		var wnd = window.open("", "promptbox" + popid, "width=" + options.measurewidth + ",height=" + options.measureheight);
+		wnd.document.write("<!DOCTYPE html><head></head><body></body>");//required to get the doctype in there
+		wnd.document.body.style.cssText = "margin:0px; padding:0px;";
+		wnd.document.title = options.title;
+		wnd.document.head.appendChild(elcreate("link", null, null, { href: absoluteUrl("/favicon.ico"), rel: "icon", type: "image/x-icon" }));
+		options.stylesheets.push("/runeappslib.css");
+		for (var a = 0; a < options.stylesheets.length; a++) {
+			wnd.document.head.appendChild(elcreate("link", null, null, { href: absoluteUrl(options.stylesheets[a]), rel: "stylesheet", type: "text/css" }));
+		}
+		wnd.document.body.appendChild(els.root);
+		if (window.alt1) { overrideselect(wnd);}
+		if (!options.closefunction) { options.closefunction = wnd.close.bind(wnd); }
+		window.addEventListener("beforeunload", wnd.close.bind(wnd));
+		els.closefunc = wnd.close.bind(wnd);
+		els.root.style.width = "100%";
+		els.window = wnd;
+	}
+
+	return els;
+}
+
+function promptbox_nis(options) {
+	var els = { root: null, title: null, closebutton: null, contentbox: null, insertfunc: null, closefunc: null };
+	els.root = elcreate("div", options.v2 ? "pb2 pb2_nis nisborder" : "nisborder promptbox promptbox_nis", null, null, [
+		elcreate("div", null, null, null, [
+			els.closebutton = elcreate("div", "nisclosebutton", "position:absolute; top:4px; right:4px;"),
+			els.title = eldiv({ style: "font-size:18px; padding-left:5px; margin-bottom:-3px;" }, [options.title]),
+			elcreate("div", "nisseperator", "position:initial")
+		]),
+		els.contentbox = elcreate("div", null, "margin-top:3px;")
+	]);
+	els.root.style.width = options.width + "px";
+
+	return els;
+}
+
+function promptbox_fakepopup(options) {
+	var els = { root: null, title: null, closebutton: null, contentbox: null, insertfunc: null, closefunc: null };
+	els.root = eldiv("pb2 pb2_fakepopup", [
+		eldiv([
+			els.closebutton = eldiv("pb2_fakepopup-exit"),
+			els.title = eldiv("pb2_fakepopup-title", [options.title])
+		]),
+		els.contentbox = eldiv({ style: "margin:5px 2px 2px;" })
+	]);
+	els.root.style.width = options.width + "px";
+
+	return els;
+}
+
+function floorx(a, b) { return Math.floor(a / b) * b; }
+
+function roundx(a, b) { return Math.round(a / b) * b;}
+
+function negmod(a,b){return ((a%b)+b)%b;}//when we need negative modulos and js % fails -> -3%2=-1, yea sure
+
+function clearlocalstorage(pre){
+  pre=pre||"";
+  var a;
+  for(a in localStorage){
+    if(a.slice(0,pre.length)==pre){localStorage.removeItem(a);}}
+}
+
+function lvltoxp(lvl){
+  var a,b;
+	if(isNaN(lvl) || lvl>200){return 0;}
+  b=0;
+  for(a=1;a<lvl;a+=1){b+=floor(a+300*Math.pow(2,a/7));}
+  return floor(b/4);
+}
+
+function xptolvl(xp,skill,capped){
+  var a=0;
+  while(xp>-1){a+=1; xp-=floor(a+300*Math.pow(2,a/7))/4;}
+  return a;
+}
+
+var eliteskillxp=[0, 830, 1861, 2902, 3980, 5126, 6380, 7787, 9400, 11275, 13605, 16372, 19656, 23546, 28134, 33520, 39809, 47109, 55535, 65209, 77190, 90811, 106221, 123573, 143025, 164742, 188893, 215651, 245196, 277713, 316311, 358547, 404364, 454796, 509259, 568254, 632019, 700797, 774834, 854383, 946227, 1044569, 1149696, 1261903, 1381488, 1508756, 1644015, 1787581, 1939773, 2100917, 2283490, 2476369, 2679917, 2894505, 3120508, 3358307, 3608290, 3870846, 4146374, 4435275, 4758122, 5096111, 5449685, 5819299, 6205407, 6608473, 7028964, 7467354, 7924122, 8399751, 8925664, 9472665, 10041285, 10632061, 11245538, 11882262, 12542789, 13227679, 13937496, 14672812, 15478994, 16313404, 17176661, 18069395, 18992239, 19945833, 20930821, 21947856, 22997593, 24080695, 25259906, 26475754, 27728955, 29020233, 30350318, 31719944, 33129852, 34580790, 36073511, 37608773, 39270442, 40978509, 42733789, 44537107, 46389292, 48291180, 50243611, 52247435, 54303504, 56412678, 58575824, 60793812, 63067521, 65397835, 67785643, 70231841, 72737330, 75303019, 77929820, 80618654, 83370445, 86186124, 89066630, 92012904, 95025896, 98106559, 101255855, 104474750, 107764216, 111125230, 114558777, 118065845, 121647430, 125304532, 129038159, 132849323, 136739041, 140708338, 144758242, 148889790, 153104021, 157401983, 161784728, 166253312, 170808801, 175452262, 180184770, 185007406, 189921255, 194927409];
+function smartxptolvl(xp,skill,capped){
+	var lvl=1;
+	if(skill=="tot"){qw("attempted to turn total xp into total level"); return -1;}
+	if (xp < 0) { return -1;}
+	//calc lvl
+	if(skill=="inv"){
+		//invention, use list for now
+		for (lvl = 1; lvl < eliteskillxp.length; lvl++) {
+			if (eliteskillxp[lvl] > xp) { break; }
+		}
+	}
+	else{
+		//normal skills
+		lvl=xptolvl(xp);
+	}
+		
+	//apply cap
+	if (capped) {
+		if (skill == "inv" || skill == "dun" || skill == "sla" || skill == "her" || skill == "far" || skill == "arc" || skill == "nec") { lvl = Math.min(120, lvl); }
+		else if (skill == "fir" || skill == "fle" || skill == "min" || skill == "smi" || skill == "woo" || skill == "run") { lvl = Math.min(110, lvl); }
+		else { lvl = Math.min(99, lvl); }
+	}
+	return lvl;
+}
+
+function smartlvltoxp(lvl, skill) {
+	var xp=0;
+
+	if (skill == "inv") {
+		if (eliteskillxp.length > lvl - 1) { xp = eliteskillxp[lvl - 1]; }
+		else { xp = 0; }
+	}
+	else {
+		xp = lvltoxp(lvl);
+	}
+	return xp;
+}
+
+function addzeros(str,l,ch,after){
+  str+="";
+  if(str.length==l){return str;}
+  if(str.length>l && !after){return str.slice(-l);}
+  if(str.length>l && after){return str.slice(0,l);}
+  if(str.length<l){while(str.length<l){str=(after?str:"")+(ch==undefined?"0":ch)+(after?"":str);} return str;}
+}
+
+function addspaces(str,l){
+  str+="";
+  if(str.length==l){return str;}  
+  if(str.length>l){return str.slice(0,l);}
+  if(str.length<l){while(str.length<l){str="0"+str;} return str;}
+}
+
+function escapehtml(str){
+	str+="";
+	return str.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;").replace(/'/g, "&#039;").replace(/\\/g, "&#92;");
+}
+
+function escapequotes(str) {
+	str += "";
+	return str.replace(/'/g, "\\'").replace(/"/g, '\\"').replace(/\\/g, "\\\\");
+}
+
+function applyobject(original, obj2) {
+	if (obj2) { for (var a in obj2) { original[a] = obj2[a]; } }
+	return original;
+}
+
+function balloonbox(text, box, buttons, closefunction) {
+	var a, b, c, d, str, side, el, w, h, top, left, bottom, right, perpoffset;
+	if (box) {
+		el = (typeof box.el == "string" ? elid(box.el) : box.el) || false;
+		w = box.w || 300;
+		h = box.h || false;
+		top = box.top || 0;
+		bottom = box.bottom || 0;
+		left = box.left || 0;
+		right = box.right || 0;
+		side = box.side || 0;
+		perpoffset = box.perpoffset || 0;
+		arrowoffset = box.arrowoffset || 0;
+		offset = box.offset || 0;
+	}
+	else {
+		w = 300;
+		el = false;
+	}
+
+	a = document.createElement("div");
+	a.id = "balloonbox";
+	a.style.width = w + "px";
+	if (h) { a.style.height = h + "px"; }
+	str = "";
+	str += "<div onclick='this.parentNode.cancel();' style='float:right; cursor:pointer; width:15px; height:15px; background:url(\"/imgs/exit.png\"); margin-left:5px;'></div>";
+	str += text;
+	if (buttons) {
+		a.fun = {};
+		str += "<div style='float:right;'>";
+		for (c in buttons) {//[0text,1fun[,type]]
+			str += "<div onclick='this.parentNode.parentNode.fun[" + c + "]();' style='' class='balloonboxbutton" + (buttons[c][2] == "next" ? " balloonboxnext" : "") + "'>" + (buttons[c][0]) + "</div>";
+			if (buttons[c][1]) { (function (d) { a.fun[d] = function () { if (buttons[d][1](a) != false) { a.parentNode.removeChild(a); } }; })(c) }
+			else { a.fun[c] = function () { a.parentNode.removeChild(a); } };
+			if (buttons[c][2] == "cancel" && !closefunction) { closefunction = buttons[c][1]; }
+		}//function with name cancel is also used for canceling if cancelcallback is undefined
+		str += "</div>";
+	}
+	a.cancel = function () { if (!closefunction || closefunction() !== false) { a.parentNode.removeChild(a); } };
+	a.style.position = "absolute";
+	a.innerHTML = str;
+	if (el) { el.ownerDocument.body.appendChild(a); }
+	else { document.body.appendChild(a); };
+	if (!h) { h = a.clientHeight - 20; }
+	if (el) {//check if argument is DOM node, otherwise allow pos object
+		a.style.position = (el.style.position == "fixed" ? "fixed" : "absolute");
+		c = el.getBoundingClientRect();
+		b = { top: c.top, left: c.left, bottom: c.bottom, right: c.right, width: c.width, height: c.height };
+		if (a.style.position != "fixed") {
+			b.top += window.pageYOffset;
+			b.left += window.pageXOffset;
+		}
+		if (side == 0) {//below
+			a.appendChild(str2node("<div style='position:absolute; top:-18px; left:" + (10 + arrowoffset - offset) + "px; background:url(\"/imgs/ballooncorner.png\") no-repeat 0px 0px; width:35px; height:18px;'></div>"));
+			a.style.top = b.top + b.height + 10 - perpoffset + "px";
+			a.style.left = b.left + offset + "px";
+		}
+		if (side == 1) {//right
+			a.appendChild(str2node("<div style='position:absolute; top:" + (10 + arrowoffset - offset) + "px; left:-18px; background:url(\"/imgs/ballooncorner.png\") no-repeat 0px 0px; width:18px; height:35px;'></div>"));
+			a.style.top = b.top + offset + "px";
+			a.style.left = b.left + b.width - perpoffset + 10 + "px";
+		}
+		if (side == 2) {//above
+			a.appendChild(str2node("<div style='position:absolute; bottom:-18px; left:" + (10 + arrowoffset - offset) + "px; background:url(\"/imgs/ballooncorner.png\") no-repeat 0px -17px; width:35px; height:18px;'></div>"));
+			a.style.top = b.top - h + perpoffset - 30 + "px";
+			a.style.left = b.left + offset + "px";
+		}
+		if (side == 3) {//left
+			a.appendChild(str2node("<div style='position:absolute; top:" + (10 + arrowoffset - offset) + "px; right:-18px; background:url(\"/imgs/ballooncorner.png\") no-repeat -17px 0px; width:18px; height:35px;'></div>"));
+			a.style.top = b.top + offset + "px";
+			a.style.left = b.left - w + perpoffset - 30 + "px";
+		}
+	}
+	else {
+		a.style.position = "absolute";
+		if (left) { a.style.left = left + "px"; }
+		if (top) { a.style.top = top + "px"; }
+		if (bottom) { a.style.bottom = bottom + "px"; }
+		if (right) { a.style.right = right + "px"; }
+	}
+	a.style.height = h + "px";
+	a.scrollIntoViewIfNeeded && a.scrollIntoViewIfNeeded();//pffft not standard yet...
+	return a;
+}
+
+function spacednr(nr) {
+	var a, b, r, neg;
+	nr = Math.floor(nr);
+	if (nr < 0) { neg = true; nr = -nr; } else { neg = false; }
+	nr = "" + nr;
+	r = "";
+	b = nr.length - 1;
+	for (a = 0; nr[b - a]; a += 1) { if (a % 3 == 0 && a != 0) { r = "," + r; } r = nr.slice(b - a, b - a + 1) + r; }
+	return (neg ? "-" : "") + r;
+}
+
+function listdate(time){
+	var d;
+	if(storageallowed && localStorage.timeoffset!="auto"){
+		d=new Date(time+localStorage.timeoffset*1000*60*60);
+		return d.getUTCDate()+" "+monthnames[d.getUTCMonth()]+" "+d.getUTCFullYear();}
+	else{
+		d=new Date(time);
+		return d.getDate()+" "+monthnames[d.getMonth()]+" "+d.getFullYear();}
+}
+
+function listtime(time){
+	var d;
+	if(storageallowed && localStorage.timeoffset!="auto"){
+		d=new Date(time+localStorage.timeoffset*1000*60*60);
+		return d.getUTCHours()+":"+addzeros(d.getUTCMinutes(),2);}
+	else{
+		d=new Date(time);
+		return d.getHours()+":"+addzeros(d.getMinutes(),2);}
+}
+
+function shoutboxtime(time) {
+	var d,now,r;
+	d = new Date(time);
+	now = new Date();
+	yday = new Date();
+	yday.setDate(yday.getDate() - 1);
+	if (now - d < 1000 * 60 * 60) {
+		r = timegap(now - d)+" ago";
+	}
+	else {
+		if (d.getDate() == now.getDate() && d.getMonth() == now.getMonth() && d.getFullYear() == now.getFullYear()) { r = "Today"; }
+		else if (d.getDate() == yday.getDate() && d.getMonth() == yday.getMonth() && d.getFullYear() == yday.getFullYear()) { r = "Yesterday"; }
+		else { r = d.getDate() + " " + monthnames[d.getMonth()]; }
+		r += ", ";
+		r += addzeros(d.getHours(), 2) + ":" + addzeros(d.getMinutes(), 2);
+	}
+	return r;
+}
+
+function timeago(time){
+	return timegap(Date.now()-time);
+}
+
+function timegap(milsec){
+	milsec/=1000;
+	milsec=Math.abs(milsec);
+	if(milsec<2){return "one second"}
+	if(milsec<60){return Math.floor(milsec)+" seconds";}
+	if(milsec<2*60){return "one minute";}
+	if(milsec<60*60){return Math.floor(milsec/60)+" minutes";}
+	if(milsec<2*60*60){return "one hour"}
+	if(milsec<24*60*60){return Math.floor(milsec/60/60)+" hours";}
+	if(milsec<2*24*60*60){return "one day";}
+	if(milsec<31*24*60*60){return Math.floor(milsec/24/60/60)+" days";}
+	if(milsec<2*31*24*60*60){return "one month";}
+	if(milsec<365*24*60*60){return Math.floor(milsec/31/24/60/60)+" months";}
+	if(milsec<2*365*24*60*60){return "one year";}
+	return Math.floor(milsec/365/24/60/60)+" years";
+}
+
+function lowname(name, validate, keeplook) {
+	name = name.replace(/\+/g, " ");
+	name = name.replace(/\%20/g, " ");
+	name = name.replace(/[^\w \-]/g, "");
+	if (!keeplook) { name = name.replace(/[ _\-]/g, "_").toLowerCase(); }
+	if (validate) {
+		name = name.replace(/^[ _\-]+/, "");//cut down whitespace at start
+		name = name.replace(/[ _\-]+$/, "");//cut down whitespace at end
+		name = name.replace(/[ _\-]{2,}/, function (a) { return "__________".slice(0, a.length); });//replace more than one whitespace with _'s
+		if (name.length > 12 || name == "") { return ""; }
+	}
+	return name;
+}
+
+function elq(query){
+  return document.querySelector(query);
+}
+  
+function elqa(query){
+	return document.querySelectorAll(query);
+}
+  
+function elid(id, sub) {
+	if (sub) { return id.ownerDocument.getElementById(sub); }
+	else { return document.getElementById(id); }
+}
+	
+function elcl(classname,opt){
+	if(opt!=undefined){return classname.getElementsByClassName(opt);}
+	else{return document.getElementsByClassName(classname);}
+}
+
+function checkaccess(frame){
+	var e;
+	try{
+		e=frame.contentWindow||frame.window;
+		if(e.denyaccess){return false;}//allow frame to deny acces
+		e.document;
+		return e;
+	}catch(e){
+		return false;}
+}
+
+function getframeelement(){
+	var e;
+	try{return frameElement||false;}
+	catch(e){return false;}
+}
+
+function htmlentities(str) {
+	str+="";
+	return String(str).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+}
+
+function smallu(nr, gp) {
+	var a, sign;
+	if (isNaN(nr)) { return "-"; }
+	nr = Math.round(nr);
+	if (nr < 0) { sign = "-"; nr = -nr; } else { sign = ""; }
+	if (nr >= 1000000000000000) { return sign + "quite a bit" }
+	if (nr % 1) {
+		if (nr < 100) { return sign + (nr + "00").slice(0, 4); }
+		nr = Math.floor(nr);
+	}
+	nr += "";
+	a = nr;
+	if (nr.length <= 3) { return sign + nr + (gp ? "gp" : ""); }
+	if (nr.length == 4) { return sign + nr.slice(0, 1) + "," + nr.slice(1, 4) + (gp ? "gp" : ""); }
+	if (nr.length % 3 != 0) { nr = nr.slice(0, nr.length % 3) + "." + nr.slice(nr.length % 3, 3); }
+	else { nr = nr.slice(0, 3); }
+	if (a.length <= 6) { return sign + nr + "k" }
+	if (a.length <= 9) { return sign + nr + "m" }
+	if (a.length <= 12) { return sign + nr + "b" }
+	if (a.length <= 15) { return sign + nr + "t" }
+}
+
+function startcaps(s){
+	return s.charAt(0).toUpperCase()+s.slice(1);
+}
+
+function surfixnumber(nr){
+	if(nr%10==1 && nr!=11){return nr+"st";}
+	if(nr%10==2 && nr!=12){return nr+"nd";}
+	if(nr%10==3 && nr!=13){return nr+"rd";}
+	return nr+"th";
+}
+
+function nicetime(time){
+	if(time<0){return "--:--";}
+	return (time>=1000*60*60?Math.floor(time/1000/60/60)+":":"")+addzeros(Math.floor(time/1000/60)%60,2)+":"+addzeros(Math.floor(time/1000)%60,2);
+}
+
+function rgb(r,g,b){
+	return (r<<16)+(g<<8)+b;
+}
+
+function coltohex(col,g,b){
+	if(g!=undefined && b!=undefined){col=rgb(col,g,b);}//allow rgb input
+	return "#"+addzeros(col.toString(16),6);
+}
+
+function fillarray(l, val) {
+	var a, r;
+	r = new Array(l);
+	for (a = 0; a < l; a += 1) { r[a] = val; }
+	return r;
+}
+
+function str2node(str){
+	var a;
+	a=document.createElement("div");
+	a.innerHTML=str;
+	return a.firstChild;
+}
+
+function newdraghandler2(mousedownevent, movefunc, endfunc, mindist) {
+	var locked = mindist != undefined;
+	var mouseloc;
+
+	var clientdx = mousedownevent.clientX - mousedownevent.screenX;
+	var clientdy = mousedownevent.clientY - mousedownevent.screenY;
+
+	//TODO screenX approach breaks when zoomed or clientx is required
+	var x = mousedownevent.screenX + clientdx;
+	var y = mousedownevent.screenY + clientdy;
+	var init = function() { mouseloc = { x: x, y: y, dx: 0, dy: 0, sx: x, sy: y, end: false }; }
+	init(mousedownevent);
+
+	var moved = function (e, end) {
+		var x = e.screenX + clientdx;
+		var y = e.screenY + clientdy;
+		var dx = x - mouseloc.x;
+		var dy = y - mouseloc.y;
+		if (locked && Math.abs(dx) + Math.abs(dy) >= mindist) {
+			locked = false;
+		}
+		if (!locked) {
+			mouseloc.end = end;
+			mouseloc.dx = dx;
+			mouseloc.dy = dy;
+			mouseloc.x = x;
+			mouseloc.y = y;
+			movefunc && movefunc(mouseloc, false);
+			end && endfunc && endfunc(mouseloc, true);
+		}
+	}
+
+
+	var mousemove = function(e) {
+		if (e.touches) {
+			e = e.touches[0];}
+		moved(e, false);
+	};
+	var mouseup = function (e) {
+		if (e.touches) {
+			e = e.touches[0];
+		}
+		if(e){moved(e, true);}
+		for (var a in allframes) {
+			var frame = allframes[a];
+			frame.removeEventListener("mousemove", mousemove);
+			frame.removeEventListener("mouseup", mouseup);
+			frame.removeEventListener("touchmove", mousemove);
+			frame.removeEventListener("touchend", mouseup);
+		}
+	}
+
+	//damn this is a mess, other frames consume the event so add handlers to every frame
+	//currently still break when hovering over frame which arent parents of the current one
+	//EDIT: THIS IS MADNESS
+	var allframes = [];
+	var recurframe= function(frame) {
+		if (allframes.indexOf(frame) != -1) {
+			return;
+		}
+		try {
+			var qq = frame.document;
+		} catch (e) {
+			return;
+		}
+		allframes.push(frame);
+		for (var a = 0; a < frame.frames.length; a++) {
+			recurframe(frame.frames[a]);
+		}
+	}
+	recurframe(top);
+	recurframe(window);
+	for (var a in allframes) {
+		var frame = allframes[a];
+		frame.addEventListener("mousemove", mousemove);
+		frame.addEventListener("mouseup", mouseup);
+		frame.addEventListener("touchmove", mousemove);
+		frame.addEventListener("touchend", mouseup);
+	}
+}
+
+function sum(list) {
+	var a, b;
+	b = 0;
+	for (a in list) { b += +list[a]; }
+	return b;
+}
+
+function buffertoimage(buffer, size) {
+	var a, b, ctx, w, h, ox, oy;
+	if (size) {
+		w = size.width;
+		h = size.height;
+		ox = -size.x;
+		oy = -size.y;
+	}
+	if (!w) { w = buffer.width; }
+	if (!h) { h = buffer.height; }
+	if (!ox) { ox = 0; }
+	if (!oy) { oy = 0; }
+	a = document.createElement("canvas");
+	a.width = w;
+	a.height = h;
+	ctx = a.getContext("2d");
+	ctx.putImageData(buffer, ox, oy);
+	return a;
+}
+
+function imagetobuffer(img, x, y, w, h) {
+	var a, b, c, d;
+	if (!x) { x = 0; }
+	if (!y) { y = 0; }
+	if (!w) { w = img.width - x; }
+	if (!h) { h = img.height - y; }
+	a = document.createElement("canvas");
+	a.width = w;
+	a.height = h;
+	a = a.getContext("2d");
+	a.drawImage(img, -x, -y);
+	return a.getImageData(0, 0, w, h);
+}
+
+function numbertosigned(number) {
+	if (number < 0) { return number.toString(); }
+	else { return "+" + number; }
+}
+
+function toggleclass(el, classname, state) {
+	if (typeof el == "string") { el = elid(el); }
+	if (state == undefined) { state = !el.classList.contains(classname); }
+	if (state) { el.classList.add(classname); }
+	else { el.classList.remove(classname); }
+	return state;
+}
+
+function loadyql(query,success,fail){//i love you yahoo =D
+	dlpage("https://query.yahooapis.com/v1/public/yql?q="+encodeURIComponent(query)+"&format=json",function(t){var a=false; try{t=JSON.parse(t); a=true;}catch(e){fail();} if(a){success(t);}},fail);
+}
+
+function imgcompare(data1, data2, x, y, max) {
+	var a, b, diff, pdiff, endx, endy;
+	if (!x) { x = 0; }
+	if (!y) { y = 0; }
+	if (max == undefined) { max = false; }
+	endx = Math.min(data1.width, data2.width + x);
+	endy = Math.min(data1.height, data2.height + y);
+	if (max) { max *= (endx - x) * (endy - y); }
+	diff = 0;
+	for (a = x; a < endx; a += 1) {
+		for (b = y; b < endy; b += 1) {
+			pdiff = 0;
+			pdiff += Math.abs(data1.data[4 * a + 4 * b * data1.width] - data2.data[4 * (a - x) + 4 * (b - y) * data2.width]);
+			pdiff += Math.abs(data1.data[4 * a + 4 * b * data1.width + 1] - data2.data[4 * (a - x) + 4 * (b - y) * data2.width + 1]);
+			pdiff += Math.abs(data1.data[4 * a + 4 * b * data1.width + 2] - data2.data[4 * (a - x) + 4 * (b - y) * data2.width + 2]);
+			pdiff *= data2.data[4 * (a - x) + 4 * (b - y) * data2.width + 3] / 255;
+			diff += pdiff;
+			if (max && diff > max) { return false; }
+		}
+	}
+	if (max && diff > max) { return false; }
+	if (max) { return true; }
+	else { return diff / ((endx - x) * (endy - y)); }
+}
+
+function coldiff(r1, g1, b1, r2, g2, b2) {//compare color
+	var r3, g3, b3;
+	r3 = Math.abs(r1 - r2);
+	g3 = Math.abs(g1 - g2);
+	b3 = Math.abs(b1 - b2);
+	return r3 + g3 + b3;
+}
+
+//========== advanced math ==========
+
+function vmpr(v,m){//vector-matrix product
+	var a,b,c,r,vl;
+	r=[];
+	vl=v.length;
+	for(a=0; a<vl; a++){
+		r[a]=0;
+		for(b=0; b*vl<m.length; b++){
+			r[a]+=v[b]*m[a+b*vl];
+		}
+	}
+	return r;
+}
+
+function mmpr(m1,m2){
+	var a,b,c,d,size,r;
+	size=Math.sqrt(m1.length);
+	r=[];
+	for(b=0; b<size; b++){
+		for(a=0; a<size; a++){
+			r[a+size*b]=0;
+			for(c=0; c<size; c++){
+				r[a+size*b]+=m1[c+size*b]*m2[a+size*c];
+			}
+		}
+	}
+	return r;
+}
+
+function vsum(v1,v2){
+	var a,r;
+	r=[];
+	for(a in v1){
+		r[a]=v1[a]+v2[a];
+	}
+	return r;
+}
+
+function mvread(m,v){
+	var a;
+	for(a in v){m=m[v[a]];}
+	return m;
+}
+
+function imgtoctx(img){
+	var a,b,c;
+	a=document.createElement("canvas");
+	b=a.getContext("2d");
+	a.width=img.width;
+	a.height=img.height;
+	b.drawImage(img,0,0);
+	return b;
+}
+
+function imgtocnv(img){//required to use cnv.toDataURL
+	var a,b,c;
+	a=document.createElement("canvas");
+	b=a.getContext("2d");
+	a.width=img.width;
+	a.height=img.height;
+	b.drawImage(img,0,0);
+	return a;
+}
+
+function rgbtohsl(r,g,b){
+	var mx,mn,cr,h,s,l;
+	
+	if(typeof r=="object"){b=r[2]; g=r[1]; r=r[0];}
+	
+	r/=256;
+	g/=256;
+	b/=256;
+	
+	mx=Math.max(r,g,b);
+	mn=Math.min(r,g,b);
+	cr=mx-mn;
+	
+	s=cr;
+	
+	l=0.5*(mx+mn);
+	if(cr==0){var h=0;}
+	else{
+		if(mx==r){h=(6+(g-b)/cr)%6;}
+		if(mx==g){h=(b-r)/cr+2;}
+		if(mx==b){h=(r-g)/cr+4;}}
+		
+	return [Math.round(h/6*255),Math.round(s*255),Math.round(l*255)];
+}
+
+function startbarslide(e,bar, cb, cbdone) {
+	var bar, barpos, callback, node, title;
+	
+	title=bar;
+	while (title = title.previousSibling) {
+		if (title.classList) {
+			if (!title.classList.contains("slidetitle")) { title = false; }
+			break;
+		}
+	}
+	node = bar.children; if (node) { node = node[0]; }
+
+	barpos = bar.getBoundingClientRect();
+	callback = function (pos) {
+		var val, a, b;
+		val = (pos.x - barpos.left) / barpos.width;
+		if (val > 1) { val = 1; }
+		if (val < 0) { val = 0; }
+		if (cb) { b = cb(val, bar, title); }
+		if (b != undefined) { val = b; }
+		if (node && b !== false) { node.style.left = val * 100 + "%"; }
+	}
+	newdraghandler2(e, callback, cbdone);
+}
+
+function getbrowser(){
+	//copy paste browser detector - here be dragons
+	var ua = navigator.userAgent;
+	var tem;
+	var M= ua.match(/(opera|chrome|safari|firefox|msie|trident(?=\/))\/?\s*(\d+)/i) || [];
+	if(/trident/i.test(M[1])){
+		tem=  /\brv[ :]+(\d+)/g.exec(ua) || [];
+		return 'IE '+(tem[1] || '');
+	}
+	if(M[1]=== 'Chrome'){
+		tem= ua.match(/\bOPR\/(\d+)/)
+		if(tem!= null) return 'Opera '+tem[1];
+	}
+	M = M[2] ? [M[1], M[2]] : [navigator.appName, navigator.appVersion, '-?'];
+	if((tem= ua.match(/version\/(\d+)/i))!= null) M.splice(1, 1, tem[1]);
+	return M.join(' ');
+}
+
+currentzoomedimg = false;
+currentzoomedlist = [];
+currentzoomedindex = false;
+function zoomimg(origin,imglist,index) {
+	var a, w, h, l, t, r, bounds, str, zoomouter, elimg, newouter, imgsrc, imgtitle, imgdescr;
+	exitimgzoom();
+	
+	if (imglist && index == undefined) {
+		a = origin.getAttribute("src");
+		for (b in imglist) { if (a == imglist[b].src) { index = +b; break; } }
+	}
+	if (imglist) {
+		imgtitle = imglist[index].title;
+		imgdescr = imglist[index].descr;
+	}
+
+	if (origin instanceof HTMLElement) {
+		w = origin.naturalWidth;
+		h = origin.naturalHeight;
+		currentzoomedimg = origin;
+		imgsrc = origin.src;
+	}
+	else {
+		w = imglist[index].width;
+		h = imglist[index].height;
+		imgsrc = imglist[index].src;
+	}
+
+	if (imglist) {
+		currentzoomedlist = imglist;
+		currentzoomedindex = index;
+	}
+
+	//calculate starting bounds
+	bounds = origin.getBoundingClientRect && origin.getBoundingClientRect();
+	if (!bounds) {
+		if (origin == "right") { bounds = { left: -w / 2, top: window.innerHeight / 2 - h / 4, width: w / 2, height: h / 2 }; }
+		else { bounds = { left: window.innerWidth, top: window.innerHeight / 2 - h / 4, width: w / 2, height: h / 2 }; }
+	}
+	//calculate zoomed size
+	a = Math.min(window.innerWidth / w, window.innerHeight / h) * 0.8;
+	if (a < 1) { w *= a; h *= a; }
+	l = (window.innerWidth - w) / 2;
+	t = (window.innerHeight - h) / 2;
+
+	//create/find outer element
+	if (r = elid("zoomedimgouter")) { newouter = false; }
+	else {
+		newouter = true;
+		r = document.createElement("div");
+		r.id = "zoomedimgouter";
+		r.addEventListener("click", function () { exitimgzoom(); });
+		document.body.appendChild(r);
+		r.style.background = "rgba(0,0,0,0)";
+	}
+
+	//create other stuff
+	if (newouter) {
+		str = "";
+		str += "<div id='zoomedimgtitle'></div>";
+		str += "<div id='zoomedimgdescr'></div>";
+		if (imglist) {
+			str += "<div id='zoomedimgleft'></div>";
+			str += "<div id='zoomedimgright'></div>";
+		}
+		r.innerHTML = str;
+		if (imglist) {
+			elid("zoomedimgright").addEventListener("click", function (e) { zoomimgshift(1); e.stopPropagation(); });
+			elid("zoomedimgleft").addEventListener("click", function (e) { zoomimgshift(-1); e.stopPropagation(); });
+		}
+	}
+	if (a = elid("zoomedimgright")) {
+		a.style.left = (l + w - w / 4) + "px"; a.style.top = t + "px"; a.style.height = h + "px"; a.style.width = w / 4 + "px";
+		a.style.display = "none";
+	}
+	if (a = elid("zoomedimgleft")) {
+		a.style.left = l + "px"; a.style.top = t + "px"; a.style.height = h + "px"; a.style.width = w / 4 + "px";
+		a.style.display = "none";
+	}
+	elid("zoomedimgtitle").innerHTML = imgtitle || "";
+	elid("zoomedimgtitle").style.display = "none";
+	elid("zoomedimgtitle").style.opacity = 0;
+	elid("zoomedimgtitle").style.left = l + "px";
+	elid("zoomedimgtitle").style.width = w + "px";
+	elid("zoomedimgtitle").style.top = t + "px";
+
+	elid("zoomedimgdescr").innerHTML = imgdescr || "";
+	elid("zoomedimgdescr").style.display = "none";
+	elid("zoomedimgdescr").style.opacity = 0;
+	elid("zoomedimgdescr").style.left = l + "px";
+	elid("zoomedimgdescr").style.width = w + "px";
+	elid("zoomedimgdescr").style.top = (t + h) + "px";
+
+
+	//create img element
+	elimg = document.createElement("img");
+	r.appendChild(elimg);
+	elimg.outerHTML = "<img class='zoomedimg' id='zoomedimg' style='width:" + bounds.width + "px; height:" + bounds.height + "px; left:" + bounds.left + "px; top:" + bounds.top + "px;' src='" + imgsrc + "'/>";
+	
+	setTimeout(function () {
+		elid("zoomedimgouter").style.background = "rgba(0,0,0,0.5)";
+		var el = elid("zoomedimg");
+		el.style.left = l + "px";
+		el.style.top = t + "px";
+		el.style.width = w + "px";
+		el.style.height = h + "px";
+	}, 20);
+	setTimeout(function () {
+		if (imgtitle) { elid("zoomedimgtitle").style.display = "block"; }
+		if (imgdescr) { elid("zoomedimgdescr").style.display = "block"; }
+		if (a = elid("zoomedimgleft")) { a.style.display = "block"; }
+		if (a = elid("zoomedimgright")) { a.style.display = "block"; }
+	}, 500);
+	setTimeout(function () {
+		elid("zoomedimgtitle").style.opacity = 1;
+		elid("zoomedimgdescr").style.opacity = 1;
+	}, 520);
+}
+
+function zoomimgshift(dif) {
+	var a, b, el, i, newi;
+	i = currentzoomedindex;
+	if (i === false) { return; }
+
+	newi = negmod(i + dif, currentzoomedlist.length);
+
+	exitimgzoom((dif < 0? "left" : "right"));
+	zoomimg((dif > 0 ? "left" : "right"), currentzoomedlist, newi);
+}
+
+function exitimgzoom(dir) {
+	var a,b,outer, el, originalbounds, bounds;
+	if (!elid("zoomedimg")) { return; }
+
+	el = elid("zoomedimg");
+	el.id = "zoomedoldimg";
+	originalbounds = !dir && currentzoomedimg && currentzoomedimg.getBoundingClientRect && currentzoomedimg.getBoundingClientRect();
+
+	//determine end positions
+	bounds = el.getBoundingClientRect();
+	if (originalbounds) {
+		el.style.left = originalbounds.left + "px";
+		el.style.top = originalbounds.top + "px";
+		el.style.width = originalbounds.width + "px";
+		el.style.height = originalbounds.height + "px";
+	}
+	else {
+		el.style.height = bounds.height / 2 + "px";
+		el.style.width = bounds.width / 2 + "px";
+		el.style.top = (bounds.top + bounds.height / 4) + "px";
+		if (dir == "left") {
+			el.style.left = window.innerWidth + "px";
+		}
+		else {
+			el.style.left = -bounds.width + "px";
+		}
+	}
+	//hide interfaces
+	if (a = elid("zoomedimgright")) { a.style.display = "none"; }
+	if (a = elid("zoomedimgleft")) { a.style.display = "none"; }
+	elid("zoomedimgtitle").style.display = "none";
+	elid("zoomedimgtitle").style.opacity = 0;
+	elid("zoomedimgdescr").style.display = "none";
+	elid("zoomedimgdescr").style.opacity = 0;
+
+	//image zoom ended if no dir given
+	if (!dir) {
+		elid("zoomedimgouter").style.background = "rgba(0,0,0,0)";
+		setTimeout(function () { elid("zoomedimgouter").parentNode.removeChild(elid("zoomedimgouter")); }, 500);
+	}
+	else {
+		setTimeout(function () { elid("zoomedoldimg").parentNode.removeChild(elid("zoomedoldimg")); }, 500);
+	}
+	currentzoomedimg = false;
+}
+
+
+overrideselected=false;
+function overrideselect(frame) {
+	if (!frame) { frame = window;}
+	if(frame.overrideselected){return;}
+	
+	overrideselected=function(e){
+		var func,names,values,subs;
+		
+		//remove old fake select if clicked outside of it
+		if(frame.document.getElementById("selectoverlay") && !e.target.classList.contains("selectoverlayoption") && !e.target.classList.contains("selectoverlayinner")){frame.document.getElementById("selectoverlay").removeme();}
+		
+		//done if target is not select
+		if(e.target.tagName!="SELECT"){return;}
+		
+		//build arrays
+		subs=e.target.children;
+		names=[];
+		values=[];
+		for(a=0; a<subs.length; a++){
+			names[a]=subs[a].innerHTML;
+			values[a]=subs[a].value;
+		}
+		
+		func=function(val){
+			e.target.value=val;
+			e.target.onchange && e.target.onchange();
+			e.target.onclick && e.target.onclick();
+		}
+		
+		var el = modalDropdown(func, names, values);
+		frame.document.body.appendChild(el);
+		e.preventDefault();
+	}
+	
+	frame.document.addEventListener("mousedown",overrideselected);
+}
+
+function modalDropdown(func, names, values, selected) {
+	var a,b,c,str,el;
+
+	//remove old fake select
+	if(elid("selectoverlay")){elid("selectoverlay").removeme();}
+	
+	el=document.createElement("div");
+	el.id="selectoverlay";
+	el.removeme=function(){el.parentNode.removeChild(el);}
+	el.select=function(elcl){
+		var val=elcl.getAttribute("data-value");
+		el.removeme();
+		func && func(val);}
+	
+	str="<div class='selectoverlayinner'>";
+	for(a=0; a<names.length; a++){
+		str+="<div class='selectoverlayoption"+(values[a]==selected?" isselected":"")+"' data-value='"+values[a]+"' onclick='this.parentNode.parentNode.select(this);'>"+names[a]+"</div>";}
+	str+="</div>"
+	el.innerHTML = str;
+	return el;
+}
+function showModalDropdown(func,names,values,selected) {
+	var el = modalDropdown(func, names, values, selected);
+	document.body.appendChild(el);
+	return el;
+}
+
+function unoverrideselect(){
+	document.removeEventListener("mousedown",overrideselected);
+}
+
+function simplecopy(str){
+	var outel;
+	
+	outel=document.createElement("textarea");
+	outel.style.zIndex=1000000;
+	outel.style.position = "fixed";
+	outel.style.left = "10px";
+	outel.style.top = "10px";
+	outel.innerText=str;
+	outel.selectionStart=0;
+	outel.selectionEnd=100000000;
+	outel.onkeyup=function(e){if(e.keyCode==67){outel.parentElement.removeChild(outel);}}
+	document.body.appendChild(outel);
+	outel.focus();
+}
+
+function postpage(path,params){
+	var form = document.createElement("form");
+	form.setAttribute("method", "post");
+	form.setAttribute("action", path);
+
+	for(var key in params) {
+		if(!params.hasOwnProperty(key)){continue;}
+		var hiddenField = document.createElement("input");
+		hiddenField.setAttribute("type", "hidden");
+		hiddenField.setAttribute("name", key);
+		hiddenField.setAttribute("value", params[key]);
+		form.appendChild(hiddenField);
+	}
+
+	document.body.appendChild(form);
+	form.submit();
+}
+
+function arglist(frame) {
+	var r;
+	r = {};
+	if(!frame){frame=window;}
+	frame.document.location.search.replace(/(?:\?|&)(\w+)(?:=([\w:\.%\/-]*))?(?=$|&)/g, function (a, b, c) { r[b] = c || true; });
+	return r;
+}
+
+function buildquery(args) {
+	var a,b,r;
+	r="";
+	for (a in args) {
+		if (r == "") { r += "?"; }
+		else { r += "&"; }
+		r += encodeURIComponent(a);
+		r += "=";
+		r += encodeURIComponent(args[a]);
+	}
+	return r;
+}
+
+function makegraph(el, vals, times, opts) {
+	var a, b, c, d, tmin, tmax, vmin, vmax, line, points, hscale, vscale, x, y, size, getx, gety, regions, rline, rdots, rhover, str, startx, starty;
+	//fix default options
+	if (!opts) { opts = {};}
+	opts = applyobject({ title: false, line: true, points: false, hscale: false, vscale: false, hover: false, combinedinput: false }, opts);
+
+	//allow skipping time input
+	if (opts.combinedinput) {
+		var temp = vals;
+		vals = []; times = [];
+		for (var a = 0; a * 2 + 1 < temp.length; a++) { vals[a] = temp[a * 2 + 1]; times[a] = temp[a * 2]; }
+	}
+	if (!times) {
+		times = []; for (a = 0; a < vals.length; a++) { times[a] = a; }
+	}
+	if (times.length != vals.length) { return; }
+
+	//get size
+	if (opts.size) {
+		size = opts.size;
+	}
+	else {
+		size = el.getBoundingClientRect();
+		if (size.height == 0) { return; }//display:none
+	}
+
+	//get bounds
+	vmin = Infinity;
+	vmax = -Infinity;
+	for (a = 0; a < vals.length; a++) {
+		if (vals[a] > vmax) { vmax = vals[a]; }
+		if (vals[a] < vmin) { vmin = vals[a]; }
+	}
+	if (vmax == vmin) { vmin--; vmax++; }
+	tmin = times[0];
+	tmax = times[times.length - 1];
+	if (tmax == tmin) { tmin--; tmax++; }
+
+	//define coord space
+	if (opts.vscale) { startx = 20 } else { startx = 20; }
+	if (opts.hscale) { starty = 40 } else { starty = 10; }
+	getx = function (v) { return (v - tmin) / (tmax - tmin) * (size.width - startx) + 10; }
+	gety = function (v) { return (1 - (v - vmin) / (vmax - vmin)) * (size.height - starty) + 5; }
+
+	line = "M";
+	points = "";
+	regions = "";
+	for (a = 0; a < vals.length; a++) {
+		y = gety(vals[a]);
+		x = getx(times[a]);
+		line += x + ",";
+		line += y + " ";
+		points += "<circle id='graphpoint-" + times[a] + "' class='graphpoint' r='3' cx='" + x + "' cy='" + y + "'></circle>";
+		if (a > 0) { c = (getx(times[a]) + getx(times[a - 1])) / 2; } else { c = 0; }
+		if (a < vals.length - 1) { d = (getx(times[a + 1]) + getx(times[a])) / 2; } else { d = size.width; }
+		regions += "<rect class='graphhoverregion' data-v='" + vals[a] + "' data-t='" + times[a] + "' y='0' x='" + c + "' height='" + size.height + "' width='" + (d - c) + "'></rect>";
+	}
+
+	a = new Date(floorx(tmin, 1000 * 60 * 60 * 24));
+	a.setDate(1);
+	hscale = "";
+	b = -25;
+	while (a < tmax) {
+		x = getx(a);
+		if (x > b + 50) {
+			hscale += "<text class='graphhscaletitle' x='" + getx(a) + "' y='" + (size.height - 10) + "'>" + monthnames[a.getMonth()] + "</text>";
+			b = x;
+		}
+		hscale += "<path class='graphhscaleline' d='M " + getx(a) + "," + (size.height - 28) + " v " + (b == x ? 5 : 3) + "'/>";
+		a.setMonth(a.getMonth() + 1);
+	}
+
+	a = 0;
+	c = 0;
+	d = Math.min(30, size.height / 3);
+	for (b = 0; b < 12; b++) {//figure out vertical scale size
+		if (Math.abs(gety(0) - gety(1 * Math.pow(10, b))) > d) { a = 1 * Math.pow(10, b); break; }
+		if (Math.abs(gety(0) - gety(2 * Math.pow(10, b))) > d) { a = 2 * Math.pow(10, b); break; }
+		if (Math.abs(gety(0) - gety(5 * Math.pow(10, b))) > d) { a = 5 * Math.pow(10, b); break; }
+	}
+	if ((vmax - vmin) / a > 1000) { qw("wtf error shouldnt happen"); return; }
+
+	vscale = "";
+	for (b = floorx(vmin, a) + a; b <= vmax; b += a) {
+		vscale += "<text class='graphvscaletitle' x='0' y='" + (gety(b) - 2) + "'>" + smallu(b) + "</text>";
+		vscale += "<path class='graphvscaleline' d='M 0," + gety(b) + " H " + size.width + "'/>";
+	}
+
+	el.innerHTML = "";
+	el.setAttribute("viewBox", "0 0 " + size.width + " " + size.height);
+	el.setAttribute("preserveAspectRatio", "none");
+
+	if (opts.line) {
+		a = document.createElementNS("http://www.w3.org/2000/svg", "path");
+		a.classList.add("graphpath");
+		a.setAttribute("d", line);
+		el.appendChild(a);
+	}
+
+	if (opts.points) {
+		a = document.createElementNS("http://www.w3.org/2000/svg", "g");
+		a.innerHTML = points;
+		a.classList.add("graphpoints");
+		el.appendChild(a);
+	}
+
+	if (opts.vscale) {
+		a = document.createElementNS("http://www.w3.org/2000/svg", "g");
+		a.innerHTML = vscale;
+		a.classList.add("graphvscale");
+		el.appendChild(a);
+	}
+
+	if (opts.hscale) {
+		a = document.createElementNS("http://www.w3.org/2000/svg", "g");
+		a.innerHTML = hscale;
+		a.classList.add("graphhscale");
+		el.appendChild(a);
+	}
+
+	if (opts.title) {
+		a = document.createElementNS("http://www.w3.org/2000/svg", "text");
+		a.innerHTML = htmlentities(opts.title);
+		a.classList.add("graphtitle");
+		a.setAttribute("x", size.width / 2);
+		a.setAttribute("y", 20);
+		el.appendChild(a);
+	}
+
+	if (opts.hover) {
+		a = document.createElementNS("http://www.w3.org/2000/svg", "g");
+		a.innerHTML = regions;
+		a.classList.add("graphhover");
+		a.onmouseover = function (e) { opts.hover(e) };
+		el.appendChild(a);
+	}
+}
+
+function pushonce(array,val) {
+	if (array.indexOf(val) == -1) { array.push(val); }
+}
+
+function strcompare(first, second) {
+	// Calculates the similarity between two strings  
+	// discuss at: http://phpjs.org/functions/similar_text
+	first += '';
+	second += '';
+
+	var pos1 = 0,
+        pos2 = 0,
+        max = 0,
+        firstLength = first.length,
+        secondLength = second.length,
+        p, q, l, sum;
+
+	max = 0;
+
+	for (p = 0; p < firstLength; p++) {
+		for (q = 0; q < secondLength; q++) {
+			for (l = 0;
+            (p + l < firstLength) && (q + l < secondLength) && (first.charAt(p + l) === second.charAt(q + l)); l++);
+			if (l > max) {
+				max = l;
+				pos1 = p;
+				pos2 = q;
+			}
+		}
+	}
+
+	sum = max;
+
+	if (sum) {
+		if (pos1 && pos2) {
+			sum += this.strcompare(first.substr(0, pos2), second.substr(0, pos2));
+		}
+
+		if ((pos1 + max < firstLength) && (pos2 + max < secondLength)) {
+			sum += this.strcompare(first.substr(pos1 + max, firstLength - pos1 - max), second.substr(pos2 + max, secondLength - pos2 - max));
+		}
+	}
+
+	return sum;
+}
+
+function strcomparescore(foundstring,templatestr) {
+	return (strcompare(foundstring.toLowerCase(), templatestr.toLowerCase()) - Math.abs(foundstring.length - templatestr.length) / 2) / foundstring.length;
+}
+
+function registerfancybutton(el) {
+	if (typeof el == "string") { el = elid(el); }
+	var backstr = el.style.background;
+	var hover = function (e) {
+		var str = ""
+		if (e) { str += "radial-gradient(100px at " + e.offsetX + "px " + e.offsetY + "px, rgba(255,255,255,0.3), rgba(255,255,255,0.1)),"; }
+		str += backstr;
+		el.style.background = str;
+	}
+	el.addEventListener("mousemove", hover);
+	el.addEventListener("mouseleave", function () { hover(false); });
+}
+
+function reportimagebug(image, reportname, donecb) {
+	var a, b, imgdata, uploaded;
+
+	uploaded = function (t) {
+		var id;
+		id = t.match(/imgid='(\w{3,5})'/);
+		if (!id) { qw("Upload failed, error: " + r); return; }
+		dlpagepost("/submitbug.php",
+			{ body: "-- automated image report --\n-- " + reportname + " --\n"+ document.location.origin + "/i/" + id[1] },
+			function (t) { if (donecb) { donecb(); } },
+			function () { qw("error sending auto report"); });
+	}
+
+	imgdata = image.toDataURL("image/png");
+	dlpagepost("/i/upload.php", { img: imgdata }, uploaded, qw("Failed to upload bug image"));
+}
+
+function getuuid() {
+	var d = new Date().getTime();
+	var uuid = 'xxxxxxxx-xxxx-4xxx-yxxx-xxxxxxxxxxxx'.replace(/[xy]/g, function (c) {
+		var r = (d + Math.random() * 16) % 16 | 0;
+		d = Math.floor(d / 16);
+		return (c == 'x' ? r : (r & 0x3 | 0x8)).toString(16);
+	});
+	return uuid;
+};
+
+function validatecloneold(obj, propstring) {
+	var a,b,c,d,r,name,type,flags,val,props,types;
+	//propstr format:
+	//name:type[/flags],...
+	//
+	//type:
+	//i=int
+	//n=number
+	//s=string
+	//b=bool
+	//o=obj
+	//a=array
+	//
+	//flags:
+	//o=optional
+
+	types={
+		i:"number",
+		n:"number",
+		s:"string",
+		b:"boolean",
+		o:"object",
+		a:"object"
+	};
+
+	props = [];
+	propstring.replace(/(?:,\s*|^)(\w+):(\w+)(?:\/(\w+))?(?=$|,\s*)/g, function (qq, a, b, c) {
+		props.push({ name: a, type: b, flags: c });
+	});
+
+	r={};
+
+	for (a = 0; a < props.length; a++) {
+		name = props[a].name;
+		type = props[a].type;
+		flags = props[a].flags;
+
+		//check value
+		val = obj[name];
+		if (val == undefined) {
+			if (flags.indexOf("o") != -1) { continue; }
+			else { throw "required property " + name + " not found"; }
+		}
+
+		if (typeof val != types[type]) {
+			throw "property " + name + " is of wrong base type";
+		}
+
+		//types
+		if (type == "i" || type == "n") { r[name] = (type == "i" ? Math.round(val) : val); }
+		else if (type == "s") { r[name] = val; }
+		else if (type == "b") { r[name] = val; }
+		else if (type == "o") {
+			if (Array.isArray(val)) { throw "object " + name + " is in fact an array"; }
+			r[name] = val;
+		}
+		else if (type == "a") {
+			if (!Array.isArray(val)) { throw "property " + name + " is an object instead of array"; }
+			r[name] = val;
+		}
+	}
+
+	return r;
+}
+
+
+
+function validateclone(obj, str) {
+	var a, b, c;
+	//flags
+	//o optional
+	//d defaults to empty value of currect type if not found
+	//n defaults to null if not found
+	//a is an array of this type
+	//m is a mapped object with any number of properties of the given type
+
+	//unfinished js object validater
+	var types = {
+		i: "number",
+		n: "number",
+		s: "string",
+		b: "boolean",
+		o: "object",
+		a: "object",
+		parsedobj: "object",
+		parsedarray: "object"
+	};
+	var defaults = {
+		i: function () { return 0; },
+		n: function () { return 0; },
+		s: function () { return ""; },
+		b: function () { return false; },
+		o: function () { return {}; },
+		a: function () { return []; },
+		parsedobj: function () { return {}; },
+		parsedarray: function () { return []; }
+	};
+
+	var parsegroup = function (str, offset) {
+		var a, b, substr, orcount;
+		var props = {};
+		orcount = 0;
+
+		var i = offset;
+		while (true) {
+			substr = str.slice(i);
+
+			//discard comma's
+			if (a = substr.match(/^\s*,/)) {
+				i = i + a[0].length;
+				continue;
+			}
+
+			//property
+			if (a = substr.match(/^\s*(\w+):/)) {
+				b = parseprop(str, a[1], i + a[0].length);
+				i = b.i;
+				b.orgroup = orcount;
+				props[a[1]] = b;
+				continue;
+			}
+
+			//or operator, check values and possibly do second part
+			if (a = substr.match(/^\s*\|/)) {
+				orcount++;
+				i += a[0].length;
+				continue;
+			}
+
+			//opening brace, start subquery
+			if (a = substr.match(/^\s*\(/)) {
+				b = parsegroup(str, i + a[0].length);
+				b.orgroup = orcount;
+				b.flags = "";
+				props["group" + i] = b;
+				i = b.i;
+				continue;
+			}
+
+			//closing (curly) brace/bracket or end of string, return
+			if ((a = substr.match(/^\s*(\)|\]|\})/)) || (a = substr.match(/\s*$/))) {
+				return { type: "propgroup", i: i + a[0].length, props: props, orcount: orcount };
+			}
+
+			throw "no tokens matched at index " + i + ", '" + substr.slice(0, 20) + "'";
+		}
+	}
+
+	var parseprop = function (str, propname, offset) {
+		var a, b, c, substr, type, flags, sub, i;
+		substr = str.slice(offset);
+
+		//primitive type
+		if (a = substr.match(/^\s*(\w+)/)) {
+			type = a[1];
+			i = offset + a[0].length;
+		}
+
+		//object type
+		if (a = substr.match(/^\s*\{/)) {
+			sub = parsegroup(str, offset + a[0].length);
+			type = "parsedobj";
+			i = sub.i;
+		}
+
+		if (!type) { throw "property not recognised near: " + substr.slice(0, 10); }
+
+		//flags
+		if (a = str.slice(i).match(/^\s*\/(\w+)/)) {
+			flags = a[1];
+			i += a[0].length;
+		}
+		else { flags = ""; }
+
+		return { i: i, name: propname, type: type, sub: sub, flags: flags };
+	}
+
+	var execute = function (obj, propdata) {
+		var a, b, c, d, r, orgroup, valid, prop, error;
+		if (propdata.type != "propgroup") { return executeprop(obj, propdata); }
+
+		for (orgroup = 0; orgroup <= propdata.orcount; orgroup++) {
+			r = {};
+			valid = true;
+			for (a in propdata.props) {
+				prop = propdata.props[a];
+				if (prop.orgroup != orgroup) { continue; }
+
+				b = execute(obj, prop);
+				if (typeof b != "object") {
+					if (prop.flags.indexOf("o") != -1) { continue; }//skip if optional [o]
+					else if (prop.flags.indexOf("d") != -1 && defaults[prop.type]) { b = { val: defaults[prop.type]() }; }//assign default value if default tag [d]
+					else if (prop.flags.indexOf("n") != -1) { b = { val: null }; }//assign null if nullable tag [n]
+					else { error = b; valid = false; break; }//cancel parsing otherwise
+				}
+
+				if (prop.type == "propgroup") { applyobject(r, b.val) }
+				else { r[prop.name] = b.val; }
+			}
+			if (valid) { break; }
+		}
+
+		if (valid) { return { val: r }; }
+		else { return error; }
+	}
+
+	var checktype = function (rawval, type) {
+		if (rawval === null) { return false;}
+		if (typeof rawval != types[type]) { return false; }
+		if ((type == "o" || type == "parsedobj") && Array.isArray(rawval)) { return false; }
+		if ((type == "a" || type == "parsedarray") && !Array.isArray(rawval)) { return false; }
+		return true;
+	}
+
+	var executeprop = function (obj, prop) {
+		var a, b, c, d, valid, rawval, val, type;
+
+		type = prop.type;
+
+		if (prop.flags.indexOf("a") != -1) {
+			if (!obj.hasOwnProperty(prop.name)) { return "property '" + prop.name + "' is not an own property of the object."; }
+			rawval = obj[prop.name];
+
+			if (!checktype(rawval, "parsedarray")) { return "property '" + prop.name + "' is not an array"; }
+
+			val = [];
+			for (b = 0; b < rawval.length; b++) {
+				if (rawval[b] === undefined) { throw "missing array index " + b + " in property: " + prop.name; }
+				if (!checktype(rawval[b], prop.type)) { return "index " + b + " in array is of wrong type"; }
+				a = executepropinner(type, rawval[b], prop);
+				if (typeof a != "object") { throw "invalid array index " + b + ", error: " + a; }
+				val[b] = a.val;
+			}
+			return { val: val };
+		}
+		else if (prop.flags.indexOf("m") != -1) {//mapped object
+			if (!obj.hasOwnProperty(prop.name)) { return "property '" + prop.name + "' is not an own property of the object."; }
+			rawval = obj[prop.name];
+
+			if (!checktype(rawval, "parsedobj")) { return "property '" + prop.name + "' is not a mapped object"; }
+
+			val = {};
+			for (b in rawval) {
+				if (!rawval.hasOwnProperty(b)) { continue; }
+				if (b.match(/\W/)) { throw "invalid obj map property name in map: " + prop.name; }
+				if (rawval[b] === undefined) { throw "missing obj map index " + b + " in property: " + prop.name; }
+				if (!checktype(rawval[b], prop.type)) { return "property " + b + " in mapped object is of wrong type"; }
+				a = executepropinner(type, rawval[b], prop);
+				if (typeof a!="object") { throw "invalid array index " + b + ", error" +a; }
+				val[b] = a.val;
+			}
+			return { val: val };
+		}
+		else {
+			if (!obj.hasOwnProperty(prop.name)) { return "property '" + prop.name + "' is not an own property of the object."; }
+			rawval = obj[prop.name];
+			if (!checktype(rawval, prop.type)) { return "property '" + prop.name + "' is of the wrong type."; }
+
+			return executepropinner(type, rawval, prop);
+		}
+	}
+
+	var executepropinner = function (type, rawval, prop) {
+		var a, b, val;
+
+		//types
+		if (type == "i") { val = Math.round(rawval); }
+		else if (type == "n") { val = rawval; }
+		else if (type == "s") { val = rawval; }
+		else if (type == "b") { val = rawval; }
+		else if (type == "o") { val = rawval; }
+		else if (type == "a") { val = rawval; }
+		else if (type == "parsedobj") {
+			a = execute(rawval, prop.sub);
+			if (typeof a != "object") { throw "Parse failed in subobject, error: " + a; }
+			val = a.val;
+		}
+
+		return { val: val };
+	}
+
+	var props = parseprop(str, "root", 0);
+	if (!props) { return false; }
+	try { a = execute({ root: obj }, props); }
+	catch (b) { qw("Failed to validate object, error: " + b); return false; }
+	if (typeof a != "object") { qw("Failed to validate object, error: " + a); return false; }
+	return a.val;
+}
+
+function stringdownload(filename, text) {
+	filedownload(filename,'data:text/plain;charset=utf-8,' + encodeURIComponent(text));
+}
+
+function filedownload(filename, url) {
+	var element = document.createElement('a');
+	element.setAttribute('href', url);
+	element.setAttribute('download', filename);
+
+	element.style.display = 'none';
+	document.body.appendChild(element);
+
+	element.click();
+
+	document.body.removeChild(element);
+}
+
+function fancycopy(copy,title) {
+	var parser, outer, textarea;
+
+	str='\
+	<div style="position:fixed; top:30px; left:10%; right:10%; z-index:100000;">\
+		<div style="border-radius:7px; background:#CCC; color:#000; font-family:sans-serif; font-size:13px; display:flex; flex-direction:column; padding:5px;">\
+			<div>Copy the text above and save it to a file.</div>\
+			<textarea style="margin-top:5px; height:60px; resize:none; box-sizing:border-box; overflow-x:hidden;" readonly></textarea>\
+			<div style="margin-top:5px; text-align:center; cursor:pointer;" class="sliminput" onclick="this.parentElement.parentElement.remove();">Close</div>\
+		</div>\
+	</div>';
+
+	parser = new DOMParser();
+	outer = parser.parseFromString(str, "text/html").getElementsByTagName("body")[0].children[0];
+	outer.querySelector("div>div>div").innerHTML = title || "Press ctrl+V to copy the text below";
+	textarea = outer.querySelector("textarea");
+	textarea.innerText = copy;
+
+	outer.onclick = textarea.onselectstart = function () { textarea.focus(); textarea.select(); event.preventDefault();};
+
+	document.body.appendChild(outer);
+	textarea.focus();
+	return outer;
+}
+
+function exportlocalstorage(pre) {
+	var a, b;
+	b = {};
+	for (a in localStorage) {
+		if (!pre || a.indexOf(pre) == 0) { b[a] = localStorage[a]; }
+	}
+	return JSON.stringify(b);
+}
+
+function importlocalstorage(str) {
+	var a, b;
+	if (typeof str == "string") { a = JSON.parse(str); }
+	else { a = str;}
+	for (b in a) {
+		localStorage[a] = b;
+	}
+}
+
+function pagepopup(pagename,w,h){
+	return window.open(location.origin + "/apps/alt1/help/" + pagename, null, "width=" + w + ",height=" + h);
+}
+
+function readstorage(key, fallback) {
+	if (localStorage[key]) { return localStorage[key]; }
+	return fallback;
+}
+
+function elcreate(tagname,classname,stylestr,attr,children) {
+	var el = document.createElement(tagname);
+	if (classname) {
+		el.className = classname;
+	}
+	if (stylestr) {
+		el.style.cssText = stylestr;
+	}
+	if (attr) {
+		for (var a in attr) {
+			if (attr[a] === false || attr[a] == null) { continue; }
+			el.setAttribute(a, attr[a]);
+		}
+	}
+	if (children!=null && children!=undefined) {
+		if (!Array.isArray(children)) { children = [children]; }
+		for (var a in children) {
+			if (typeof children[a] != "object") { el.appendChild(document.createTextNode(children[a].toString())); }
+			else { el.appendChild(children[a]); }
+		}
+	}
+	return el;
+}
+
+function eldiv(strClass, objAttr, arrayChildren) {
+	var classname, attr, children, tag,tagarg, el,childfrag;
+	//reorder arguments
+	var argi = 0;
+	if (typeof arguments[argi] == "string") {
+		var typedata = arguments[argi++].split(":");
+		classname = typedata[0];
+		var tagdata = typedata[1] ? typedata[1].split("/") : [];
+		tag = tagdata[0];
+		tagarg = tagdata[1];
+	}
+	if (typeof arguments[argi] == "object" && !Array.isArray(arguments[argi]) && !(arguments[argi] instanceof DocumentFragment)) { attr = arguments[argi++]; }
+	if (typeof arguments[argi] == "object" && Array.isArray(arguments[argi])) { children = arguments[argi++]; }
+	else if (typeof arguments[argi] == "object" && arguments[argi] instanceof DocumentFragment) { childfrag = arguments[argi++]; }
+	attr = attr || {};
+	if (classname) { attr["class"] = classname; }
+
+	//start actual work
+	tag = attr && attr.tag || tag || "div";
+	if (tag == "input" && tagarg) { attr.type = tagarg; }
+	if (tag == "frag") { el = document.createDocumentFragment(); }
+	else {
+		var el = (attr && attr.namespace ? document.createElementNS(attr.namespace, tag) : document.createElement(tag));
+	}
+	if (attr) {
+		for (var a in attr) {
+			if (attr[a] === false || attr[a] == null || a == "tag" || a == "namespace") { continue; }
+			if (a.substr(0, 2) == "on") { el[a] = attr[a]; }
+			else { el.setAttribute(a, attr[a]); }
+		}
+	}
+	if (children != null && children != undefined) {
+		if (!Array.isArray(children)) { children = [children]; }
+		for (var a in children) {
+			if (children[a] == null) { continue; }
+			if (typeof children[a] != "object") { el.appendChild(document.createTextNode(children[a].toString())); }
+			else { el.appendChild(children[a]); }
+		}
+	}
+	else if (childfrag != null) {
+		el.appendChild(childfrag);
+	}
+	return el;
+}
+
+function elfrag() {
+	var el = document.createDocumentFragment();
+	for (var a = 0; a < arguments.length; a++) {
+		if (arguments[a] == null) { continue; }
+		if (typeof arguments[a] != "object") { el.appendChild(document.createTextNode(arguments[a].toString())); }
+		else { el.appendChild(arguments[a]); }
+	}
+	return el;
+}
+
+function elselect(obj, selected) {
+	var frag = document.createDocumentFragment();
+	var add = function (value, name) { frag.appendChild(eldiv({ tag: "option", value: value, selected: selected == value ? "" : null }, [name])); }
+	if (Array.isArray(obj)) { for (var a = 0; a < obj.length; a++) { add(a, obj[a]); } }
+	else { for (var a in obj) { add(a, obj[a]); } }
+	return frag;
+}
+
+function bindAutoComplete(el, func) {
+	if (typeof el == "string") { el = elid(el); }
+	var scope = {};
+	el.suggest = scope;
+	scope.optel = null;
+	scope.selectindex = -1;
+	scope.suggests = null;
+	scope.wordindex = 0;
+	scope.words = [];
+	scope.originalword = "";
+
+	//options
+	scope.autohide = true;
+	scope.singleword = false;
+
+	//allow array of words input
+	if (Array.isArray(func)) {
+		var wordarr = func;
+		func = function (t, el) { return wordarr.filter(function (w) { return w.indexOf(t) != -1 }).map(function (w) { return { t: w } }); };
+	}
+
+	scope.obtainSuggests = function () {
+		if (scope.singleword) {
+			scope.words = [el.value];
+			scope.wordindex = 0;
+		}
+		else {
+			scope.words = el.value.split(" ");
+			scope.wordindex = 0;
+			for (var a = 0, l = 0; a < scope.words.length; a++) {
+				scope.wordindex = a;
+				l += scope.words[a].length;
+				if (l > el.selectionStart) { break; }
+			}
+		}
+		scope.originalword = scope.words[scope.wordindex];
+		var r = func(scope.originalword, el);
+		if (r) { scope.setSuggests(r); }
+	}
+
+	scope.setSuggests = function (suggests) {
+		if (scope.optel) { scope.optel.remove(); scope.optel = null; }
+		if (!suggests || suggests.length==0) { scope.suggests = null; return; }
+		if (suggests && suggests.length > 15) { suggests.length = 15; }
+		scope.suggests = suggests;
+		scope.selectindex = -1;
+		scope.optel = scope.optel || elcreate("div", "insg-opts");
+		scope.optel.innerHTML = "";
+		for (var a = 0; a < suggests.length; a++) {
+			var opt = eldiv("insg-opt", [suggests[a].t, (suggests[a].n ? eldiv("insg-opt-n", [suggests[a].n]) : null)]);
+			opt.onclick = function (str) { scope.insertSuggestion(str); el.focus(); }.bind(null, suggests[a].t);
+			scope.optel.appendChild(opt);
+		}
+		el.parentElement.appendChild(scope.optel);
+	}
+
+	scope.selectSuggestion = function (index) {
+		if (!scope.optel) { return; }
+		if (!scope.suggests) { return; }
+		index = Math.max(-1, Math.min(scope.suggests.length - 1, index));
+		scope.selectindex = index;
+		var els = scope.optel.children;
+		for (var a = 0; a < els.length; a++) {
+			els[a].classList.remove("selected");
+		}
+		if (scope.selectindex != -1 && els[scope.selectindex]) {
+			els[scope.selectindex].classList.add("selected");
+			els[scope.selectindex].focus();
+		}
+		var suggestedword = (scope.selectindex == -1 ? scope.originalword : scope.suggests[scope.selectindex].t);
+		scope.words[scope.wordindex] = suggestedword;
+		var offset = 0;
+		for (var a = 0; a < scope.wordindex; a++) { offset += scope.words[a].length + 1; }
+		var selend = offset + suggestedword.length;
+		var selstart = 0;
+		if (scope.originalword.toLocaleLowerCase().replace(/ /g, "_") == suggestedword.slice(0, scope.originalword.length).toLowerCase().replace(/ /g, "_")) {
+			selstart = offset + scope.originalword.length;
+		}
+		else {
+			selstart = offset;
+		}
+
+		el.value = scope.words.join(" ");
+		el.selectionStart = selstart;
+		el.selectionEnd = selend;
+	}
+
+	scope.insertSuggestion = function (str) {
+		if (!str) {
+			if (scope.selectindex == -1) {
+				scope.setSuggests(null);
+				return;
+			}
+			str = scope.suggests[scope.selectindex].t;
+		}
+		scope.selectindex = -1;
+		scope.words[scope.wordindex] = str;
+		el.value = scope.words.join(" ");
+		el.selectionStart = el.selectionEnd;
+		scope.setSuggests(null);
+	}
+
+	el.addEventListener("input", scope.obtainSuggests);
+
+	el.addEventListener("blur", function (e) {
+		if (scope.autohide) { setTimeout(scope.setSuggests.bind(null, null), 500); }
+	});
+
+	el.addEventListener("keydown", function (e) {
+		if (e.keyCode == 32 && e.ctrlKey) { scope.obtainSuggests(); e.preventDefault(); }
+		if (e.keyCode == 40 && !scope.suggests) { scope.obtainSuggests(); }
+		if (e.keyCode == 40 && scope.suggests) { scope.selectSuggestion(scope.selectindex + 1); e.preventDefault(); }
+		if (e.keyCode == 38 && scope.suggests) { scope.selectSuggestion(scope.selectindex - 1); e.preventDefault(); }
+		if (e.keyCode == 39 && scope.suggests && scope.suggests.length > 0) { scope.insertSuggestion(); scope.obtainSuggests(); }
+		if (e.keyCode == 9 && scope.suggests && scope.suggests.length > 0) { scope.insertSuggestion(); e.preventDefault(); }
+		if (e.keyCode == 13 && scope.suggests && scope.suggests.length > 0) { scope.insertSuggestion(); e.preventDefault(); }
+		if (e.keyCode == 27) { scope.setSuggests(null); el.value = el.value.slice(0, el.selectionStart); }
+	});
+	return scope;
+}
+
+function elclear(el) {
+	if (typeof el == "string") { el = elid(el); }
+	while (el.firstChild) { el.removeChild(el.firstChild); }
+}
+
+function elput(el,content) {
+	if (typeof el == "string") { el = elid(el); }
+	elclear(el);
+	el.appendChild(content);
+}
+
+function jsonDecode(str) {
+	if (str == "") { return null;}
+	try { return JSON.parse(str); }
+	catch (e) { return null; }
+}
+
+function jsonEncode(obj,pretty) {
+	return JSON.stringify(obj, pretty ? 2 : 0);
+}
+
+RsApi = (function () {
+	hiscore = function (player, callback) {
+		dlpage("/data/getstats.php?player=" + lowname(player), function (t) {
+			var obj = jsonDecode(t);
+			if (!obj) { callback(false, player); return; }
+			callback(obj, player);
+		}, function () { callback(false, player); });
+	}
+
+	return { hiscore: hiscore };
+})();
+
+Object.defineProperty(Function.prototype, "b", {
+	value: function () {
+		//sick of typing null and not being able to use .bind on variable argument functions in events
+		var args = arguments, me = this;
+		return function () {
+			return me.apply(null, args);
+		};
+	}
+});
+
+Object.defineProperty(Array.prototype, "bind", {
+	value: function () {
+		//ok this is is kinda lazy
+		var args = arguments, me = this;
+		return function () {
+			for (var a = 0; a < me.length; a++) {
+				me[a].apply(this, args);
+			}
+		}
+	}
+});
+
+function randomint(min, max) {
+	return Math.floor(min+Math.random()*(max-min+1));
+}
+
+function propnameOf(obj, prop) {
+	for (var a in obj) { if (obj[a] == prop) { return a; } }
+	return null;
+}
+
+function absoluteUrl(href) {
+	//http://stackoverflow.com/questions/14780350/convert-relative-path-to-absolute-using-javascript
+	var link = document.createElement("a");
+	link.href = href;
+	return (link.protocol + "//" + link.host + link.pathname + link.search + link.hash);
+}
+
+function isBetween(n,min,max) {
+	if (isNaN(n)) { return false; }
+	if (n < min) { return false; }
+	if (n > max) { return false; }
+	return true;
+}
+
+function repeatStr(str, n) {
+	var r = "";
+	for (var a = 0; a < n; a++) { r += str; }
+	return r;
+}
+
+function completePromises(proms) {
+	return Promise.all(proms.map(function (p) { return p.catch(function (e) { return e; }) }));
+}
+
+function startGA() {
+	if (!window._gaq && (document.location.host == "runeapps.org" || window.testGA)) {
+		window._gaq = window._gaq || [];
+		_gaq.push(['_setAccount', 'UA-29246134-1']);
+		(function () {
+			var ga = document.createElement('script');
+			ga.type = 'text/javascript';
+			ga.async = true;
+			ga.src = ('https:' == document.location.protocol ? 'https://ssl' : 'https://www') + '.google-analytics.com/ga.js';
+			var s = document.getElementsByTagName('script')[0];
+			s.parentNode.insertBefore(ga, s);
+		})();
+	}
+}
+
+if (window == top) { setTimeout(sendGA.b(), 1000); }
+function sendGA(page) {
+	if (document.location.host == "runeapps.org" || window.testGA) {
+		startGA();
+		if (!page) { _gaq.push(["_trackPageview"]); }
+		else { _gaq.push(['_trackPageview', page]) }
+	}
+}
+
+//depricated //TODO remove
+function onPageReady(cb, waitstorage) {
+	waitstorage = false;//TODO what the hell do i do with this
+	var called = false;
+	var changed = function () {
+		if (called) { return; }
+		if (document.readyState != "complete" && document.readyState != "interactive") { return; }
+		if (waitstorage && !initStorage.ready) { return; }
+		called = true;
+		cb();
+	}
+	changed();
+	window.addEventListener("DOMContentLoaded", changed);
+	if (waitstorage) { initStorage(changed); }
+}
+
+initStorage.ready = false;
+initStorage.loading = false;
+function initStorage(cb) {
+	if (document.location.protocol == "http:" || localStorage.protocol_imported_http) {
+		initStorage.ready=true; 
+		cb();
+		return;
+	}
+	if (initStorage.loading) { return; }
+	initStorage.loading = true;
+	var usewindow = true;
+
+	var onmessage = function (e) {
+		if (e.origin != origin) { return; }
+		if (e.data.slice(0, tag.length) != tag) { return; }
+		var json = e.data.slice(tag.length);
+		var obj = jsonDecode(json);
+		for (var a in obj) {
+			if (localStorage[a] == null) { localStorage[a] = obj[a]; }
+		}
+		window.removeEventListener("message", onmessage);
+		if (!usewindow) { document.remove(el); }
+		else { el.close(); }
+		localStorage["protocol_imported_" + protocol] = "true";
+		qw("imported localstorage from " + protocol);
+		initStorage.ready = true;
+		cb();
+	};
+
+	var protocol = "http";
+	var tag = "localstoragedump:";
+	var origin = protocol + "://" + document.location.hostname;
+	var url = origin + "/exportstorage.html";
+	var el = null;
+	if (!usewindow) {
+		el = eldiv(":iframe", { style: "display:none;", src: url });
+		onPageReady(function () { document.body.appendChild(el); });
+	}
+	else {
+		el = window.open(url);
+	}
+
+	window.addEventListener("message", onmessage);
+	
+}
+;
+
+/* ======================== bootstrap ======================== */
+
+/* ---- bootstrap: names that scripts.js expects as globals ---- */
+window.ImgRefCtx = A1lib.ImgRefCtx;
+window.Rect = A1lib.Rect;
+
+;
+
+/* ======================== ffreader.js (PATCHED: tolerant header check) ======================== */
+///<reference path="/alt1lib.js">
+///<reference path="/runeappslib.js">
+///<reference path="/imagedetect.js">
+///<reference path="/apps/alt1/alt1doc.js">
+///<reference path="/imagelibs/ocr.js">
+"use strict";
+
+/** @type {import("../../../libs/alt1/v0/windowexports.d.ts")} */
+const dummy = {};
+
+
+var FFWordTemplates = {"herring":{"w":42,"h":13,"d":"d52222222222222222222222283222222222222222e422222222222222222222222c4222222222222222e41322222232222222322223220222232222223222e7eee6224cee922e6ef3e6ef3e52e8eee6224dee8eec207d12c801e52ed400ed400e41ec207d12d901cee5024f04f334b91e6022e6022e41e5024f04f1127ee4124f05fbccc81e4122e4122e41e4124f05e0225ee4124f04f000001e4122e4122e41e4124f04f0226ee4124f02d822332e4122e4122e41e4124f02d722bee4124f024cfee52e4122e4122e41e4124f025deeae20122202221100120122201222012012220222104d2222222222222222222222222222222222224222ba222222222222222222222222222222222222afefc2"},"Beach":{"w":34,"h":10,"d":"5665422222222222222222222222d52222cdccfc3222222222222222222222e42222c7001e5222322222232222222322e41322c7122d514cee9227eef9224cffa2e7eee6ca67ac01c801e524202f22d90011ec207dccabd914f334b912234e34f11222e5024fc7000c95fbccc819ecaf35e02222e4124fc7122ab3f000005e200f34f02222e4124fc7125e70d822337e027f32d82232e4124fcfffe9014cfee52ceeab314cefa2e4124f"},"cod":{"w":19,"h":10,"d":"111111111111111114c111111111111111115e111111111111111215e3cff913ceeb214dee9ec90010c800aa1d800cef00113f0013f3f0016ee01115e0111f5e0115ef01113f0113f2f0116ed81121d811ab0d711be3ceea13ceeb104dee8e"},"Docks":{"w":33,"h":10,"d":"4555311111111111111111c4111111111cdbdfc3111111111111111e3111111111c7001ae111111111111111e3011111211c70111e613ceeb213cffa1e314e4aeee5c70111aa0c800aa1c90010e33e54d0010c701119a2f0013f2f00111e5e502f7211c70111b94e0111f5e01111eef3014bf91c70113f43f0113f2f01111e56d21112c7c7036ea00d811ab0d81121e30ab2211a8cfffc70013ceeb103ceea1e312d9edec2"},"bass":{"w":26,"h":10,"d":"d5222222222222222222222222e4222222222222222222222222e4132222223222222322222322e8eed4227eef922aeee62aeee6ec107d224202f26d10105d1010e5023f222234e34f73224f7322e4122f329ecaf325bfa225bfa2e5123f25e200f31222c82222c8eb228d06e027f33322a82322a8e6eee403ceeab35edec24edec2"},"River":{"w":28,"h":10,"d":"5665322283222222222222222222cdcdf722c4222222222222222222c7005f2220222222222322222223c7123f22e5d7222c84cee922e6efc7128e02e48c124f1c801e52ed40ceded402e43f229b2f334b91e602c829b022e41b72e54fbccc81e412c712e622e416d4e03f000001e412c7127e22e412eb902d822332e412c7122c92e4129f3124cfee52e412"},"trout":{"w":28,"h":8,"d":"1b61111121111111111111111b619fee6d5ef23ceeb21f4114e19fee1d500ed300c800aa1f3114f01d501d501e6013f0013f0f3114f01d501d501e4015e0111f1f3114f01d501d501e4113f0113f0f3115f01d501c701e4011d811ab0d711bf01c7015fd6e40113ceeb105ede8f015fd"},"Lake":{"w":25,"h":10,"d":"4311111111111c41111111111c711111111111e41111111111c701111111111e31111111111c701116eef811e314e43cee81c701112202f21e33e40c801e5c701111124e31e5e502f333a9c701119ebaf31eef314fbccc8c70115e100f31e56d13f00000c71116e016f30e30ab1c81122cffff8cedab31e302d73cfee5"},"pike":{"w":23,"h":13,"d":"22222222832d5222222222222222222c42e4222222222222232222202e31222223222e8efd522e52e315e54cee92ec208d22e41e34e50c801e5e5023f22e41e5e603f334b9e4122f32e41eef315fbccc8e5123f21e41e56d24f00000eb229d02e41e31bb2d82233e8dee402e41e313d74cfee5e4110022201201220121100e4122222222222222222222e4122222222222222222222"},"salmon":{"w":41,"h":10,"d":"1111111111111c4111111111111111111111111111111111111111e4011111111111111111111111111121111111111e411112111211111111111111211aeee516eef811e41d6eed4cef6113ceeb21d7eee5d001003202f21e40eb10bf305f01c800aa1ec107df721111123e31e41e5018c011f13f0013f0e5013f4bf9118ebaf30e40e4018a011f14e0111f1e4113f112c75e100f31e41e4118b011f13f0113f0e4013f211a85e016f30e40e4018b011f11d811ab0e4113fedec21cedab31e40e4018a011f113ceeb10e4013f"}};
+// The Discovered Ratings window uses a new font, so instead of OCR the species and habitat
+// words are recognised by matching them against reference words taken from the new interface.
+FFDiscoveredReader.speciesWords = ["herring", "cod", "bass", "trout", "pike", "salmon"];
+FFDiscoveredReader.habitatWords = ["Docks", "Lake", "River", "Beach"];
+FFDiscoveredReader.tplCache = {};
+FFDiscoveredReader.getTpl = function (key) {
+	var c = FFDiscoveredReader.tplCache[key];
+	if (c) { return c; }
+	var t = FFWordTemplates[key];
+	var vals = new Array(t.d.length);
+	for (var a = 0; a < t.d.length; a++) { vals[a] = parseInt(t.d.charAt(a), 16) * 16 + 8; }
+	return FFDiscoveredReader.tplCache[key] = { w: t.w, h: t.h, v: vals };
+};
+/** finds which of the given words appears in the ImageData, returns the word or "" */
+FFDiscoveredReader.matchWord = function (imgdata, keys) {
+	var w = imgdata.width, h = imgdata.height, d = imgdata.data;
+	var lum = new Array(w * h);
+	for (var a = 0; a < w * h; a++) { lum[a] = (d[a * 4] + d[a * 4 + 1] + d[a * 4 + 2]) / 3; }
+	var bestkey = "", bestscore = 1e9;
+	for (var k in keys) {
+		var t = FFDiscoveredReader.getTpl(keys[k]);
+		var allowed = Math.max(1, Math.floor(t.w * t.h * 0.03));
+		for (var y = 0; y + t.h <= h; y++) {
+			for (var x = 0; x + t.w <= w; x++) {
+				var bad = 0;
+				outer: for (var ty = 0; ty < t.h; ty++) {
+					for (var tx = 0; tx < t.w; tx++) {
+						if (Math.abs(lum[(y + ty) * w + x + tx] - t.v[ty * t.w + tx]) > 48) {
+							bad++;
+							if (bad > allowed) { break outer; }
+						}
+					}
+				}
+				if (bad <= allowed && bad < bestscore) { bestscore = bad; bestkey = keys[k]; }
+			}
+		}
+	}
+	return bestkey;
+};
+
+FFDiscoveredReader.img = null;
+A1lib.imageDataFromUrl("ffdiscoveredanchor.data.png").then(q => FFDiscoveredReader.img = q);
+
+function FFDiscoveredReader() {
+	this.pos = null;
+	/**
+	 * Finds the "DISCOVERED RATINGS" title of the window.
+	 * @param {typeof A1lib.ImgRefBind} img 
+	 */
+	this.find = function (img) {
+		if (!FFDiscoveredReader.img) { return false; }
+		if (!img) { img = A1lib.captureHoldFullRs(); }
+		if (!img) { return false; }
+		var poslist = A1lib.findSubimage(img, FFDiscoveredReader.img);
+		this.pos = poslist.length ? poslist[0] : null;
+		return !!this.pos;
+	}
+	/**
+	 * Reads species and habitat of the six rows. Positions are relative to the title text.
+	 * @param {typeof A1lib.ImgRefBind} img 
+	 */
+	this.read = function (img) {
+		if (!this.pos) { return null; }
+		if (!img) { img = A1lib.captureHoldFullRs(); }
+		if (!img) { return null; }
+		var rowtops = [72, 92, 112, 131, 151, 171];
+		var r = [];
+		try {
+			for (var a = 0; a < rowtops.length; a++) {
+				var y = this.pos.y + rowtops[a] - 6;
+				var species = img.toData(this.pos.x - 158, y, 123, 26);
+				var habitat = img.toData(this.pos.x - 31, y, 59, 26);
+				r[a] = {
+					name: FFDiscoveredReader.matchWord(species, FFDiscoveredReader.speciesWords),
+					location: FFDiscoveredReader.matchWord(habitat, FFDiscoveredReader.habitatWords),
+					weight: "", bait: "", hook: "", dist: "",
+				};
+			}
+		} catch (e) {
+			qw("failed to read ff species interface: " + e);
+			return null;
+		}
+		return r;
+	}
+}
+
+FFMenuReader.castimg = null;
+FFMenuReader.baitbutton = null;
+A1lib.imageDataFromUrl("castimg.data.png").then(i => FFMenuReader.castimg = i);
+A1lib.imageDataFromUrl("baitbutton.data.png").then(i => FFMenuReader.baitbutton = i);
+
+function FFMenuReader() {
+	this.pos = null;
+	/**
+	 * @param {typeof A1lib.ImgRefBind} img 
+	 */
+	this.find = function (img) {
+		if (!FFMenuReader.castimg || !FFMenuReader.baitbutton) { return false; }
+		if (!img) { img = A1lib.captureHoldFullRs(); }
+		if (!img) { return false; }
+
+		// New tackle interface (rounded gold-bordered buttons).
+		// The bait buttons are used to locate the panel; the selected bait button does not match,
+		// so 7 of the 8 are expected. The Cast button is not required.
+		var baitbutton = A1lib.findSubimage(img, FFMenuReader.baitbutton);
+		if (baitbutton.length < 5) { return false; }
+		var ox = Math.min.apply(null, baitbutton.map(function (p) { return p.x; }));
+		var oy = Math.min.apply(null, baitbutton.map(function (p) { return p.y; }));
+		// ox,oy = top-left of the bait button grid. Everything is drawn relative to this.
+		this.pos = { x: ox - 54, y: oy - 28, w: 266, h: 370, ox: ox, oy: oy };
+		return true;
+	}
+	/**
+	 * @param {typeof A1lib.ImgRefBind} img 
+	 */
+	this.read = function (img) {
+		//no need the actually read, this the position
+	}
+}
+
+FFLastReader.img = null;
+A1lib.imageDataFromUrl("lastimg.data.png").then(i => FFLastReader.img = i);
+
+
+function FFLastReader() {
+	this.pos = null;
+	/**
+	 * @param {typeof A1lib.ImgRefBind} img 
+	 */
+	this.find = function (img) {
+		if (!img) { img = A1lib.captureHoldFullRs(); }
+
+		var poslist = A1lib.findSubimage(img, FFLastReader.img);
+		if (poslist.length == 0) { return false; }
+		this.pos = poslist[0];
+		return true;
+	}
+
+	/**
+	 * @param {typeof A1lib.ImgRefBind} img 
+	 */
+	this.read = function (img) {
+		if (!img) { img = A1lib.captureHoldFullRs(); }
+		if (!img) { return null; }
+		if (!this.pos) { return null; }
+
+		// tolerant check that the "Species" header is still on screen
+		// (RuneScape now draws the header text with slightly different edges,
+		//  so an exact pixel match no longer works)
+		var region = img.toData(this.pos.x, this.pos.y, FFLastReader.img.width, FFLastReader.img.height);
+		var bad = 0;
+		var total = FFLastReader.img.width * FFLastReader.img.height;
+		for (var pi = 0; pi < total * 4; pi += 4) {
+			if (Math.abs(region.data[pi] - FFLastReader.img.data[pi]) > 40 ||
+				Math.abs(region.data[pi + 1] - FFLastReader.img.data[pi + 1]) > 40 ||
+				Math.abs(region.data[pi + 2] - FFLastReader.img.data[pi + 2]) > 40) {
+				bad++;
+			}
+		}
+		if (bad / total > 0.15) {
+			qw("failed to read ff last catch");
+			return null;
+		}
+
+		var buffer = img.toData(this.pos.x - 1, this.pos.y + 19, 400, 20);
+		var r = {};
+		r.fishtype = readDgfontString(buffer, 0, 13, 45, [[164, 164, 103]]);
+		r.location = readDgfontString(buffer, 55, 13, 40, [[164, 164, 103]]);
+		r.weight = readDgfontString(buffer, 125, 13, 30, [[164, 164, 103]]);
+		r.hook = readDgfontString(buffer, 225, 13, 60, [[164, 164, 103]]);
+		r.dist = readDgfontString(buffer, 300, 13, 25, [[164, 164, 103]]);
+		r.score = readDgfontString(buffer, 350, 13, 35, [[164, 164, 103]]);
+
+		r.weight = +r.weight;
+		r.score = r.score.replace("m", "");//% is read as m as % isn't supported by the font
+
+		var colsets = {
+			"Error": [6194, 5521, 4964],
+			"Worm": [8893, 6252, 4952],
+			"Locust": [10319, 13822, 5146],
+			"Maggot": [9254, 7995, 5012],
+			"Cricket": [12319, 10714, 3609],
+			"Green M": [13313, 19701, 5449],
+			"Grey M": [13079, 12194, 11781],
+			"Crayfish": [9103, 8405, 7954],
+			"Shrimp": [13146, 9442, 7790],
+		};
+		var colsum = [0, 0, 0];
+		for (var x = 0; x < 16; x++) {
+			for (var y = 0; y < 16; y++) {
+				var i = buffer.pixelOffset(188 + x, y);
+				colsum[0] += buffer.data[i + 0];
+				colsum[1] += buffer.data[i + 1];
+				colsum[2] += buffer.data[i + 2];
+			}
+		}
+
+		var getbest = function (colsets) {
+			var bestscore = 2200;
+			var best = "Error";
+			for (var a in colsets) {
+				var d = Math.abs(colsets[a][0] - colsum[0]) + Math.abs(colsets[a][1] - colsum[1]) + Math.abs(colsets[a][2] - colsum[2]);
+				if (d < bestscore) {
+					bestscore = d;
+					best = a;
+				}
+			}
+			return best;
+		};
+		var best = getbest(colsets);
+
+		r.bait = best;
+
+		return r;
+	}
+}
+
+
+//legacy code from dgkey turns out to read this font.
+//here be dragons! stay away
+function readDgfontString(buf, x, y, maxwidth, colors) {
+	var coldiffat = function (buf, x, y, r, g, b) {
+		var w = buf.width;
+		var i = x * 4 + y * w * 4;
+		return Math.max(Math.abs(r - buf.data[i]), Math.abs(g - buf.data[i + 1]), Math.abs(b - buf.data[i + 2]));
+	}
+	var readplayerchar = function (buf, x, y, r, g, b) {
+		if (coldiffat(buf, x + 0, y - 7, r, g, b) < 3) {
+			if (coldiffat(buf, x + 1, y - 7, r, g, b) < 3) {
+				if (coldiffat(buf, x - 1, y - 6, r, g, b) < 3) {
+					if (coldiffat(buf, x + 2, y - 7, r, g, b) < 3) {
+						if (coldiffat(buf, x + 3, y - 5, r, g, b) < 3) {
+							if (coldiffat(buf, x + 1, y - 2, r, g, b) < 3) {
+								return { chr: 'Q', cw: 7, ds: -2, de: 5 };
+							}
+							else {
+								if (coldiffat(buf, x - 1, y - 4, r, g, b) < 3) {
+									return { chr: 'O', cw: 7, ds: -2, de: 5 };
+								}
+								else {
+									return { chr: '8', cw: 7, ds: -2, de: 5 };
+								}
+							}
+						}
+						else {
+							if (coldiffat(buf, x - 1, y - 7, r, g, b) < 3) {
+								return { chr: '5', cw: 6, ds: -2, de: 4 };
+							}
+							else {
+								return { chr: 'S', cw: 7, ds: -2, de: 5 };
+							}
+						}
+					}
+					else {
+						if (coldiffat(buf, x + 1, y - 3, r, g, b) < 3) {
+							return { chr: 'G', cw: 7, ds: -3, de: 4 };
+						}
+						else {
+							if (coldiffat(buf, x - 2, y - 5, r, g, b) < 3) {
+								return { chr: 'C', cw: 7, ds: -3, de: 4 };
+							}
+							else {
+								return { chr: '3', cw: 6, ds: -2, de: 4 };
+							}
+						}
+					}
+				}
+				else {
+					if (coldiffat(buf, x + 1, y - 4, r, g, b) < 3) {
+						if (coldiffat(buf, x + 3, y - 4, r, g, b) < 3) {
+							if (coldiffat(buf, x + 2, y - 3, r, g, b) < 3) {
+								return { chr: 'R', cw: 7, ds: -1, de: 6 };
+							}
+							else {
+								return { chr: 'B', cw: 7, ds: -1, de: 6 };
+							}
+						}
+						else {
+							if (coldiffat(buf, x + 1, y + 0, r, g, b) < 3) {
+								return { chr: 'E', cw: 5, ds: -1, de: 4 };
+							}
+							else {
+								return { chr: 'F', cw: 5, ds: -1, de: 4 };
+							}
+						}
+					}
+					else {
+						if (coldiffat(buf, x - 1, y - 7, r, g, b) < 3) {
+							if (coldiffat(buf, x + 3, y - 7, r, g, b) < 3) {
+								return { chr: 'J', cw: 6, ds: -2, de: 4 };
+							}
+							else {
+								return { chr: 'T', cw: 5, ds: -2, de: 3 };
+							}
+						}
+						else {
+							if (coldiffat(buf, x + 0, y - 6, r, g, b) < 3) {
+								if (coldiffat(buf, x + 3, y - 7, r, g, b) < 3) {
+									return { chr: 'P', cw: 7, ds: -1, de: 6 };
+								}
+								else {
+									return { chr: 'D', cw: 7, ds: -1, de: 6 };
+								}
+							}
+							else {
+								if (coldiffat(buf, x + 3, y - 6, r, g, b) < 3) {
+									return { chr: '7', cw: 6, ds: -1, de: 5 };
+								}
+								else {
+									return { chr: 'Z', cw: 7, ds: -1, de: 6 };
+								}
+							}
+						}
+					}
+				}
+			}
+			else {
+				if (coldiffat(buf, x + 1, y - 4, r, g, b) < 3) {
+					if (coldiffat(buf, x + 3, y - 3, r, g, b) < 3) {
+						if (coldiffat(buf, x + 1, y + 0, r, g, b) < 3) {
+							return { chr: 'b', cw: 6, ds: -1, de: 5 };
+						}
+						else {
+							return { chr: 'h', cw: 6, ds: -1, de: 5 };
+						}
+					}
+					else {
+						if (coldiffat(buf, x + 3, y - 6, r, g, b) < 3) {
+							return { chr: 'K', cw: 6, ds: -1, de: 5 };
+						}
+						else {
+							return { chr: 'H', cw: 7, ds: -1, de: 6 };
+						}
+					}
+				}
+				else {
+					if (coldiffat(buf, x + 2, y - 4, r, g, b) < 3) {
+						if (coldiffat(buf, x + 1, y - 6, r, g, b) < 3) {
+							if (coldiffat(buf, x - 1, y - 6, r, g, b) < 3) {
+								return { chr: '0', cw: 7, ds: -3, de: 4 };
+							}
+							else {
+								return { chr: 'N', cw: 7, ds: -1, de: 6 };
+							}
+						}
+						else {
+							if (coldiffat(buf, x + 0, y - 5, r, g, b) < 3) {
+								return { chr: 'k', cw: 5, ds: -1, de: 4 };
+							}
+							else {
+								return { chr: 'X', cw: 7, ds: -1, de: 6 };
+							}
+						}
+					}
+					else {
+						if (coldiffat(buf, x + 1, y + 0, r, g, b) < 3) {
+							return { chr: 'L', cw: 5, ds: -1, de: 4 };
+						}
+						else {
+							if (coldiffat(buf, x + 1, y - 6, r, g, b) < 3) {
+								return { chr: 'M', cw: 8, ds: -1, de: 7 };
+							}
+							else {
+								return { chr: 'l', cw: 3, ds: -1, de: 2 };
+							}
+						}
+					}
+				}
+			}
+		}
+		else {
+			if (coldiffat(buf, x + 1, y - 4, r, g, b) < 3) {
+				if (coldiffat(buf, x + 2, y - 3, r, g, b) < 3) {
+					if (coldiffat(buf, x + 2, y - 8, r, g, b) < 3) {
+						return { chr: 'd', cw: 6, ds: -2, de: 4 };
+					}
+					else {
+						if (coldiffat(buf, x - 1, y - 2, r, g, b) < 3) {
+							if (coldiffat(buf, x + 0, y - 2, r, g, b) < 3) {
+								return { chr: 'e', cw: 6, ds: -2, de: 4 };
+							}
+							else {
+								if (coldiffat(buf, x + 2, y + 0, r, g, b) < 3) {
+									if (coldiffat(buf, x - 1, y + 2, r, g, b) < 3) {
+										return { chr: 'g', cw: 6, ds: -2, de: 4 };
+									}
+									else {
+										return { chr: 'q', cw: 6, ds: -2, de: 4 };
+									}
+								}
+								else {
+									return { chr: 'o', cw: 6, ds: -2, de: 4 };
+								}
+							}
+						}
+						else {
+							if (coldiffat(buf, x + 0, y - 4, r, g, b) < 3) {
+								if (coldiffat(buf, x + 2, y - 4, r, g, b) < 3) {
+									return { chr: 'z', cw: 6, ds: -1, de: 5 };
+								}
+								else {
+									return { chr: 'a', cw: 6, ds: -2, de: 4 };
+								}
+							}
+							else {
+								return { chr: 'm', cw: 7, ds: -1, de: 6 };
+							}
+						}
+					}
+				}
+				else {
+					if (coldiffat(buf, x + 0, y - 4, r, g, b) < 3) {
+						if (coldiffat(buf, x + 2, y - 4, r, g, b) < 3) {
+							return { chr: 'n', cw: 6, ds: -1, de: 5 };
+						}
+						else {
+							return { chr: 'c', cw: 5, ds: -2, de: 3 };
+						}
+					}
+					else {
+						if (coldiffat(buf, x + 2, y - 4, r, g, b) < 3) {
+							if (coldiffat(buf, x + 3, y - 4, r, g, b) < 3) {
+								return { chr: 's', cw: 6, ds: -1, de: 5 };
+							}
+							else {
+								if (coldiffat(buf, x + 1, y - 7, r, g, b) < 3) {
+									return { chr: '6', cw: 7, ds: -2, de: 5 };
+								}
+								else {
+									return { chr: 'p', cw: 6, ds: -1, de: 5 };
+								}
+							}
+						}
+						else {
+							if (coldiffat(buf, x + 1, y - 7, r, g, b) < 3) {
+								return { chr: '1', cw: 4, ds: -1, de: 3 };
+							}
+							else {
+								return { chr: 'V', cw: 7, ds: -3, de: 4 };
+							}
+						}
+					}
+				}
+			}
+			else {
+				if (coldiffat(buf, x + 0, y - 5, r, g, b) < 3) {
+					if (coldiffat(buf, x + 0, y - 4, r, g, b) < 3) {
+						if (coldiffat(buf, x - 1, y - 7, r, g, b) < 3) {
+							return { chr: '9', cw: 7, ds: -5, de: 2 };
+						}
+						else {
+							return { chr: 'A', cw: 7, ds: -1, de: 6 };
+						}
+					}
+					else {
+						if (coldiffat(buf, x - 2, y + 1, r, g, b) < 3) {
+							return { chr: 'j', cw: 5, ds: -3, de: 2 };
+						}
+						else {
+							return { chr: 'i', cw: 3, ds: -1, de: 2 };
+						}
+					}
+				}
+				else {
+					if (coldiffat(buf, x + 1, y - 5, r, g, b) < 3) {
+						if (coldiffat(buf, x + 2, y - 7, r, g, b) < 3) {
+							return { chr: 'Y', cw: 5, ds: -2, de: 3 };
+						}
+						else {
+							return { chr: 'f', cw: 5, ds: -2, de: 3 };
+						}
+					}
+					else {
+						if (coldiffat(buf, x - 1, y - 6, r, g, b) < 3) {
+							if (coldiffat(buf, x - 1, y - 7, r, g, b) < 3) {
+								return { chr: 'U', cw: 7, ds: -2, de: 5 };
+							}
+							else {
+								return { chr: 't', cw: 4, ds: -2, de: 2 };
+							}
+						}
+						else {
+							if (coldiffat(buf, x - 1, y - 4, r, g, b) < 3) {
+								if (coldiffat(buf, x + 2, y - 4, r, g, b) < 3) {
+									return { chr: 'u', cw: 6, ds: -2, de: 4 };
+								}
+								else {
+									return { chr: 'w', cw: 7, ds: -2, de: 5 };
+								}
+							}
+							else {
+								if (coldiffat(buf, x + 0, y - 4, r, g, b) < 3) {
+									if (coldiffat(buf, x + 2, y - 4, r, g, b) < 3) {
+										return { chr: 'r', cw: 5, ds: -1, de: 4 };
+									}
+									else {
+										if (coldiffat(buf, x + 0, y - 3, r, g, b) < 3) {
+											if (coldiffat(buf, x - 2, y - 5, r, g, b) < 3) {
+												return { chr: '4', cw: 5, ds: -3, de: 2 };
+											}
+											else {
+												return { chr: 'y', cw: 6, ds: -4, de: 2 };
+											}
+										}
+										else {
+											return { chr: 'x', cw: 7, ds: -1, de: 6 };
+										}
+									}
+								}
+								else {
+									if (coldiffat(buf, x - 2, y - 5, r, g, b) < 3) {
+										return { chr: 'W', cw: 9, ds: -3, de: 6 };
+									}
+									else {
+										if (coldiffat(buf, x + 1, y - 7, r, g, b) < 3) {
+											return { chr: '2', cw: 7, ds: -1, de: 6 };
+										}
+										else {
+											if (coldiffat(buf, x + 2, y - 4, r, g, b) < 3) {
+												return { chr: 'v', cw: 7, ds: -3, de: 4 };
+											}
+											else {
+												return { chr: '_', cw: 7, ds: -2, de: 5 };
+											}
+										}
+									}
+								}
+							}
+						}
+					}
+				}
+			}
+		}
+	}
+
+	var dx = 0;
+	var empties = 0;
+	var str = "";
+	while (dx < maxwidth) {
+		var color = null;
+		for (var a = 0; a < colors.length; a++) {
+			if (coldiffat(buf, x + dx, y, colors[a][0], colors[a][1], colors[a][2]) < 3) {
+				color = colors[a];
+				break;
+			}
+		}
+		if (!color) { empties++; dx++; continue; }
+		var chr = readplayerchar(buf, x + dx, y, color[0], color[1], color[2]);
+		empties += chr.ds;
+		if (empties >= 3 && str != "") { str += " "; }
+		empties = 0;
+		dx += chr.de;
+		str += chr.chr;
+	}
+	return str;
+}
+
+;
+
+/* ======================== scripts.js (fish flingers logic) ======================== */
+///<reference path="/alt1lib.js">
+///<reference path="/runeappslib.js">
+///<reference path="/imagedetect.js">
+///<reference path="/apps/alt1/alt1doc.js">
+///<reference path="ffreader.js"/>
+"use strict";
+
+var locations = [
+	"Docks",
+	"Lake",
+	"River",
+	"Beach"
+];
+
+var fishtypes = [
+	"Herring",
+	"Bass",
+	"Cod",
+	"Pike",
+	"Salmon",
+	"Trout"
+];
+
+var percentages = [
+	"0",
+	"16",
+	"33",
+	"50",
+	"66",
+	"83",
+	"100"
+];
+
+var hooks = [
+	{ n: "Bone", rel: [1] },
+	{ n: "Wood", rel: [0] },
+	{ n: "Double", rel: [3] },
+	{ n: "Large", rel: [2] },
+	{ n: "Standard", rel: [5] },
+	{ n: "Slim", rel: [4] }
+];
+
+var dists = [
+	{ n: "1", rel: [1] },
+	{ n: "2", rel: [0, 2] },
+	{ n: "3", rel: [1, 3] },
+	{ n: "4", rel: [2, 4] },
+	{ n: "5", rel: [3, 5] },
+	{ n: "6", rel: [4] }
+];
+
+var baits = [
+	{ n: "Worm", rel: [1, 7] },
+	{ n: "Maggot", rel: [2, 0] },
+	{ n: "Cricket", rel: [3, 1] },
+	{ n: "Locust", rel: [4, 2] },
+	{ n: "Green M", rel: [5, 3] },
+	{ n: "Grey M", rel: [6, 4] },
+	{ n: "Crayfish", rel: [7, 5] },
+	{ n: "Shrimp", rel: [0, 6] },
+];
+
+var hookhints = [
+	{ n: "--", opts: null },
+	{ n: "Standard", opts: [4] },
+	{ n: "Slim", opts: [5] },
+	{ n: "Double", opts: [2] },
+	{ n: "Large", opts: [3] },
+	{ n: "Bone/Wood", opts: [0, 1] }
+];
+
+var disthints = [
+	{ n: "--", opts: null },
+	{ n: "1 - 2 (close)", opts: [0, 1] },
+	{ n: "3 - 4 (medium)", opts: [2, 3] },
+	{ n: "5 - 6 (far)", opts: [4, 5] }
+];
+
+var baithints = [
+	{ n: "--", opts: null },
+	{ n: "Worm", opts: [0] },
+	{ n: "Maggot", opts: [1] },
+	{ n: "Cricket", opts: [2] },
+	{ n: "Locust", opts: [3] },
+	{ n: "Green M", opts: [4] },
+	{ n: "Grey M", opts: [5] },
+	{ n: "Crayfish", opts: [6] },
+	{ n: "Shrimp", opts: [7] },
+];
+
+var locationhints = [
+	{ n: "--", opt: -1 },
+	{ n: "Docks", opt: 0 },
+	{ n: "Lake", opt: 1 },
+	{ n: "River", opt: 2 },
+	{ n: "Beach", opt: 3 }
+];
+
+var nhooks = hooks.length;
+var ndists = dists.length;
+var nbaits = baits.length;
+
+function tackleselect(tackleobj, selected) {
+	var opts = {};
+	for (var a in tackleobj) { opts[a] = tackleobj[a].n; }
+	return elselect(opts, selected);
+}
+
+var autoread = true;
+function start() {
+	A1lib.identifyApp("appconfig.json");
+	if (arglist().test) { test(); }
+	else { trackmode(); }
+}
+
+function trackmode() {
+	var hist = [];
+	var suggestEnabled = true;
+	var currenttab = 0;
+
+	var hints = [];
+
+	var hintprobs = null;
+
+	var fishinfo = [];
+	var fishknown = [];
+
+	var targetfish = -1;
+	var targetlocation = -1;
+	var lastSuggest = null;
+
+	var autoread = true;
+	var lastfind = 0;
+	var reader = new FFLastReader();
+	var tryRead = function (img) {
+		if (!autoread) { return; }
+		if (!img) { img = A1lib.captureHoldFullRs(); }
+		var fish = convertReadOutput(reader.read(img));
+		if (!fish) {
+			if (lastfind + 1000 * 5 > Date.now()) { return; }
+			else { lastfind = Date.now(); }
+			reader.find(img);
+			if (!reader.pos) { qw("failed to find interface"); return; }
+			fish = convertReadOutput(reader.read(img));
+			if (!fish) { qw("failed to read fish from interface"); return; }
+		}
+		if (fish != null) { pushcatch(fish); }
+	}
+	var suppressOverlay = false;
+	var drawOverlay = function () {
+		if (suppressOverlay) { return; }
+		if (!lastSuggest || targetlocation == -1) { return; }
+		drawTackleOverlay(lastSuggest.hook, lastSuggest.dist, lastSuggest.bait, targetlocation, lastSuggest.move);
+	}
+	if (window.alt1) {
+		setInterval(tryRead, 400);
+	}
+
+	var drawknown = function () {
+		var order = getFishOrder();
+		var table;
+		var el = elfrag(
+			table = eldiv("nistable solutiontable:table", [eldiv(":tr", [
+				eldiv(":th", ["Species"]),
+				eldiv(":th", ["Habitat"]),
+				eldiv(":th", ["Hook"]),
+				eldiv(":th", ["Distance"]),
+				eldiv(":th", ["Bait"]),
+			])]),
+			eldiv({ style: "display:flex;" }, [
+				//eldiv("menubutton nisbutton2", { onclick: toggleSuggest.b() }, [suggestEnabled ? "Disable guide" : "Enable guide"]),
+				eldiv("menubutton nisbutton2", { onclick: clickReadLocations.b() }, ["Read locations from screen"]),
+				eldiv("menubutton nisbutton2", { onclick: clickReset }, ["Reset"])
+			])
+		);
+		for (var a in order) {
+			var known = fishknown[order[a]];
+
+			var row = eldiv(":tr", { style: (suggestEnabled && order[a] == targetfish ? "outline:2px solid #369ae0;" : "") }, [
+				eldiv(":td", [fishtypes[order[a]]]),
+				eldiv(":td", [known.location == -1 ? "-" : locations[known.location]])
+			]);
+
+			var typenames = ["hook", "dist", "bait"];
+			var tackleprops = [hooks, dists, baits];
+			for (var type = 0; type < 3; type++) {
+				var str = "-";
+				var sure = true;
+				var title = "";
+				if (known[typenames[type]] != -1) {
+					str = tackleprops[type][known[typenames[type]]].n;
+					title = "Confirmed";
+				}
+				else {
+					var p1 = -1;
+					var p2 = -1;
+					var probs = hintprobs[order[a]][type];
+					//var info=fishinfo[order[a]];
+					for (var b = 0; b < probs.length; b++) {
+						//TODO implement this or remove
+						//var relprob = 0;
+						//for (var c in info) { if (info[c][type] == b) { relprob++; } }
+						//relprob *= probs.length / info.length;
+						//qw(fishtypes[order[a]] + "." + typenames[type] + "=" + tackleprops[type][b].n, relprob);
+
+						if (probs[b] < 0.1) { continue; }
+						if (p1 == -1 || probs[b] > probs[p1]) { p2 = p1; p1 = b; }
+						else if (p2 == -1 || probs[b] > probs[p2]) { p2 = b; }
+					}
+					var sum = 0;
+					if (p1 != -1) { sum += probs[p1]; }
+					if (p2 != -1) { sum += probs[p2]; }
+
+					if (sum > 0.85) {
+						title = "From hints";// (" + Math.round(probs[p1] * 100) + (p2 != -1 ? "/" + Math.round(probs[p2] * 100) : "") + ")";
+						str = tackleprops[type][p1].n;
+						if (p2 != -1) { str += "/" + tackleprops[type][p2].n; }
+						sure = false;
+					}
+				}
+				row.appendChild(eldiv((sure ? "" : "unsuretackle") + ":td", { title: title }, [str]));
+			}
+
+			table.appendChild(row);
+		}
+		elput(els.possibles, el);
+	}
+	var printProbs = function (type) {
+		qw("== probability " + ["hooks", "dists", "baits"][type] + " ==");
+		for (var fish in hintprobs) {
+			var str = "";
+			var sum = 0;
+			for (var tackle in hintprobs[fish][type]) {
+				var p = hintprobs[fish][type][tackle];
+				sum += p
+				str += p.toFixed(2) + " ";
+			}
+			qw(fish + ": " + sum.toFixed(2) + " - " + str);
+		}
+	}
+
+	var calcHintProbs = function () {
+		hintprobs = [];
+		for (var a in fishtypes) {
+			hintprobs[a] = [
+				hooks.map(function () { return 0; }),
+				dists.map(function () { return 0; }),
+				baits.map(function () { return 0; })
+			];
+		}
+
+		var tackles = [hooks, dists, baits];
+		var tacklehints = [hookhints, disthints, baithints];
+		var tacklenames = ["hook", "dist", "bait"];//TODO maybe change hints to array index instead of object
+
+		//distrubute probability across tackle options within the same fish
+		for (var type = 0; type < 3; type++) {
+			for (var fish in hints) {
+				var hintopts = tacklehints[type][hints[fish][tacklenames[type]]].opts;
+				if (hintopts) {
+					var nhintopts = hintopts.length;
+					var nprops = hintprobs[fish][type].length;
+					for (var a = 0; a < nprops; a++) {
+						if (hintopts.indexOf(a) == -1) { hintprobs[fish][type][a] = 0.1 / (nprops - nhintopts); }
+						else { hintprobs[fish][type][a] = 0.9 / nhintopts; }
+					}
+				}
+			}
+		}
+
+		for (var type = 0; type < 3; type++) {
+			//normalize probabilities across different fish types
+			for (var tackle in tackles[type]) {
+				var sum = 0;
+				var empties = 0;
+				for (var fish in hintprobs) {
+					var prob = hintprobs[fish][type][tackle];
+					if (prob == 0) { empties++; }
+					else { sum += prob; }
+				}
+				for (var fish in hintprobs) {
+					if (sum > 1) { hintprobs[fish][type][tackle] /= sum; }
+					else if (hintprobs[fish][type][tackle] == 0) { hintprobs[fish][type][tackle] = (1 - sum) / empties; }
+				}
+			}
+			//normalize per fish again
+			for (var fish in hintprobs) {
+				var sum = 0;
+				for (var tackle in tackles[type]) {
+					sum += hintprobs[fish][type][tackle];
+				}
+				for (var tackle in tackles[type]) {
+					hintprobs[fish][type][tackle] /= sum;
+				}
+			}
+		}
+	}
+
+	var getFishOrder = function () {
+		var order = [0, 1, 2, 3, 4, 5];
+		order.sort(function (a, b) {
+			if (fishknown[a].location == -1) { return 1; }
+			if (fishknown[b].location == -1) { return -1; }
+			return fishknown[a].location - fishknown[b].location;
+		});
+		return order;
+	}
+
+	var scrolltimer = 0;
+	var drawAllFish = function () {
+		var el = elfrag();
+		var order = getFishOrder();
+		var scrollel = null;
+		for (var a in order) {
+			var loc = fishknown[order[a]].location;
+			var sub = drawFancyFishPossibles(order[a]);
+			el.appendChild(sub);
+			if (!scrollel && loc == targetlocation) { scrollel = sub; }
+		}
+		elput(els.possibles, el);
+		if (scrollel && suggestEnabled) {
+			var begin = els.possibleswrapper.scrollTop;
+			var target = (scrollel.offsetTop - 5) - begin;
+			var framenr = 0;
+			var frames = 25;
+			if (scrolltimer) { clearInterval(scrolltimer); }
+			scrolltimer = setInterval(function () {
+				framenr++;
+				var part = (1 - Math.cos(Math.PI * framenr / frames)) / 2;
+				if (framenr >= frames) { part = 1; clearInterval(scrolltimer); scrolltimer = 0; }
+				els.possibleswrapper.scrollTop = begin + part * target;
+			}, 20);
+		}
+	}
+
+	var getPossibles = function (info) {
+		var phooks = hooks.map(function () { return 0; });
+		var pdists = dists.map(function () { return 0; });
+		var pbaits = baits.map(function () { return 0; });
+		for (var a in info) {
+			phooks[info[a][0]]++;
+			pdists[info[a][1]]++;
+			pbaits[info[a][2]]++;
+		}
+		return { hooks: phooks, dists: pdists, baits: pbaits };
+	}
+
+	var drawFishPossibles = function (fishtype) {
+		var p = getPossibles(fishinfo[fishtype]);
+		var el = eldiv("nistable:table", { style: (fishtype == targetfish ? "outline:2px solid #369ae0;" : "") });
+		el.appendChild(eldiv(":tr", [
+			eldiv(":th", { colspan: 8 }, [
+				fishtypes[fishtype] + " - " + (fishknown[fishtype].location == -1 ? "unknown" : locations[fishknown[fishtype].location]),
+				eldiv({ style: "float:right;" }, [fishinfo[fishtype].length + " / " + nhooks * ndists * nbaits])
+			])
+		]));
+		var sub = eldiv(":tr");
+		for (var a in p.hooks) { sub.appendChild(eldiv((p.hooks[a] ? "" : "notpossible") + ":td", [hooks[a].n])); }
+		el.appendChild(sub);
+		var sub = eldiv(":tr");
+		for (var a in p.dists) { sub.appendChild(eldiv((p.dists[a] ? "" : "notpossible") + ":td", [dists[a].n])); }
+		el.appendChild(sub);
+		var sub = eldiv(":tr");
+		for (var a in p.baits) { sub.appendChild(eldiv((p.baits[a] ? "" : "notpossible") + ":td", [baits[a].n])); }
+		el.appendChild(sub);
+
+		return el;
+	}
+
+	var drawFancyFishPossibles = function (fishtype) {
+		var p = getPossibles(fishinfo[fishtype]);
+		var cell = function (typeindex, valueindex) {
+			var name = [hooks, dists, baits][typeindex][valueindex].n;
+			var possible = !!p[["hooks", "dists", "baits"][typeindex]][valueindex];
+			var prob = hintprobs[fishtype][typeindex][valueindex];
+			var relprob = prob * hintprobs[fishtype][typeindex].length;
+			var props = { style: "" };
+			if (possible && relprob > 2) {
+				props.style += "outline: 1px solid rgba(255,255,255,0.5)";
+			}
+			if (possible && relprob < 0.5) {
+				props.style += "opacity: 0.5";
+			}
+			return eldiv((possible ? "" : "notpossible") + ":td", props, [name]);
+		}
+		var header = eldiv(":th", { colspan: 9 }, [
+			fishtypes[fishtype] + " - " + (fishknown[fishtype].location == -1 ? "unknown" : locations[fishknown[fishtype].location]),
+			eldiv({ style: "float:right;" }, [fishinfo[fishtype].length + " / " + nhooks * ndists * nbaits])
+		]);
+		var el = eldiv((suggestEnabled && fishtype == targetfish ? "targetfish " : "") + "nistable fishopttable:table", [
+			eldiv(":tr", [header]),
+			eldiv(":tr", [cell(0, 0), cell(0, 1), eldiv("notpossible:td", { rowspan: 3 }), cell(1, 0), cell(1, 1), eldiv("notpossible:td", { rowspan: 3 }), cell(2, 0), cell(2, 1), cell(2, 2)]),
+			eldiv(":tr", [cell(0, 2), cell(0, 3), cell(1, 2), cell(1, 3), cell(2, 7), eldiv("notpossible:td"), cell(2, 3)]),
+			eldiv(":tr", [cell(0, 4), cell(0, 5), cell(1, 4), cell(1, 5), cell(2, 6), cell(2, 5), cell(2, 4)])
+		]);
+
+		return el;
+	}
+
+	var pushcatch = function (catchobj) {
+		for (var a in hist) { if (fishEquals(catchobj, hist[a])) { console.log("Duplicate fish ignored"); return; } }
+
+		hist.push(catchobj);
+		fishknown[catchobj.fishtype].location = catchobj.location;
+		if (catchobj.score == percentages.indexOf("100")) {
+			fishknown[catchobj.fishtype].fished = true;
+		}
+
+		//remove all the combos that don't give the observed percentage
+		fishinfo[catchobj.fishtype] = fishinfo[catchobj.fishtype].filter(function (a) {
+			return catchobj.score == fishScore(catchobj, a[0], a[1], a[2]);
+		});
+		//remove combos from other fish at the same habitat that have a higher score
+		for (var a in fishknown) {
+			if (a == catchobj.fishtype) { continue; }
+			if (fishknown[a].location != catchobj.location) { continue; }
+			fishinfo[a] = fishinfo[a].filter(function (a) {
+				return catchobj.score >= fishScore(catchobj, a[0], a[1], a[2]);
+			});
+		}
+
+		//draw new catch row
+		var el = eldiv(":tr", [
+			eldiv(":td", [locations[catchobj.location]]),
+			eldiv(":td", [fishtypes[catchobj.fishtype]]),
+			eldiv(":td", [percentages[catchobj.score] + "%"]),
+			eldiv(":td", [hooks[catchobj.hook].n]),
+			eldiv(":td", [dists[catchobj.dist].n]),
+			eldiv(":td", [baits[catchobj.bait].n]),
+		]);
+		els.hist.insertBefore(el, els.hist.children[1]);
+
+		findCombos(catchobj.fishtype);
+		suggestTackle();
+		drawall();
+	}
+
+	var findCombos = function (fishtype) {
+		var hook = -1, nhook = 0;
+		var dist = -1, ndist = 0;
+		var bait = -1, nbait = 0;
+
+		for (var a in fishinfo[fishtype]) {
+			var opts = fishinfo[fishtype][a];
+			if (opts[0] != hook) { hook = opts[0]; nhook++; }
+			if (opts[1] != dist) { dist = opts[1]; ndist++; }
+			if (opts[2] != bait) { bait = opts[2]; nbait++; }
+		}
+
+		if (fishknown[fishtype].hook == -1 && nhook == 1) { fishknown[fishtype].hook = hook; removeCombos(0, hook, fishtype); }
+		if (fishknown[fishtype].dist == -1 && ndist == 1) { fishknown[fishtype].dist = dist; removeCombos(1, dist, fishtype); }
+		if (fishknown[fishtype].bait == -1 && nbait == 1) { fishknown[fishtype].bait = bait; removeCombos(2, bait, fishtype); }
+	}
+
+	var suggestTackle = function () {
+		if (!suggestEnabled) { return; }
+		var el = elfrag();
+		//find out what fish to target
+		//if there is no last fish or if the last fish is complete find a new target fish
+		var fishtype = (hist.length != 0 ? hist[hist.length - 1].fishtype : -1);
+		if (fishtype == -1 || (fishknown[fishtype].fished)) {
+			var incompletes = [];
+			var locs = locations.map(function (a, b) { return b; });
+			for (var a in fishtypes) {
+				if (fishknown[a].bait == -1 || fishknown[a].dist == -1 || fishknown[a].bait == -1) {
+					incompletes.push(+a);
+				}
+				else {
+					var i = locs.indexOf(fishknown[a].location);
+					if (i != -1) { locs.splice(i, 1); }
+				}
+			}
+
+			incompletes = incompletes.sort(function (a, b) {
+				if (fishknown[a].location == -1) { return 1; }
+				if (fishknown[b].location == -1) { return -1; }
+				return fishknown[a].location - fishknown[b].location;
+			});
+
+			if (incompletes.length == 0) {
+				elput(els.suggested, eldiv(["All fish have been found, total moves: " + hist.length]));
+				targetfish = -1;
+				qw("Done. total moves: " + hist.length);
+				lastSuggest = null;
+				clearTackleOverlay();
+				return;
+			}
+			else {
+				targetfish = incompletes[0];
+				if (fishknown[targetfish].location != -1) { targetlocation = fishknown[targetfish].location; }
+				else { targetlocation = (6 - incompletes.length) % 4; }
+			}
+		}
+		else {
+			targetfish = fishtype;
+			targetlocation = hist[hist.length - 1].location;
+		}
+
+		var info = fishinfo[targetfish];
+		var probs = hintprobs[targetfish];
+		var d = 0;
+
+		//get the relative probabilty of all tackles
+		var hookscores = hooks.map(function () { return 0; });
+		var distscores = dists.map(function () { return 0; });
+		var baitscores = baits.map(function () { return 0; });
+		for (var a in info) {
+			hookscores[info[a][0]]++;
+			distscores[info[a][1]]++;
+			baitscores[info[a][2]]++;
+		}
+
+		//qw("Hook amounts", hookscores);
+		//qw("Dist amounts", distscores);
+		//qw("Bait amounts", baitscores);
+
+		var best = Infinity;
+		var bestscores = null;
+		var bestdivider = 0;
+		var combo = [0, 0, 0];
+		for (var hook = 0; hook < nhooks; hook++) {
+			for (var dist = 0; dist < ndists; dist++) {
+				for (var bait = 0; bait < nbaits; bait++) {
+					var scores = percentages.map(function () { return 0; });
+					var ratingsum = 0;
+					var probsum = 0;
+					for (var a = info.length - 1; a >= 0; a--) {
+						var rating = fastFishScore(hook, dist, bait, info[a][0], info[a][1], info[a][2]);
+						var prob = probs[0][info[a][0]] * probs[1][info[a][1]] * probs[2][info[a][2]];
+						scores[rating] += prob;
+						ratingsum += rating * prob;
+						probsum += prob;
+					}
+					var divider = 1 + (ratingsum / probsum);
+					var score = Math.max.apply(null, scores) / divider;
+					if (score < best) {
+						best = score;
+						bestscores = scores;
+						bestdivider = divider;
+						combo = [hook, dist, bait];
+					}
+				}
+			}
+		}
+		//qw("best score", +best.toFixed(3));
+		//qw("best divider", +bestdivider.toFixed(3));
+		qw("amounts", bestscores.map(function (a) { return +a.toFixed(3); }));
+		qw("suggested combo", combo);
+
+		// the player is at the location of the last catch; if the target is somewhere else it is time to move
+		var curlocation = (hist.length != 0 ? hist[hist.length - 1].location : -1);
+		var needsMove = (curlocation != -1 && curlocation != targetlocation);
+		el.appendChild(eldiv("suggestentry" + (needsMove ? " suggestmove" : ""), [eldiv("suggesthead", ["Location: "]), eldiv("suggestvalue", [(needsMove ? "MOVE TO " : "") + locations[targetlocation]])]));
+		el.appendChild(eldiv("suggestentry", [eldiv("suggesthead", ["Hook: "]), eldiv("suggestvalue", [hooks[combo[0]].n])]));
+		el.appendChild(eldiv("suggestentry", [eldiv("suggesthead", ["Dist: "]), eldiv("suggestvalue", [dists[combo[1]].n])]));
+		el.appendChild(eldiv("suggestentry", [eldiv("suggesthead", ["Bait: "]), eldiv("suggestvalue", [baits[combo[2]].n])]));
+
+		elput(els.suggested, el);
+		lastSuggest = { hook: combo[0], dist: combo[1], bait: combo[2], location: targetlocation, move: needsMove };
+		drawOverlay();
+		return lastSuggest;
+	}
+
+	var removeCombos = function (tackleindex, tacklevalue, fishtype) {
+		for (var a in fishinfo) {
+			if (a == fishtype) { continue; }
+			fishinfo[a] = fishinfo[a].filter(function (a) { return a[tackleindex] != tacklevalue });
+		}
+	}
+
+	var clickPushcatch = function () {
+		pushcatch(new FishCatch({
+			location: els.location.value,
+			fishtype: els.fishtype.value,
+			score: els.score.value,
+			hook: els.hook.value,
+			dist: els.dist.value,
+			bait: els.bait.value
+		}));
+	}
+
+	var drawHints = function () {
+		var change = function () {
+			for (var a in fishtypes) {
+				if (locationhints[els[a].loc.value].opt != -1) { fishknown[a].location = locationhints[els[a].loc.value].opt; }
+				hints[a].hook = els[a].hook.value;
+				hints[a].dist = els[a].dist.value;
+				hints[a].bait = els[a].bait.value;
+			}
+			calcHintProbs();
+			suggestTackle();
+		}
+
+		var table;
+		var el = elfrag(
+			table = eldiv("nistable solutiontable:table", { style: "" }, [eldiv(":tr", [
+				eldiv(":th", [""]),
+				eldiv(":th", ["Location"]),
+				eldiv(":th", ["Hook"]),
+				eldiv(":th", ["Distance"]),
+				eldiv(":th", ["Bait"])
+			])]),
+			eldiv({ style: "display:flex" }, [
+				eldiv("menubutton nisbutton2", { onclick: clickReadLocations.b() }, ["Read locations from screen"]),
+				eldiv("menubutton nisbutton2", { onclick: pagepopup.b("help_fishflingers_hints", 430, 560) }, ["How do I get hints?"]),
+			])
+		);
+		var attr = { style: "width:100%", onchange: change };
+		for (var a in fishtypes) {
+			els[a] = {};
+			table.appendChild(eldiv(":tr", [
+				eldiv(":td", [fishtypes[a]]),
+				eldiv(":td", [els[a].loc = eldiv(":select", attr, tackleselect(locationhints, +fishknown[a].location + 1))]),
+				eldiv(":td", [els[a].hook = eldiv(":select", attr, tackleselect(hookhints, hints[a].hook))]),
+				eldiv(":td", [els[a].dist = eldiv(":select", attr, tackleselect(disthints, hints[a].dist))]),
+				eldiv(":td", [els[a].bait = eldiv(":select", attr, tackleselect(baithints, hints[a].bait))])
+			]));
+		}
+		elput(els.possibles, el);
+	}
+
+	var clickReadLocations = function (img, ignoreRrror) {
+		var exampeimg = function () {
+			//extra div required for right dimensions during loading
+			var dom = eldiv({ style: "min-height:117px;" }, [eldiv(":img", { src: "discoveredinterface.png", style: "max-width:100%;" })]);
+			return { t: "custom", dom: dom };
+		}
+		if (!img && !window.alt1) {
+			var box = promptbox2({ parent: document.body, style: "nis", width: 250 }, [
+				{ t: "text", text: "Paste a screenshot with the discovered species interface to set the locations of the fish." },
+				{ t: "text", text: "You can press ctrl-V anywhere with the app selected to paste the screenshot." },
+				exampeimg(),
+				{ t: "custom", dom: eldiv("nisseperator") },
+				{ t: "h/1" },
+				{ t: "button", text: "Close", onclick: function () { box.frame.close(); } }
+			]);
+			return;
+		}
+		var r = new FFDiscoveredReader();
+		if (!img) { img = A1lib.captureHoldFullRs(); }
+		if (!r.find(img)) {
+			if (!ignoreRrror) {
+				var box = promptbox2({ parent: document.body, style: "nis", width: 250 }, [
+					{ t: "text", text: "Could not find the interface. Please make sure the discovered species interface is visible on your screen. The 'ratings' button in-game opens this interface." },
+					exampeimg(),
+					{ t: "custom", dom: eldiv("nisseperator") },
+					{ t: "h/1" },
+					{ t: "button", text: "Close", onclick: function () { box.frame.close(); } }
+				]);
+			}
+			return;
+		}
+		var result = r.read(img);
+		for (var a in result) {
+			var nameparts = result[a].name.split(" ");
+			var fishtype = fishtypes.indexOf(startcaps(nameparts[nameparts.length - 1]));
+			var location = locations.indexOf(result[a].location);
+			if (fishtype != -1 && location != -1) { fishknown[fishtype].location = location; }
+			else { qw("failed to read fish location: " + result[a].name + " at " + result[a].location); }
+		}
+		suggestTackle();
+		drawall();
+	}
+
+	var toggleSuggest = function (state) {
+		suggestEnabled = state == null ? !suggestEnabled : state;
+		els.suggested.style.display = suggestEnabled ? "" : "none";
+		suggestTackle();
+		drawall();
+	}
+
+	var clickReset = function () {
+		reset();
+		suppressOverlay = true;
+		suggestTackle();
+		suppressOverlay = false;
+		clearTackleOverlay();
+		drawall();
+	}
+
+	var setTab = function (tabnr) {
+		currenttab = tabnr;
+		for (var a in els.tabs) { toggleclass(els.tabs[a], "activetab", a == currenttab); }
+		drawall();
+	}
+
+	var els = { tabs: [] };
+	var frag = eldiv("wrapper", [
+		els.suggested = eldiv("suggestbar"),
+		eldiv("nisseperator", { style: "position:unset;" }, [
+			els.tabs[2] = eldiv("contenttab", { onclick: setTab.b(2) }, ["Hints"]),
+			els.tabs[1] = eldiv("contenttab", { onclick: setTab.b(1) }, ["Possibles"]),
+			els.tabs[0] = eldiv("contenttab activetab", { onclick: setTab.b(0) }, ["Overview"])
+		]),
+		els.possibleswrapper = eldiv("possibleswrapper", [
+			eldiv({ style: "height:18px" }),
+			els.possibles = eldiv("possibles")
+		]),
+		els.hist = eldiv("solutiontable nistable:table", { style: (arglist().hist ? "" : "display:none") }, [eldiv(":tr", [
+			eldiv(":th", ["Location"]),
+			eldiv(":th", ["Fishtype"]),
+			eldiv(":th", ["Rate"]),
+			eldiv(":th", ["Hook"]),
+			eldiv(":th", ["Distance"]),
+			eldiv(":th", ["Bait"]),
+		])]),
+		eldiv({ id: "testoutput", style: "max-height:300px; overflow-y:scroll;" })
+	]);
+
+	var drawall = function () {
+		if (currenttab == 0) { drawknown(); }
+		if (currenttab == 1) { drawAllFish(); }
+		if (currenttab == 2) { drawHints(); }
+	}
+
+	var reset = function () {
+		hist = [];
+		hints = [];
+
+		hintprobs = null;
+		fishinfo = [];
+		fishknown = [];
+		targetfish = -1;
+		targetlocation = -1;
+		lastSuggest = null;
+		for (var a = 0; a < fishtypes.length; a++) {
+			hints[a] = { hook: 0, dist: 0, bait: 0 };
+			fishinfo[a] = [];
+			fishknown[a] = { hook: -1, dist: -1, bait: -1, location: -1, fished: false };
+			for (var b = 0; b < nhooks; b++) {
+				for (var c = 0; c < ndists; c++) {
+					for (var d = 0; d < nbaits; d++) {
+						fishinfo[a].push([b, c, d]);
+					}
+				}
+			}
+		}
+
+		calcHintProbs();
+		qw("======== RESET =========");
+	}
+
+	A1lib.PasteInput.listen(function (image) {
+		var img = new ImgRefCtx(image, new Rect(0, 0, image.width, image.height));
+		clickReadLocations(img, true);
+		tryRead(img);
+	});
+	reset();
+	toggleSuggest(true);
+	elput(document.body, frag);
+
+	return {
+		suggestTackle: suggestTackle, pushcatch: pushcatch,
+		testsetlocations: function (solutions) { for (var a = 0; a < 6; a++) { fishknown[a].location = solutions[a].location; } suggestTackle(); },
+		drawall: drawall,
+		getSuggest: function () { return lastSuggest; }
+	};
+}
+
+var tackleMenuReader = new FFMenuReader();
+function clearTackleOverlay() {
+	if (!window.alt1) { return; }
+	alt1.overLayClearGroup("tackleoverlay");
+}
+function drawTackleOverlay(hook, dist, bait, location, move) {
+	if (!window.alt1) { return; }
+	// look for the panel every time so the overlay follows it, and is removed when it is closed
+	tackleMenuReader.pos = null;
+	tackleMenuReader.find();
+	if (!tackleMenuReader.pos) { clearTackleOverlay(); qw("Couldn't find tackle interface"); return; }
+	var pos = tackleMenuReader.pos;
+
+	var ox = pos.ox, oy = pos.oy;
+
+	var hookori = [ox - 19, oy + 98];
+	var hookpos = [
+		[40, 51], [80, 51],
+		[0, 51], [80, 0],
+		[0, 0], [40, 0],
+	];
+
+	// the top bait row is drawn 1px right of the bottom row in the new interface
+	var baitori = [ox, oy];
+	var baitpos = [
+		[1, 0], [41, 0], [121, 0], [81, 0],
+		[80, 38], [120, 38], [0, 38], [40, 38],
+	];
+
+	var distori = [ox + 165, oy + 96];
+	var distoffsets = [0, 36, 75];
+	var distcombos = [
+		[1, 0, 0], [0, 1, 0], [0, 0, 1],
+		[1, 0, 1], [0, 1, 1], [1, 1, 1]
+	];
+
+	var color = A1lib.mixColor(255, 255, 255);
+	var time = 600000; // stays on screen until the next suggestion / reset
+
+	alt1.overLayClearGroup("tackleoverlay");
+	alt1.overLaySetGroup("tackleoverlay");
+	alt1.overLayRect(color, pos.x, pos.y, pos.w, pos.h, time, 2);
+	// location label: centered under the hooks. Orange "Move to ..." when it is time to go to another area
+	var labeltext = move ? "Move to " + locations[location] : locations[location];
+	var labelcolor = move ? A1lib.mixColor(245, 177, 66) : color;
+	var textw = move ? 150 : 103;
+	var textori = { x: hookori[0] + 59 - Math.round(textw / 2), y: oy + 212, w: textw, h: 22 };
+	alt1.overLayRect(A1lib.mixColor(245, 177, 66), textori.x, textori.y, textori.w, textori.h, time, move ? 3 : 1);
+	alt1.overLayRect(A1lib.mixColor(1, 1, 1), textori.x + 1, textori.y + 1, textori.w - 2, textori.h - 2, time, Math.ceil(textori.h / 2));
+	alt1.overLayText(labeltext, labelcolor, 16, textori.x + 6, textori.y - 2, time);
+	alt1.overLayRect(color, hookori[0] + hookpos[hook][0], hookori[1] + hookpos[hook][1], 38, 45, time, 3);
+	alt1.overLayRect(color, baitori[0] + baitpos[bait][0], baitori[1] + baitpos[bait][1], 32, 32, time, 3);
+	if (distcombos[dist][0]) { alt1.overLayRect(color, distori[0], distori[1] + distoffsets[0], 30, 30, time, 3); }
+	if (distcombos[dist][1]) { alt1.overLayRect(color, distori[0], distori[1] + distoffsets[1], 30, 30, time, 3); }
+	if (distcombos[dist][2]) { alt1.overLayRect(color, distori[0], distori[1] + distoffsets[2], 30, 30, time, 3); }
+	alt1.overLaySetGroup("");
+}
+function testOverlay() {
+	if (!alt1.rsActive) { return; }
+	for (var a = 0; a < 8; a++) { drawTackleOverlay(a % 6, a % 6, a % 8, a % 4); }
+}
+
+function FishCatch(base) {
+	this.location = base.location;
+	this.fishtype = base.fishtype;
+	this.score = base.score;
+	this.hook = base.hook;
+	this.dist = base.dist;
+	this.bait = base.bait;
+}
+
+function fishEquals(fish1, fish2) {
+	if (fish1.location != fish2.location) { return false; }
+	if (fish1.fishtype != fish2.fishtype) { return false; }
+	if (fish1.score != fish2.score) { return false; }
+	if (fish1.hook != fish2.hook) { return false; }
+	if (fish1.dist != fish2.dist) { return false; }
+	if (fish1.bait != fish2.bait) { return false; }
+	return true;
+}
+
+function fishScore(fish, hook, dist, bait) {
+	var score = 0;
+	if (fish.hook == hook) { score += 2; }
+	else if (hooks[fish.hook].rel.indexOf(hook) != -1) { score += 1; }
+	if (fish.dist == dist) { score += 2; }
+	else if (dists[fish.dist].rel.indexOf(dist) != -1) { score += 1; }
+	if (fish.bait == bait) { score += 2; }
+	else if (baits[fish.bait].rel.indexOf(bait) != -1) { score += 1; }
+	return score;
+}
+
+function fastFishScore(hook1, dist1, bait1, hook2, dist2, bait2) {
+	var score = 0;
+	if (hook1 == hook2) { score += 2; }
+	else if (hooks[hook1].rel.indexOf(hook2) != -1) { score += 1; }
+	if (dist1 == dist2) { score += 2; }
+	else if (dists[dist1].rel.indexOf(dist2) != -1) { score += 1; }
+	if (bait1 == bait2) { score += 2; }
+	else if (baits[bait1].rel.indexOf(bait2) != -1) { score += 1; }
+	return score;
+}
+
+function convertReadOutput(obj) {
+	if (!obj) { return null; }
+	var fish = { hook: -1, dist: -1, bait: -1 };
+	for (var a in hooks) { if (hooks[a].n == obj.hook) { fish.hook = +a; } }
+	for (var a in dists) { if (dists[a].n == obj.dist) { fish.dist = +a; } }
+	for (var a in baits) { if (baits[a].n == obj.bait) { fish.bait = +a; } }
+	fish.location = locations.indexOf(obj.location);
+	fish.fishtype = fishtypes.indexOf(obj.fishtype);
+	fish.score = percentages.indexOf(obj.score);
+	fish.weight = obj.weight;
+	if (fish.hook == -1 || fish.dist == -1 || fish.bait == -1 || fish.location == -1 || fish.score == -1 || fish.weight == -1) {
+		return null;
+	}
+	return fish;
+}
+
+function test() {
+	var solution = [];
+
+	var hookleft = hooks.map(function (a, b) { return b; });
+	var distleft = dists.map(function (a, b) { return b; });
+	var baitleft = baits.map(function (a, b) { return b; });
+	var locsleft = locations.map(function (a, b) { return b; });
+	var fishtypeleft = fishtypes.map(function (a, b) { return b; });
+
+	var loc1 = randomint(0, 3);
+	var loc2 = randomint(0, 2);
+	if (loc2 >= loc1) { loc2 += 1; }
+	locsleft.push(loc1);
+	locsleft.push(loc2);
+
+	for (var a = 0; a < 6; a++) {
+		var obj = {};
+		obj.fishtype = fishtypeleft.splice(randomint(0, fishtypeleft.length - 1), 1)[0];
+		obj.location = locsleft.splice(randomint(0, locsleft.length - 1), 1)[0];
+		obj.hook = hookleft.splice(randomint(0, hookleft.length - 1), 1)[0];
+		obj.dist = distleft.splice(randomint(0, distleft.length - 1), 1)[0];
+		obj.bait = baitleft.splice(randomint(0, baitleft.length - 1), 1)[0];
+		solution.push(obj);
+
+		qw(addzeros(fishtypes[a] + " " + locations[obj.location], 15, " ", true), hooks[obj.hook].n, dists[obj.dist].n, baits[obj.bait].n);
+	}
+
+	var solver = trackmode();
+	solver.testsetlocations(solution);
+	solver.drawall();
+
+	function step() {
+		var lastsuggest = solver.getSuggest();
+		if (!lastsuggest) { return; }
+		var bestscore = 0;
+		var bestfish = -1;
+		for (var a in solution) {
+			if (solution[a].location != lastsuggest.location) { continue; }
+
+			var score = fishScore(lastsuggest, solution[a].hook, solution[a].dist, solution[a].bait);
+			if (score >= bestscore) {
+				bestscore = score;
+				bestfish = +a;
+			}
+		}
+		var fish = lastsuggest;
+		qw("Cought fish success: " + percentages[bestscore]);
+		fish.score = bestscore;
+		fish.fishtype = bestfish;
+
+		solver.pushcatch(new FishCatch(fish));
+		solver.drawall();
+	}
+	var wr = elcl("wrapper")[0];
+	wr.insertBefore(eldiv(":input/button", { value: "Test Catch", onclick: step }), wr.firstChild);
+
+	return step;
+}
+
+;
