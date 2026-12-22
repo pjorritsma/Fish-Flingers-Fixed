@@ -5207,6 +5207,40 @@ function importlocalstorage(str) {
 	}
 }
 
+// opens the hints page (hints.html, next to index.html) in the default browser, where there is room for the table
+function openHints() {
+	var a = document.createElement("a");
+	a.href = "hints.html";
+	var url = a.href;
+	if (window.alt1) { alt1.openBrowser(url); }
+	else { window.open(url, "_blank"); }
+}
+
+/** shows a message in a panel that fits inside the app window */
+function showMessagePanel(title, paragraphs) {
+	var old = document.getElementById("msgpanel");
+	if (old) { old.parentNode.removeChild(old); }
+	var panel = document.createElement("div");
+	panel.id = "msgpanel";
+	panel.className = "msgpanel";
+	var head = document.createElement("div");
+	head.className = "msgtitle";
+	head.appendChild(document.createTextNode(title));
+	panel.appendChild(head);
+	for (var a = 0; a < paragraphs.length; a++) {
+		var par = document.createElement("div");
+		par.className = "msgtext";
+		par.appendChild(document.createTextNode(paragraphs[a]));
+		panel.appendChild(par);
+	}
+	var close = document.createElement("div");
+	close.className = "menubutton nisbutton2";
+	close.appendChild(document.createTextNode("Close"));
+	close.onclick = function () { if (panel.parentNode) { panel.parentNode.removeChild(panel); } };
+	panel.appendChild(close);
+	document.body.appendChild(panel);
+}
+
 function pagepopup(pagename,w,h){
 	return window.open(location.origin + "/apps/alt1/help/" + pagename, null, "width=" + w + ",height=" + h);
 }
@@ -5725,11 +5759,57 @@ function FFMenuReader() {
 		// The bait buttons are used to locate the panel; the selected bait button does not match,
 		// so 7 of the 8 are expected. The Cast button is not required.
 		var baitbutton = A1lib.findSubimage(img, FFMenuReader.baitbutton);
-		if (baitbutton.length < 5) { return false; }
-		var ox = Math.min.apply(null, baitbutton.map(function (p) { return p.x; }));
-		var oy = Math.min.apply(null, baitbutton.map(function (p) { return p.y; }));
+		if (baitbutton.length < 3) { qw("tackle panel: only " + baitbutton.length + " bait buttons matched"); return false; }
+
+		// The matched buttons sit on a fixed grid (top row / bottom row, 4 columns). Some buttons never match
+		// (the selected one, one under an overlay box, a hovered one), so taking the smallest x/y of the matches
+		// can be off by a whole column. Instead pick the grid origin that explains the most matches.
+		var rowoffs = [[1, 41, 81, 119], [0, 40, 80, 120]];
+		var fit = function (ox, oy) {
+			var n = 0;
+			for (var a = 0; a < baitbutton.length; a++) {
+				var m = baitbutton[a];
+				for (var r = 0; r < 2; r++) {
+					if (Math.abs(m.y - (oy + r * 38)) > 1) { continue; }
+					for (var c = 0; c < 4; c++) {
+						if (Math.abs(m.x - (ox + rowoffs[r][c])) <= 1) { n++; r = 2; break; }
+					}
+				}
+			}
+			return n;
+		};
+		var best = null, bestfit = -1;
+		for (var a = 0; a < baitbutton.length; a++) {
+			for (var r = 0; r < 2; r++) {
+				for (var c = 0; c < 4; c++) {
+					var cx = baitbutton[a].x - rowoffs[r][c];
+					var cy = baitbutton[a].y - r * 38;
+					var f = fit(cx, cy);
+					// ties: prefer the left-most / top-most grid
+					if (f > bestfit || (f == bestfit && (cx < best.ox || (cx == best.ox && cy < best.oy)))) {
+						bestfit = f; best = { ox: cx, oy: cy };
+					}
+				}
+			}
+		}
+		if (!best || bestfit < 3) { qw("tackle panel: bait buttons did not fit the grid"); return false; }
+
+		// The panel rarely moves, so be sticky: while the known position still explains almost as many
+		// buttons as the best candidate, keep it. A different position has to win twice in a row
+		// (or be very clear) before it replaces the known one.
+		var last = this.pos;
+		if (last) {
+			var lastfit = fit(last.ox, last.oy);
+			if (lastfit >= 3 && lastfit >= bestfit - 1) { this.pending = null; return true; }
+			var pend = this.pending;
+			if (pend && Math.abs(pend.ox - best.ox) <= 2 && Math.abs(pend.oy - best.oy) <= 2) { pend.n++; }
+			else { pend = this.pending = { ox: best.ox, oy: best.oy, n: 1 }; }
+			if (bestfit < 6 && pend.n < 2) { return true; }
+		}
+		this.pending = null;
+		var ox = best.ox, oy = best.oy;
 		// ox,oy = top-left of the bait button grid. Everything is drawn relative to this.
-		this.pos = { x: ox - 54, y: oy - 28, w: 266, h: 370, ox: ox, oy: oy };
+		this.pos = { x: ox - 54, y: oy - 28, w: 266, h: 340, ox: ox, oy: oy };
 		return true;
 	}
 	/**
@@ -5740,6 +5820,8 @@ function FFMenuReader() {
 	}
 }
 
+// text colours of the catch list: tan for normal rows, cream for highlighted rows
+FFLastReader.textcolors = [[164, 164, 103], [241, 216, 176]];
 FFLastReader.img = null;
 A1lib.imageDataFromUrl("lastimg.data.png").then(i => FFLastReader.img = i);
 
@@ -5759,17 +5841,15 @@ function FFLastReader() {
 	}
 
 	/**
+	 * Tolerant check that the "Species" header is still on screen
+	 * (RuneScape draws the header text with slightly different edges, so an exact pixel match no longer works)
 	 * @param {typeof A1lib.ImgRefBind} img 
 	 */
-	this.read = function (img) {
-		if (!img) { img = A1lib.captureHoldFullRs(); }
-		if (!img) { return null; }
-		if (!this.pos) { return null; }
-
-		// tolerant check that the "Species" header is still on screen
-		// (RuneScape now draws the header text with slightly different edges,
-		//  so an exact pixel match no longer works)
-		var region = img.toData(this.pos.x, this.pos.y, FFLastReader.img.width, FFLastReader.img.height);
+	this.headerVisible = function (img) {
+		if (!this.pos || !FFLastReader.img) { return false; }
+		var region;
+		try { region = img.toData(this.pos.x, this.pos.y, FFLastReader.img.width, FFLastReader.img.height); }
+		catch (e) { return false; }
 		var bad = 0;
 		var total = FFLastReader.img.width * FFLastReader.img.height;
 		for (var pi = 0; pi < total * 4; pi += 4) {
@@ -5779,19 +5859,26 @@ function FFLastReader() {
 				bad++;
 			}
 		}
-		if (bad / total > 0.15) {
-			qw("failed to read ff last catch");
-			return null;
-		}
+		return bad / total <= 0.15;
+	}
 
-		var buffer = img.toData(this.pos.x - 1, this.pos.y + 19, 400, 20);
+	/**
+	 * Reads one row of the catch list. Row 0 is the top row, rows are 22px apart.
+	 * Only the player's own catches are drawn in the tan colour that is read here;
+	 * catches of other players (assists) are white and come back empty.
+	 * @param {typeof A1lib.ImgRefBind} img 
+	 */
+	this.readRow = function (img, row) {
+		var buffer;
+		try { buffer = img.toData(this.pos.x - 1, this.pos.y + 19 + 22 * row, 400, 20); }
+		catch (e) { return null; }
 		var r = {};
-		r.fishtype = readDgfontString(buffer, 0, 13, 45, [[164, 164, 103]]);
-		r.location = readDgfontString(buffer, 55, 13, 40, [[164, 164, 103]]);
-		r.weight = readDgfontString(buffer, 125, 13, 30, [[164, 164, 103]]);
-		r.hook = readDgfontString(buffer, 225, 13, 60, [[164, 164, 103]]);
-		r.dist = readDgfontString(buffer, 300, 13, 25, [[164, 164, 103]]);
-		r.score = readDgfontString(buffer, 350, 13, 35, [[164, 164, 103]]);
+		r.fishtype = readDgfontString(buffer, 0, 13, 45, FFLastReader.textcolors);
+		r.location = readDgfontString(buffer, 55, 13, 40, FFLastReader.textcolors);
+		r.weight = readDgfontString(buffer, 125, 13, 30, FFLastReader.textcolors);
+		r.hook = readDgfontString(buffer, 225, 13, 60, FFLastReader.textcolors);
+		r.dist = readDgfontString(buffer, 300, 13, 25, FFLastReader.textcolors);
+		r.score = readDgfontString(buffer, 350, 13, 35, FFLastReader.textcolors);
 
 		r.weight = +r.weight;
 		r.score = r.score.replace("m", "");//% is read as m as % isn't supported by the font
@@ -5834,6 +5921,36 @@ function FFLastReader() {
 		r.bait = best;
 
 		return r;
+	}
+
+	/**
+	 * Reads the visible rows of the catch list, oldest (bottom) first.
+	 * Returns null when the catch list is not on screen.
+	 * @param {typeof A1lib.ImgRefBind} img 
+	 */
+	this.readRows = function (img, nrows) {
+		if (!img) { img = A1lib.captureHoldFullRs(); }
+		if (!img) { return null; }
+		if (!this.pos) { return null; }
+		if (!this.headerVisible(img)) { return null; }
+		var rows = [];
+		for (var row = (nrows || 6) - 1; row >= 0; row--) {
+			var r = this.readRow(img, row);
+			if (r) { rows.push(r); }
+		}
+		return rows;
+	}
+
+	/**
+	 * Reads the top row only (kept for compatibility)
+	 * @param {typeof A1lib.ImgRefBind} img 
+	 */
+	this.read = function (img) {
+		if (!img) { img = A1lib.captureHoldFullRs(); }
+		if (!img) { return null; }
+		if (!this.pos) { return null; }
+		if (!this.headerVisible(img)) { qw("failed to read ff last catch"); return null; }
+		return this.readRow(img, 0);
 	}
 }
 
@@ -6288,6 +6405,105 @@ function tackleselect(tackleobj, selected) {
 	return elselect(opts, selected);
 }
 
+/* ---------- automatic big fish / assist reading from the game's stats box ---------- */
+var FFStats = { img: null, pos: null, templates: {"big":{"0":[43,112,70,106,56,0,0,116,10,0,0,120,0,0,116,0,0,0,92,20,0,101,0,0,0,76,39,0,96,0,0,0,71,49,0,104,0,0,0,79,40,0,120,0,0,0,103,20,0,99,32,0,22,118,0,0,7,105,114,116,25,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0],"1":[0,0,0,47,121,53,0,0,0,63,89,69,45,0,0,0,3,0,62,49,0,0,0,0,0,68,49,0,0,0,0,0,70,49,0,0,0,0,0,70,49,0,0,0,0,0,68,50,0,0,0,0,0,68,49,0,0,0,0,0,70,49,0,0,0,0,0,0,0,0,40,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0],"2":[104,93,66,112,46,0,0,11,0,0,13,113,0,0,0,0,0,10,117,0,0,0,0,0,58,74,0,0,0,0,16,112,0,0,0,0,4,111,17,0,0,0,0,107,28,0,0,0,0,102,44,0,0,0,0,0,124,124,124,124,124,41,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0],"3":[5,114,84,65,110,60,0,0,0,0,0,2,122,0,0,0,0,0,13,118,0,0,0,21,38,97,31,0,0,0,80,89,86,14,0,0,0,0,0,0,118,0,0,0,0,0,0,103,16,6,0,0,0,24,119,0,33,114,110,112,106,23,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0]},"assist":{"0":[0,0,0,0,0,0,0,0,9,39,15,0,0,0,43,112,71,106,55,0,0,116,10,0,0,120,0,0,115,0,0,0,92,20,0,101,0,0,0,76,39,0,96,0,0,0,70,49,0,103,0,0,0,79,39,0,120,0,0,0,102,21,0,98,32,0,22,118,0,0,8,105,114,116,25,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0],"1":[0,0,0,0,0,0,0,0,0,8,2,0,0,0,0,45,121,55,0,0,0,63,88,69,45,0,0,0,0,0,62,48,0,0,0,0,0,68,49,0,0,0,0,0,68,49,0,0,0,0,0,68,49,0,0,0,0,0,68,49,0,0,0,0,0,68,49,0,0,0,0,0,70,49,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0],"2":[0,0,0,0,0,0,0,0,0,21,36,6,0,0,0,104,92,68,112,43,0,0,11,0,0,14,113,0,0,0,0,0,9,117,0,0,0,0,0,57,74,0,0,0,0,14,112,0,0,0,0,3,111,19,0,0,0,0,107,29,0,0,0,0,102,43,0,0,0,0,37,124,124,124,124,124,39,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0],"3":[0,0,0,0,0,0,0,0,25,36,8,0,0,0,114,83,66,111,58,0,0,0,0,0,3,122,0,0,0,0,0,12,118,0,0,0,24,38,97,31,0,0,0,80,89,87,14,0,0,0,0,0,0,118,0,0,0,0,0,0,103,16,0,0,0,0,24,119,0,0,114,110,112,106,23,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0],"4":[0,0,0,0,0,0,0,0,0,0,0,16,5,0,0,0,0,14,121,57,0,0,0,0,100,80,50,0,0,0,60,59,53,53,0,0,15,101,0,57,54,0,0,103,7,0,63,54,0,66,71,0,0,71,64,0,94,112,113,113,119,118,98,0,0,0,0,53,50,0,0,0,0,0,62,54,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0],"5":[0,0,0,0,0,0,0,6,21,24,21,10,0,0,81,102,90,90,61,0,0,91,16,0,0,0,0,0,102,0,0,0,0,0,0,114,73,74,53,0,0,0,27,13,21,76,105,0,0,0,0,0,0,106,17,0,0,0,0,0,98,19,0,4,0,0,23,118,0,0,108,112,111,107,21,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0],"6":[0,0,0,0,0,0,0,0,0,11,33,25,0,0,0,84,100,63,51,0,0,65,77,0,0,0,0,0,118,0,0,0,0,0,0,119,13,87,83,23,0,0,121,58,0,14,115,2,0,115,0,0,0,68,39,0,119,0,0,0,68,44,0,84,42,0,0,111,4,0,0,89,111,115,48,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0]}} };
+A1lib.imageDataFromUrl("data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAEoAAAAOCAYAAACIGYoLAAADBElEQVR4nO1WXUiTURh+zjfncoWFmSAJRRcJQVkUZZhQkoUXDroqQyJLIYgmlJVTtIvCKaj9qf36EwyTdAmpQULWUNRZamg6nT85nJFt07kmrXlxukh03/Z9fjOMvNhzd57zPO/7fOeclw3wYfVBoy6g/zvD38IPACqLM2hwUCAAYP/ucPTpDbDPOsAQgtiE62SlmoWGBK1UKV7UVdyk8WezViwzL0w91cu69RePsrzW65vLV8WLqnl8Y9k5/DwYwn0Zjc9z6fZtYRAxDFo7+3Hywi1SkiOnR6P3wKBVUYdzDuHRSQQAdJoyyhACqVQClboJCuVT8qc0/0XrNKWUYRhIA9iesoI0eiQqAk7nHCQSf2w9kMjifznnsMaF7216QnfGpPBqSnLkNOZQBCszX62OhiKqHzUi8VKuZ3BTb43HabfU3qbK9PMLfHlhGi0tuEIBoPXV3SVvx/xZvbDv7Yty9XxqfMjp4eP1LRWC3ja3zN1vHgjmYoQEALAjfAsUuaULp5p0OZ+ciIsCAIhES5eYsc1604LXs2njek4NHw9KBTUMw84cErxBMJPn6HGA62NFDPcB5WWmUFlsJPRfJmCZsmGtVCJYPy8zhcqORWJodALmKRukAYuezXsTSFVJBo2O3AV1QzPkWcXEna+pb0ZqdrHHeHijWY6OBa7Rm+p/6cFN99dSAGivu8faG9OqWOvxj5WCo7eUxxXNtYWCPF8PV422/j7vqPH18Gr0BkeMrPWzO9doo6YTADDzg/3aHA4nax24TipY31vPwLARSsU5jw8ZHJmAMt2TZ2mGjciZ11htdl7dwLCRs5ZXo3cwXk7eVefTsNBgMAyDvsExyJKyCQAcP60gX7uq6NdJC/bFXSTGb2YMtVTQnw4n2rp0eN/Ws1iI51fP1dPepYOmvXdhz9ChotMzdkjEYkyarUi5Wkjc+e8WK5LTCoh7D4NWRadtdkj8xZg0WZE873XN/LalG6dkh2G1zUIs9oPJstjjw+siqhsax5nUvH//v8wHH3zgwm/MxpYDFYFMjwAAAABJRU5ErkJggg==").then(function (i) { FFStats.img = i; });
+
+//returns {bigcaught, assists} (null for a number that isn't readable), or null if the box isn't visible
+function ffReadStats(img) {
+	var needle = FFStats.img;
+	if (!needle) { return null; }
+	var matches = function (p) {
+		var d = img.toData(p.x, p.y, needle.width, needle.height).data, sum = 0, n = 0;
+		for (var i = 0; i < d.length; i += 4) {
+			if (!needle.data[i + 3]) { continue; }
+			for (var c = 0; c < 3; c++) { sum += Math.abs(d[i + c] - needle.data[i + c]); }
+			n += 3;
+		}
+		return sum / n < 12;
+	};
+	//check the last known position first, search the whole screen only if the box moved
+	var ok = false;
+	try { ok = !!FFStats.pos && matches(FFStats.pos); } catch (e) { }
+	if (!ok) {
+		var found = A1lib.findSubimage(img, needle);
+		if (!found.length) { return null; }
+		FFStats.pos = found[0];
+	}
+	var readRow = function (dy, set, bracketed) {
+		var x0 = FFStats.pos.x + 76, y0 = FFStats.pos.y + dy, w = 49, h = 14;
+		var data;
+		try { data = img.toData(x0, y0, w, h).data; } catch (e) { return null; }
+		var cols = [];
+		for (var x = 0; x < w; x++) {
+			cols[x] = false;
+			for (var y = 0; y < h; y++) {
+				var i = (y * w + x) * 4;
+				if (data[i + 1] > 75 && data[i + 1] - data[i + 2] > 18) { cols[x] = true; }
+			}
+		}
+		var start = cols.indexOf(true);
+		if (start == -1) { return null; }
+		if (bracketed) {
+			//the digit sits just left of the ")", which is the last glyph on the row
+			var e = cols.lastIndexOf(true);
+			while (e > 0 && cols[e - 1]) { e--; }
+			var k = e - 1;
+			while (k >= 0 && !cols[k]) { k--; }
+			start = k - 5;
+		}
+		if (start < 0 || start + 7 > w) { return null; }
+		var best = null, bestscore = 12;
+		for (var digit in set) {
+			var t = set[digit], score = 0;
+			for (var ty = 0; ty < h; ty++) {
+				for (var tx = 0; tx < 7; tx++) {
+					score += Math.abs(Math.max(0, data[(ty * w + start + tx) * 4 + 1] - 40) - t[ty * 7 + tx]);
+				}
+			}
+			score /= t.length;
+			if (score < bestscore) { bestscore = score; best = +digit; }
+		}
+		return best;
+	};
+	return { bigcaught: readRow(-28, FFStats.templates.big, true), assists: readRow(0, FFStats.templates.assist, false) };
+}
+
+/* ---------- big fish / assist counters ---------- */
+var ffCounterEls = {};
+function ffCountGet(key) {
+	try {
+		var v = parseInt(window.localStorage.getItem("ff_" + key), 10);
+		return (isNaN(v) || v < 0) ? 0 : v;
+	} catch (e) { return 0; }
+}
+function ffCountSet(key, value) {
+	var c = ffCounterEls[key];
+	if (!c || value == null) { return; }
+	var v = Math.max(0, Math.min(c.max, value | 0));
+	c.el.textContent = v + " / " + c.max;
+	c.el.className = "countvalue" + (v == c.max ? " countdone" : "");
+	try { window.localStorage.setItem("ff_" + key, String(v)); } catch (e) { }
+}
+function ffUpdateCounters(img) {
+	var r = ffReadStats(img);
+	if (!r) { return; }
+	ffCountSet("bigcaught", r.bigcaught);
+	ffCountSet("assists", r.assists);
+}
+function ffBuildCounters() {
+	var defs = [
+		{ key: "bigcaught", max: 3, label: "Big fish caught", title: "Read automatically from the brackets next to 'Total fish' in the game's stats box." },
+		{ key: "assists", max: 6, label: "Assists", title: "Read automatically from 'Total assists' in the game's stats box." }
+	];
+	return eldiv("counterbar", defs.map(function (def) {
+		var el = eldiv("countvalue:span", [""]);
+		ffCounterEls[def.key] = { el: el, max: def.max };
+		ffCountSet(def.key, ffCountGet(def.key));
+		return eldiv("counter", { title: def.title }, [eldiv("countlabel:span", [def.label]), el]);
+	}));
+}
+
 var autoread = true;
 function start() {
 	A1lib.identifyApp("appconfig.json");
@@ -6309,6 +6525,7 @@ function trackmode() {
 
 	var targetfish = -1;
 	var targetlocation = -1;
+	var viewFish = -1;//species whose finished combo is shown on the panel (clicked in the overview)
 	var lastSuggest = null;
 
 	var autoread = true;
@@ -6336,6 +6553,16 @@ function trackmode() {
 	}
 	if (window.alt1) {
 		setInterval(tryRead, 400);
+		setInterval(function () { ffUpdateCounters(A1lib.captureHoldFullRs()); }, 1500);
+	}
+
+	var clickFishCombo = function (fishtype) {
+		var k = fishknown[fishtype];
+		if (k.hook == -1 || k.dist == -1 || k.bait == -1) { return; }
+		viewFish = fishtype;
+		if (window.alt1) { drawTackleOverlay(k.hook, k.dist, k.bait, k.location, false); }
+		else { showMessagePanel("Tackle for " + fishtypes[fishtype], ["Hook: " + hooks[k.hook].n, "Weights: " + dists[k.dist].n, "Bait: " + baits[k.bait].n, "Habitat: " + (locations[k.location] || "unknown")]); }
+		drawall();
 	}
 
 	var drawknown = function () {
@@ -6346,20 +6573,31 @@ function trackmode() {
 				eldiv(":th", ["Species"]),
 				eldiv(":th", ["Habitat"]),
 				eldiv(":th", ["Hook"]),
-				eldiv(":th", ["Distance"]),
+				eldiv(":th", ["Weights"]),
 				eldiv(":th", ["Bait"]),
 			])]),
 			eldiv({ style: "display:flex;" }, [
 				//eldiv("menubutton nisbutton2", { onclick: toggleSuggest.b() }, [suggestEnabled ? "Disable guide" : "Enable guide"]),
-				eldiv("menubutton nisbutton2", { onclick: clickReadLocations.b() }, ["Read locations from screen"]),
-				eldiv("menubutton nisbutton2", { onclick: clickReset }, ["Reset"])
+				eldiv("menubutton nisbutton2", { onclick: clickReadLocations.b(), title: "Open the Ratings window in game first, then press this" }, ["Read locations"]),
+				eldiv("menubutton nisbutton2", { onclick: clickReset, title: "Start over for a new game" }, ["Reset"])
 			])
 		);
 		for (var a in order) {
 			var known = fishknown[order[a]];
 
-			var row = eldiv(":tr", { style: (suggestEnabled && order[a] == targetfish ? "outline:2px solid #369ae0;" : "") }, [
-				eldiv(":td", [fishtypes[order[a]]]),
+			// white: still searching = at least one of hook / weights / bait is not confirmed yet
+			// red:   all three are confirmed (the combo is found) but the fish was not caught at 100% yet
+			// green: the fish has been caught at 100%
+			var comboKnown = known.hook != -1 && known.dist != -1 && known.bait != -1;
+			var allDone = fishknown.length == fishtypes.length && fishknown.every(function (f) { return f.fished; });
+			var canView = allDone && comboKnown;
+			var speciesclass = (known.fished ? "fishdone" : (comboKnown ? "fishfound" : "")) + (canView ? " fishclick" : "");
+			var outline = "";
+			if (viewFish == order[a]) { outline = "outline:2px solid #7fd35a;"; }
+			else if (suggestEnabled && order[a] == targetfish && !allDone) { outline = "outline:2px solid #f1ae41;"; }
+
+			var row = eldiv(":tr", { style: outline }, [
+				eldiv(speciesclass + ":td", canView ? { onclick: clickFishCombo.b(order[a]), title: "Click to show the combination on the tackle panel" } : {}, [fishtypes[order[a]]]),
 				eldiv(":td", [known.location == -1 ? "-" : locations[known.location]])
 			]);
 
@@ -6529,7 +6767,7 @@ function trackmode() {
 
 	var drawFishPossibles = function (fishtype) {
 		var p = getPossibles(fishinfo[fishtype]);
-		var el = eldiv("nistable:table", { style: (fishtype == targetfish ? "outline:2px solid #369ae0;" : "") });
+		var el = eldiv("nistable:table", { style: (fishtype == targetfish ? "outline:2px solid #f1ae41;" : "") });
 		el.appendChild(eldiv(":tr", [
 			eldiv(":th", { colspan: 8 }, [
 				fishtypes[fishtype] + " - " + (fishknown[fishtype].location == -1 ? "unknown" : locations[fishknown[fishtype].location]),
@@ -6664,6 +6902,7 @@ function trackmode() {
 				targetfish = -1;
 				qw("Done. total moves: " + hist.length);
 				lastSuggest = null;
+				viewFish = -1;
 				clearTackleOverlay();
 				return;
 			}
@@ -6732,9 +6971,10 @@ function trackmode() {
 		// the player is at the location of the last catch; if the target is somewhere else it is time to move
 		var curlocation = (hist.length != 0 ? hist[hist.length - 1].location : -1);
 		var needsMove = (curlocation != -1 && curlocation != targetlocation);
+		el.appendChild(eldiv("suggestlead", ["Use:"]));
 		el.appendChild(eldiv("suggestentry" + (needsMove ? " suggestmove" : ""), [eldiv("suggesthead", ["Location: "]), eldiv("suggestvalue", [(needsMove ? "MOVE TO " : "") + locations[targetlocation]])]));
 		el.appendChild(eldiv("suggestentry", [eldiv("suggesthead", ["Hook: "]), eldiv("suggestvalue", [hooks[combo[0]].n])]));
-		el.appendChild(eldiv("suggestentry", [eldiv("suggesthead", ["Dist: "]), eldiv("suggestvalue", [dists[combo[1]].n])]));
+		el.appendChild(eldiv("suggestentry", [eldiv("suggesthead", ["Weights: "]), eldiv("suggestvalue", [dists[combo[1]].n])]));
 		el.appendChild(eldiv("suggestentry", [eldiv("suggesthead", ["Bait: "]), eldiv("suggestvalue", [baits[combo[2]].n])]));
 
 		elput(els.suggested, el);
@@ -6779,12 +7019,12 @@ function trackmode() {
 				eldiv(":th", [""]),
 				eldiv(":th", ["Location"]),
 				eldiv(":th", ["Hook"]),
-				eldiv(":th", ["Distance"]),
+				eldiv(":th", ["Weights"]),
 				eldiv(":th", ["Bait"])
 			])]),
 			eldiv({ style: "display:flex" }, [
 				eldiv("menubutton nisbutton2", { onclick: clickReadLocations.b() }, ["Read locations from screen"]),
-				eldiv("menubutton nisbutton2", { onclick: pagepopup.b("help_fishflingers_hints", 430, 560) }, ["How do I get hints?"]),
+				eldiv("menubutton nisbutton2", { onclick: openHints }, ["How do I get hints?"]),
 			])
 		);
 		var attr = { style: "width:100%", onchange: change };
@@ -6802,19 +7042,10 @@ function trackmode() {
 	}
 
 	var clickReadLocations = function (img, ignoreRrror) {
-		var exampeimg = function () {
-			//extra div required for right dimensions during loading
-			var dom = eldiv({ style: "min-height:117px;" }, [eldiv(":img", { src: "discoveredinterface.png", style: "max-width:100%;" })]);
-			return { t: "custom", dom: dom };
-		}
 		if (!img && !window.alt1) {
-			var box = promptbox2({ parent: document.body, style: "nis", width: 250 }, [
-				{ t: "text", text: "Paste a screenshot with the discovered species interface to set the locations of the fish." },
-				{ t: "text", text: "You can press ctrl-V anywhere with the app selected to paste the screenshot." },
-				exampeimg(),
-				{ t: "custom", dom: eldiv("nisseperator") },
-				{ t: "h/1" },
-				{ t: "button", text: "Close", onclick: function () { box.frame.close(); } }
+			showMessagePanel("Read locations", [
+				"Paste a screenshot with the discovered species interface to set the locations of the fish.",
+				"You can press ctrl-V anywhere with the app selected to paste the screenshot."
 			]);
 			return;
 		}
@@ -6822,23 +7053,26 @@ function trackmode() {
 		if (!img) { img = A1lib.captureHoldFullRs(); }
 		if (!r.find(img)) {
 			if (!ignoreRrror) {
-				var box = promptbox2({ parent: document.body, style: "nis", width: 250 }, [
-					{ t: "text", text: "Could not find the interface. Please make sure the discovered species interface is visible on your screen. The 'ratings' button in-game opens this interface." },
-					exampeimg(),
-					{ t: "custom", dom: eldiv("nisseperator") },
-					{ t: "h/1" },
-					{ t: "button", text: "Close", onclick: function () { box.frame.close(); } }
+				showMessagePanel("Could not find the interface", [
+					"Make sure the Discovered Ratings window is open and fully visible on your screen, then press the button again.",
+					"The 'Ratings' button in-game opens this window."
 				]);
 			}
 			return;
 		}
 		var result = r.read(img);
+		var failed = [];
 		for (var a in result) {
 			var nameparts = result[a].name.split(" ");
 			var fishtype = fishtypes.indexOf(startcaps(nameparts[nameparts.length - 1]));
 			var location = locations.indexOf(result[a].location);
 			if (fishtype != -1 && location != -1) { fishknown[fishtype].location = location; }
-			else { qw("failed to read fish location: " + result[a].name + " at " + result[a].location); }
+			else { qw("failed to read fish location: " + result[a].name + " at " + result[a].location); failed.push(+a + 1); }
+		}
+		if (failed.length && !ignoreRrror) {
+			showMessagePanel("Could not read every row", [
+				"Row " + failed.join(", ") + " of the Discovered Ratings window could not be read. Make sure the window is not covered by anything and try again."
+			]);
 		}
 		suggestTackle();
 		drawall();
@@ -6852,6 +7086,8 @@ function trackmode() {
 	}
 
 	var clickReset = function () {
+		ffCountSet("bigcaught", 0);
+		ffCountSet("assists", 0);
 		reset();
 		suppressOverlay = true;
 		suggestTackle();
@@ -6878,12 +7114,13 @@ function trackmode() {
 			eldiv({ style: "height:18px" }),
 			els.possibles = eldiv("possibles")
 		]),
+		els.counters = ffBuildCounters(),
 		els.hist = eldiv("solutiontable nistable:table", { style: (arglist().hist ? "" : "display:none") }, [eldiv(":tr", [
 			eldiv(":th", ["Location"]),
 			eldiv(":th", ["Fishtype"]),
 			eldiv(":th", ["Rate"]),
 			eldiv(":th", ["Hook"]),
-			eldiv(":th", ["Distance"]),
+			eldiv(":th", ["Weights"]),
 			eldiv(":th", ["Bait"]),
 		])]),
 		eldiv({ id: "testoutput", style: "max-height:300px; overflow-y:scroll;" })
@@ -6904,6 +7141,7 @@ function trackmode() {
 		fishknown = [];
 		targetfish = -1;
 		targetlocation = -1;
+		viewFish = -1;
 		lastSuggest = null;
 		for (var a = 0; a < fishtypes.length; a++) {
 			hints[a] = { hook: 0, dist: 0, bait: 0 };
@@ -6926,6 +7164,7 @@ function trackmode() {
 		var img = new ImgRefCtx(image, new Rect(0, 0, image.width, image.height));
 		clickReadLocations(img, true);
 		tryRead(img);
+		ffUpdateCounters(img);
 	});
 	reset();
 	toggleSuggest(true);
@@ -6940,18 +7179,49 @@ function trackmode() {
 }
 
 var tackleMenuReader = new FFMenuReader();
-function clearTackleOverlay() {
+// The overlay is drawn with a short lifetime and renewed every second while the tackle panel is visible.
+// That way it follows the panel, disappears when the panel is closed, comes back when it is opened again
+// and can never get stuck or silently expire.
+var tackleOverlay = { wanted: null, shownKey: "", misses: 0 };
+var tackleOverlayTime = 4000;
+
+function hideTackleOverlay() {
 	if (!window.alt1) { return; }
-	alt1.overLayClearGroup("tackleoverlay");
+	try { alt1.overLayClearGroup("tackleoverlay"); } catch (e) { }
+	tackleOverlay.shownKey = "";
+}
+function clearTackleOverlay() {
+	tackleOverlay.wanted = null;
+	hideTackleOverlay();
 }
 function drawTackleOverlay(hook, dist, bait, location, move) {
 	if (!window.alt1) { return; }
-	// look for the panel every time so the overlay follows it, and is removed when it is closed
-	tackleMenuReader.pos = null;
-	tackleMenuReader.find();
-	if (!tackleMenuReader.pos) { clearTackleOverlay(); qw("Couldn't find tackle interface"); return; }
+	tackleOverlay.wanted = [hook, dist, bait, location, !!move];
+	refreshTackleOverlay(true);
+}
+function refreshTackleOverlay(force) {
+	var t = tackleOverlay;
+	if (!window.alt1 || !t.wanted) { return; }
+	var found = tackleMenuReader.find();
 	var pos = tackleMenuReader.pos;
+	if (found) { t.misses = 0; } else { t.misses++; }
+	if (!pos) { if (force) { qw("Couldn't find tackle interface"); } return; }
+	if (!found && !force && t.misses >= 3) { hideTackleOverlay(); return; }//panel closed
+	if (!found && force) { qw("tackle panel not found, using last known position"); }
+	var key = t.wanted.join(",") + "@" + pos.ox + "," + pos.oy;
+	var clear = force || key != t.shownKey;
+	try {
+		paintTackleOverlay(pos, t.wanted, clear);
+		t.shownKey = key;
+	} catch (e) {
+		console.error("tackle overlay failed", e, t.wanted);
+		try { alt1.overLaySetGroup(""); } catch (e2) { }
+	}
+}
+if (window.alt1) { setInterval(function () { refreshTackleOverlay(false); }, 1000); }
 
+function paintTackleOverlay(pos, wanted, clear) {
+	var hook = wanted[0], dist = wanted[1], bait = wanted[2], location = wanted[3], move = wanted[4];
 	var ox = pos.ox, oy = pos.oy;
 
 	var hookori = [ox - 19, oy + 98];
@@ -6964,7 +7234,7 @@ function drawTackleOverlay(hook, dist, bait, location, move) {
 	// the top bait row is drawn 1px right of the bottom row in the new interface
 	var baitori = [ox, oy];
 	var baitpos = [
-		[1, 0], [41, 0], [121, 0], [81, 0],
+		[1, 0], [41, 0], [119, 0], [81, 0],
 		[80, 38], [120, 38], [0, 38], [40, 38],
 	];
 
@@ -6976,18 +7246,20 @@ function drawTackleOverlay(hook, dist, bait, location, move) {
 	];
 
 	var color = A1lib.mixColor(255, 255, 255);
-	var time = 600000; // stays on screen until the next suggestion / reset
+	var time = tackleOverlayTime;
 
-	alt1.overLayClearGroup("tackleoverlay");
+	if (clear) { alt1.overLayClearGroup("tackleoverlay"); }
 	alt1.overLaySetGroup("tackleoverlay");
 	alt1.overLayRect(color, pos.x, pos.y, pos.w, pos.h, time, 2);
 	// location label: centered under the hooks. Orange "Move to ..." when it is time to go to another area
-	var labeltext = move ? "Move to " + locations[location] : locations[location];
-	var labelcolor = move ? A1lib.mixColor(245, 177, 66) : color;
+	var locname = locations[location] || "";
+	var labeltext = move ? "Move to " + locname : locname;
+	var labelcolor = move ? A1lib.mixColor(245, 177, 66) : A1lib.mixColor(230, 218, 195);
 	var textw = move ? 150 : 103;
 	var textori = { x: hookori[0] + 59 - Math.round(textw / 2), y: oy + 212, w: textw, h: 22 };
-	alt1.overLayRect(A1lib.mixColor(245, 177, 66), textori.x, textori.y, textori.w, textori.h, time, move ? 3 : 1);
-	alt1.overLayRect(A1lib.mixColor(1, 1, 1), textori.x + 1, textori.y + 1, textori.w - 2, textori.h - 2, time, Math.ceil(textori.h / 2));
+	var border = move ? A1lib.mixColor(245, 177, 66) : A1lib.mixColor(102, 90, 58);//panel brown
+	alt1.overLayRect(border, textori.x, textori.y, textori.w, textori.h, time, move ? 3 : 2);
+	alt1.overLayRect(A1lib.mixColor(46, 37, 26), textori.x + 2, textori.y + 2, textori.w - 4, textori.h - 4, time, Math.ceil(textori.h / 2));
 	alt1.overLayText(labeltext, labelcolor, 16, textori.x + 6, textori.y - 2, time);
 	alt1.overLayRect(color, hookori[0] + hookpos[hook][0], hookori[1] + hookpos[hook][1], 38, 45, time, 3);
 	alt1.overLayRect(color, baitori[0] + baitpos[bait][0], baitori[1] + baitpos[bait][1], 32, 32, time, 3);

@@ -5,63 +5,106 @@
 <title>Fish Flingers (fixed)</title>
 <link rel="icon" href="icon.png">
 <style>
+	:root {
+		--bg: #181513;       /* RuneScape panel brown-black */
+		--bg2: #211c18;
+		--bg3: #2b241e;
+		--trim: #665a3a;      /* the lighter brown of the game panel borders */
+		--trim2: #3e3322;
+		--gold: #f1ae41;
+		--text: #e6dac3;
+		--muted: #a39d88;
+		--red: #ee5a50;
+		--green: #7fd35a;
+	}
 	html, body { margin: 0; padding: 0; height: 100%; }
 	body {
-		background: #0d1520 url(background.png);
-		color: #dde2ee;
-		font: 13px/1.3 sans-serif;
+		background: var(--bg);
+		color: var(--text);
+		font: 12px/1.25 "Segoe UI", Tahoma, Arial, sans-serif;
 		overflow: hidden;
 	}
-	.wrapper { display: flex; flex-direction: column; height: 100%; }
+	.wrapper { display: flex; flex-direction: column; height: 100%; box-sizing: border-box; border: 1px solid var(--trim); }
 
-	/* the "Location / Hook / Dist / Bait" suggestion bar */
-	.suggestbar { padding: 3px 8px; background: rgba(0, 0, 0, 0.45); border-bottom: 1px solid #3a4658; min-height: 18px; }
-	.suggestentry { display: inline-block; margin-right: 12px; white-space: nowrap; }
-	.suggesthead { display: inline; color: #aab4c8; }
-	.suggestvalue { display: inline; color: #fff; font-weight: bold; }
-	.suggestmove .suggestvalue { color: #f5b142; }
-	.suggestmove .suggesthead { color: #f5b142; }
+	/* "Set tackle: Location / Hook / Weights / Bait" bar */
+	.suggestbar { zoom: calc(1 / var(--z, 1)); font-size: 11px; font-size: min(11px, 2.7vw); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; padding: 1px 4px; background: var(--bg3); border-bottom: 1px solid var(--trim2); min-height: 13px; line-height: 13px; }
+	.suggestlead { display: inline-block; margin-right: 4px; color: var(--gold); font-weight: bold; }
+	.suggestentry { display: inline-block; margin-right: 4px; white-space: nowrap; }
+	.suggesthead { display: inline; color: var(--muted); }
+	.suggestvalue { display: inline; color: #fff3d6; font-weight: bold; }
+	.suggestmove .suggestvalue, .suggestmove .suggesthead { color: #ff9a3c; }
 
 	/* tabs */
-	.nisseperator { display: flex; flex-direction: row-reverse; justify-content: center; border-bottom: 1px solid #3a4658; }
+	.nisseperator { display: flex; flex-direction: row-reverse; justify-content: center; background: var(--bg2); border-bottom: 1px solid var(--trim); padding-top: 2px; }
 	.contenttab {
-		background: url(tabback.png) center / 100% 100% no-repeat;
-		min-width: 80px; padding: 2px 10px; text-align: center;
-		color: #9aa4b8; cursor: pointer; user-select: none;
+		min-width: 62px; padding: 2px 8px; margin: 0 1px; text-align: center; cursor: pointer; user-select: none;
+		color: var(--muted); border: 1px solid transparent; border-bottom: none; border-radius: 3px 3px 0 0;
 	}
-	.contenttab:hover { color: #fff; }
-	.activetab { color: #fff; font-weight: bold; background-color: rgba(120, 170, 255, 0.18); }
+	.contenttab:hover { color: var(--text); }
+	.activetab, .activetab:hover { color: var(--gold); font-weight: bold; background: var(--bg); border-color: var(--trim); margin-bottom: -1px; padding-bottom: 3px; }
 
-	.possibleswrapper { flex: 1; overflow-y: auto; overflow-x: hidden; padding: 0 4px 6px 4px; }
-	.possibleswrapper > div:first-child { height: 4px !important; }
-	.possibleswrapper::-webkit-scrollbar { width: 10px; }
-	.possibleswrapper::-webkit-scrollbar-track { background: #0a0f17; }
-	.possibleswrapper::-webkit-scrollbar-thumb { background: #3a4658; border-radius: 4px; }
+	.possibleswrapper { flex: 1; overflow-y: auto; overflow-x: hidden; padding: 0 4px 3px 4px; min-height: 0; }
+	.possibleswrapper > div:first-child { height: 3px !important; }
+	.possibleswrapper::-webkit-scrollbar { width: 9px; }
+	.possibleswrapper::-webkit-scrollbar-track { background: var(--bg2); }
+	.possibleswrapper::-webkit-scrollbar-thumb { background: var(--trim); border-radius: 3px; }
 
-	table.nistable { width: 100%; border-collapse: collapse; margin: 0 0 6px 0; }
-	.nistable th { text-align: center; padding: 2px 4px; color: #e8edf8; background: rgba(255, 255, 255, 0.10); font-weight: bold; }
-	.nistable td { text-align: center; padding: 1px 4px; border-top: 1px solid rgba(255, 255, 255, 0.07); }
-	.nistable tr:nth-child(even) td { background: rgba(255, 255, 255, 0.04); }
-	.nistable select { width: 100%; background: #101826; color: #dde2ee; border: 1px solid #3a4658; font-size: 12px; }
+	/* tables */
+	table.nistable { width: 100%; border-collapse: collapse; margin: 0 0 3px 0; }
+	.nistable th { text-align: center; padding: 1px 3px; color: var(--gold); background: var(--bg3); border: 1px solid var(--trim2); font-weight: bold; white-space: nowrap; }
+	.nistable td { text-align: center; padding: 0 3px; border: 1px solid var(--trim2); white-space: nowrap; height: 15px; line-height: 14px; }
+	.nistable tr:nth-child(even) td { background: var(--bg2); }
+	.nistable select { width: 100%; background: var(--bg); color: var(--text); border: 1px solid var(--trim); font-size: 12px; }
 	.notpossible { opacity: 0.25; }
-	.unsuretackle { opacity: 0.65; font-style: italic; }
-	.targetfish { outline: 2px solid #369ae0; }
-	.fishopttable td { font-size: 11px; padding: 1px 2px; }
+	.unsuretackle { opacity: 0.7; font-style: italic; }
+	.targetfish { outline: 2px solid var(--gold); }
+	.fishopttable td { font-size: 11px; padding: 0 2px; height: auto; }
+
+	/* species colours: white = searching, red = tackle found but not caught at 100%, green = caught at 100% */
+	.fishfound { color: var(--red); font-weight: bold; }
+	.fishdone { color: var(--green); font-weight: bold; }
+	.nistable td.fishclick { cursor: pointer; text-decoration: underline; }
+	.nistable td.fishclick:hover { background: var(--bg3); }
+	.legend { font-size: 11px; color: var(--muted); padding: 1px 2px 2px 2px; text-align: center; }
+
+	/* message panel (used instead of a popup so it always fits inside the window) */
+	.msgpanel { position: fixed; left: 6px; right: 6px; top: 6px; max-height: calc(100% - 12px); overflow-y: auto; box-sizing: border-box;
+		background: var(--bg); border: 2px solid var(--trim); padding: 8px; z-index: 100; }
+	.msgtitle { font-weight: bold; color: var(--gold); margin-bottom: 6px; }
+	.msgtext { margin-bottom: 6px; white-space: normal; word-wrap: break-word; }
 
 	/* buttons */
 	.menubutton.nisbutton2 {
-		flex: 1; margin: 4px; padding: 3px 6px; text-align: center; cursor: pointer;
-		background: #1c3552; border: 1px solid #4b6d94; color: #e8edf8; user-select: none;
+		flex: 1; margin: 1px 3px 2px 3px; padding: 1px 6px; text-align: center; cursor: pointer; user-select: none;
+		background: var(--bg3); border: 1px solid var(--trim); color: var(--text);
 	}
-	.menubutton.nisbutton2:hover { background: #26486e; }
+	.menubutton.nisbutton2:hover { border-color: var(--gold); color: #fff3d6; }
+
+	/* big fish / assist counters */
+	.counterbar { display: flex; justify-content: space-around; align-items: center; flex-wrap: wrap; gap: 2px 6px;
+		padding: 3px 4px; background: var(--bg3); border-top: 1px solid var(--trim); }
+	.counter { display: flex; align-items: center; gap: 3px; white-space: nowrap; }
+	.countlabel { color: var(--muted); margin-right: 1px; }
+	.countvalue { font-weight: bold; color: var(--gold); white-space: nowrap; }
+	.countvalue.countdone { color: var(--green); }
 
 	/* debug log output used by the app's test mode */
 	#testoutput { display: none; }
 </style>
 </head>
 <body>
-<script src="app.js?v=5"></script>
+<script src="app.js?v=13"></script>
 <script>
+	//scale the whole panel up with the window, so the text gets bigger when the box does
+	function ffScale() {
+		var z = Math.max(1, Math.min(2, window.innerWidth / 350, window.innerHeight / 235));
+		document.body.style.zoom = z;
+		document.body.style.setProperty("--z", z);
+		document.body.style.width = (window.innerWidth / z) + "px";
+		document.body.style.height = (window.innerHeight / z) + "px";
+	}
+	window.addEventListener("resize", ffScale);
+	ffScale();
 	window.addEventListener("load", function () {
 		var tries = 0;
 		var t = setInterval(function () {

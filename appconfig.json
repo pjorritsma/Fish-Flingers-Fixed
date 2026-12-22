@@ -1,11 +1,11 @@
 {
 	"configVersion": 1,
-	"appName": "Fish Flingers (fixed by NightraTV)",
-	"appUrl": "./index.html?v=5",
+	"appName": "Fish Flingers (Fixed by NightraTV)",
+	"appUrl": "./index.html?v=13",
 	"iconUrl": "./icon.png",
-	"defaultWidth": 430,
-	"defaultHeight": 320,
-	"minWidth": 200,
-	"minHeight": 120,
+	"defaultWidth": 432,
+	"defaultHeight": 290,
+	"minWidth": 280,
+	"minHeight": 190,
 	"permissions": "pixel,overlay"
 }
