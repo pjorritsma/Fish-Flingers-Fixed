@@ -2,7 +2,7 @@
 
 <img src="icon.png" alt="Fish Flingers icon" width="96">
 
-# Fish Flingers Fixed
+# Fish Flingers v2
 
 **An [Alt1 Toolkit](https://runeapps.org/alt1) app that finds the right tackle for every fish in RuneScape's Fish Flingers.**
 
@@ -47,7 +47,7 @@ When all fish are done, click a fish to show its tackle on the panel again.
 ## Features
 
 - **Smart suggestions.** Each catch rules out combinations, and the next suggestion is chosen to narrow down the rest quickly.
-- **Locations from chat.** When a player says `trout lake`, the app fills it in. These locations are shown in italics until they are confirmed. You can turn this off on the Hints tab.
+- **Reports from chat.** When a player says `trout lake`, `bass far`, `cod 5 6` or `herring docks bone wood`, the app fills in the location and the clue. Locations from chat are shown in italics until they are confirmed. You can turn this off on the Hints tab.
 - **Hints.** Enter the clues you got in the game on the Hints tab to need fewer catches.
 - **Counters** for big fish and assists.
 
@@ -59,7 +59,7 @@ When all fish are done, click a fish to show its tackle on the panel again.
 
 - **Catches are not picked up:** make sure the catch list is open and nothing covers it.
 - **"Catch ignored" keeps coming back:** an earlier catch was probably misread. Press Reset to start over.
-- **A location from chat is wrong:** choose the right one on the Hints tab.
+- **A location or clue from chat is wrong:** choose the right one on the Hints tab.
 - **Chat reports are not picked up:** only messages sent after you opened the app or pressed Reset count. Questions and unclear messages are skipped.
 
 ## Development

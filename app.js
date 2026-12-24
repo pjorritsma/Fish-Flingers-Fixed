@@ -5672,6 +5672,9 @@ FFDiscoveredReader.matchWord = function (imgdata, keys) {
 	var w = imgdata.width, h = imgdata.height, d = imgdata.data;
 	var lum = new Array(w * h);
 	for (var a = 0; a < w * h; a++) { lum[a] = (d[a * 4] + d[a * 4 + 1] + d[a * 4 + 2]) / 3; }
+	//with a see-through window the background is brighter than in the templates, take that off again
+	var bg = lum.slice().sort(function (p, q) { return p - q; })[lum.length >> 1];
+	if (bg > 50) { lum = lum.map(function (l) { return Math.max(0, 248 - (248 - l) * (248 - 36) / Math.max(40, 248 - bg)); }); }
 	var bestkey = "", bestscore = 1e9;
 	for (var k in keys) {
 		var t = FFDiscoveredReader.getTpl(keys[k]);
@@ -5708,8 +5711,27 @@ function FFDiscoveredReader() {
 		if (!img) { img = A1lib.captureHoldFullRs(); }
 		if (!img) { return false; }
 		var poslist = A1lib.findSubimage(img, FFDiscoveredReader.img);
+		if (!poslist.length) { poslist = this.findTransparent(img); }
 		this.pos = poslist.length ? poslist[0] : null;
 		return !!this.pos;
+	}
+	/** the game can draw windows with a see-through background, so compare only the solid parts of the title letters */
+	this.findTransparent = function (img) {
+		var full = FFDiscoveredReader.img, letters = FFDiscoveredReader.letters;
+		var solid = function (i) { return Math.abs(full.data[i] - 240) + Math.abs(full.data[i + 1] - 190) + Math.abs(full.data[i + 2] - 121) <= 30; };
+		if (!letters) {
+			letters = FFDiscoveredReader.letters = new ImageData(full.width, full.height);
+			for (var i = 0; i < full.data.length; i += 4) {
+				for (var c = 0; c < 3; c++) { letters.data[i + c] = full.data[i + c]; }
+				letters.data[i + 3] = solid(i) ? 255 : 0;
+			}
+		}
+		return A1lib.findSubimage(img, letters).filter(function (p) {
+			//the area around the letters has to be darker, otherwise it is just something with the same colour
+			var d = img.toData(p.x, p.y, full.width, full.height).data, sum = 0, n = 0;
+			for (var i = 0; i < d.length; i += 4) { if (full.data[i] < 45) { sum += d[i]; n++; } }
+			return sum / n < 160;
+		});
 	}
 	/**
 	 * Reads species and habitat of the six rows. Positions are relative to the title text.
@@ -6504,48 +6526,110 @@ function ffBuildCounters() {
 	}));
 }
 
-/* ---------- fish locations reported by players in the chat (needs chatbox.js) ---------- */
+/* ---------- fish locations and tackle clues reported by players in the chat (needs chatbox.js) ---------- */
 var ffChat = { on: true, readers: null, lastfind: 0, empty: 0 };
 try { ffChat.on = window.localStorage.getItem("ff_chat") != "0"; } catch (e) { }
 
 //the chat font has nearly identical i, l and 1, so treat them as the same letter
-function ffChatNormalize(str) { return str.toLowerCase().replace(/['\u2019]/g, "").replace(/[i1|]/g, "l"); }
+function ffChatNormalize(str) { return str.toLowerCase().replace(/['"\u2019]/g, "").replace(/[i1|]/g, "l"); }
 var ffChatWords = {};
-fishtypes.forEach(function (name, i) {
-	ffChatWords[ffChatNormalize(name)] = ffChatWords[ffChatNormalize(name + "s")] = { fishtype: i };
+var ffChatAdd = function (words, value) { words.split(" ").forEach(function (w) { ffChatWords[ffChatNormalize(w)] = value; }); };
+fishtypes.forEach(function (name, i) { ffChatAdd(name + " " + name + "s", { fishtype: i }); });
+locations.forEach(function (name, i) { ffChatAdd(name, { location: i }); });
+ffChatAdd("dock", { location: 0 });
+//tackle clues, the numbers are the options in hookhints, disthints and baithints
+ffChatAdd("standard normal", { hook: 1 });
+ffChatAdd("slim small", { hook: 2 });
+ffChatAdd("double", { hook: 3 });
+ffChatAdd("large wide", { hook: 4 });
+ffChatAdd("bone wood wooden metal", { hook: 5 });
+ffChatAdd("close", { dist: 1 });
+ffChatAdd("mid middle medium", { dist: 2 });
+ffChatAdd("far", { dist: 3 });
+ffChatAdd("worm worms", { bait: 1 });
+ffChatAdd("maggot maggots", { bait: 2 });
+ffChatAdd("cricket crickets", { bait: 3 });
+ffChatAdd("locust locusts", { bait: 4 });
+ffChatAdd("greenmoth", { bait: 5 });
+ffChatAdd("greymoth", { bait: 6 });
+ffChatAdd("crayfish cray", { bait: 7 });
+ffChatAdd("shrimp shrimps", { bait: 8 });
+//the fisherman describes bait as a kind of animal with a colour
+var ffChatBaitClues = [
+	["wriggling", "red", "worm"], ["wriggling", "brown", "maggot"],
+	["leaping|insects?", "brown", "cricket"], ["leaping|insects?", "green", "locust"],
+	["fluttering|moths?", "green", "greenmoth"], ["fluttering|moths?", "gr[ea]y", "greymoth"],
+	["shellfish", "gr[ea]y", "crayfish"], ["shellfish", "red", "shrimp"]
+].map(function (c) {
+	var kind = "\\b(?:" + c[0] + ")(?: creatures?| insects?)?", col = "(?:" + c[1] + ")\\b";
+	return [new RegExp(kind + "[ ,:-]*" + col + "|\\b" + col + "[ ,:-]*" + kind + "\\b", "g"), " " + c[2] + " "];
 });
-locations.forEach(function (name, i) { ffChatWords[ffChatNormalize(name)] = { location: i }; });
-ffChatWords["dock"] = ffChatWords["docks"];
 //questions, guesses and denials are not reports
 var ffChatDoubt = ["no", "not", "isnt", "never", "wrong", "or", "maybe", "where", "wheres", "which", "what", "any", "anyone"].map(ffChatNormalize);
+//words without a space between them, like "troutlake"
+var ffChatJoined = new RegExp(Object.keys(ffChatWords).concat(["on", "at", "in", "is", "the", "and"].map(ffChatNormalize)).sort(function (a, b) { return b.length - a.length; }).join("|"), "g");
 
-/** "[12:00:00] Name: trout and bass lake, cod beach" -> [{fishtype, location}], empty if it is not clear what belongs together */
+/**
+ * "[12:00:00] Name: trout and bass lake, cod beach far" -> [{fishtype, location, hook, dist, bait}] with only the things that are mentioned
+ * The result is empty if it is not clear what belongs together
+ */
 function ffParseChat(text) {
 	//skip timestamp and channel name, then the sender. Lines without a sender are game messages
-	var m = text.replace(/^\s*(\[[^\]]*\]\s*)+/, "").match(/^[^:]{1,40}:(.*)$/);
+	var m = text.replace(/^.{0,3}(?=\[\d\d:\d\d:\d\d)/, "").replace(/^\s*(\[[^\]]*\]\s*)+/, "").match(/^[^:]{1,40}:(.*)$/);
 	if (!m || m[1].indexOf("?") != -1) { return []; }
-	var words = ffChatNormalize(m[1]).split(/[^a-z]+/);
+	var msg = m[1].toLowerCase().replace(/['"\u2019]/g, "")
+		.replace(/\bnot (too|that|so|very) far\b/g, " mid ")
+		.replace(/\b(nott?|no|wont|dont|doesnt)( need)?( too| very| that)? ?much weights?\b/g, " close ")
+		.replace(/\b(lots?( of)?|many|max) weights?\b/g, " far ").replace(/\ba? ?few weights?\b/g, " mid ")
+		.replace(/(^|[^0-9])[1l] ?(-|\/|&|,|or|to|and)? ?2(?![0-9])/g, "$1 close ")
+		.replace(/(^|[^0-9])3 ?(-|\/|&|,|or|to|and)? ?4(?![0-9])/g, "$1 mid ")
+		.replace(/(^|[^0-9])5 ?(-|\/|&|,|or|to|and)? ?6(?![0-9])/g, "$1 far ")
+		.replace(/\bbone or wood/g, "bone wood");
+	ffChatBaitClues.forEach(function (c) { msg = msg.replace(c[0], c[1]); });
+	var words = ffChatNormalize(msg).split(/[^a-z]+/);
 	if (words.some(function (w) { return ffChatDoubt.indexOf(w) != -1; })) { return []; }
-	var found = words.filter(function (w) { return ffChatWords.hasOwnProperty(w); }).map(function (w) { return ffChatWords[w]; });
-	if (!found.length) { return []; }
-	//either every location comes after its fish ("trout lake") or before it ("lake: trout")
-	if (found[0].fishtype == null) {
-		if (found[found.length - 1].fishtype == null) { return []; }
-		found.reverse();
+	var found = [];
+	words.forEach(function (w) {
+		var parts = ffChatWords.hasOwnProperty(w) ? [w] : w.replace(ffChatJoined, "") == "" ? w.match(ffChatJoined) || [] : [];
+		parts.forEach(function (p) { if (ffChatWords.hasOwnProperty(p)) { found.push(ffChatWords[p]); } });
+	});
+	var isfish = function (f) { return f.fishtype != null; };
+	var nfish = found.filter(isfish).length;
+	if (!nfish || nfish == found.length) { return []; }
+	//split the message in parts about one or more fish: "trout lake", "lake: trout" or, with only one fish, "slim trout lake"
+	var parts = [];
+	if (nfish == 1) { parts = [found]; }
+	else {
+		var fishfirst = isfish(found[0]);
+		if (!fishfirst && found[0].location == null) { return []; }
+		var starts = function (f) { return fishfirst ? isfish(f) : f.location != null; };
+		found.forEach(function (f, a) {
+			if (starts(f) && (a == 0 || !starts(found[a - 1]))) { parts.push([]); }
+			parts[parts.length - 1].push(f);
+		});
 	}
-	else if (found[found.length - 1].fishtype != null) { return []; }
 	var result = {};
-	var waiting = [];
-	for (var a = 0; a < found.length; a++) {
-		if (found[a].fishtype != null) { waiting.push(found[a].fishtype); continue; }
-		if (!waiting.length) { return []; }
-		for (var b = 0; b < waiting.length; b++) {
-			if (waiting[b] in result && result[waiting[b]] != found[a].location) { return []; }
-			result[waiting[b]] = found[a].location;
+	for (var a = 0; a < parts.length; a++) {
+		var fish = parts[a].filter(isfish);
+		if (!fish.length || fish.length == parts[a].length) { return []; }
+		var info = {};
+		for (var b = 0; b < parts[a].length; b++) {
+			for (var key in parts[a][b]) {
+				if (key == "fishtype") { continue; }
+				if (key in info && info[key] != parts[a][b][key]) { return []; }
+				info[key] = parts[a][b][key];
+			}
 		}
-		waiting = [];
+		for (var b = 0; b < fish.length; b++) {
+			var r = result[fish[b].fishtype] = result[fish[b].fishtype] || { fishtype: fish[b].fishtype };
+			for (var key in info) {
+				if (key != "location" && fish.length > 1) { continue; }//every fish has its own tackle
+				if (key in r && r[key] != info[key]) { return []; }
+				r[key] = info[key];
+			}
+		}
 	}
-	return Object.keys(result).map(function (f) { return { fishtype: +f, location: result[f] }; });
+	return Object.keys(result).map(function (f) { return result[f]; }).filter(function (r) { return Object.keys(r).length > 1; });
 }
 
 /** turns chat lines into reports, long messages that are wrapped over several lines are joined first */
@@ -6559,24 +6643,256 @@ function ffChatReports(lines) {
 	});
 	return messages.reduce(function (all, msg) {
 		var r = ffParseChat(msg);
-		if (r.length) { qw("location from chat: " + msg); }
+		if (r.length) { qw("report from chat: " + msg); }
 		return all.concat(r);
 	}, []);
 }
 
-function ffFindChat(img) {
-	var pos = new Chatbox.default().find(img);
-	return pos && pos.boxes.map(function (box) {
-		var r = new Chatbox.default();
-		r.pos = { mainbox: box, boxes: [box] };
-		return r;
+/* ---------- reader for the current chat font ----------
+ * The game draws the chat in Noto Sans (11px) with letters 1px closer together at some places than at others, and
+ * the chat background can be see-through. chatbox.js expects fixed letter widths and an exact label, so it can't read this.
+ * ffChatFont: character -> [width, 13 rows of brightness (0-f) per column, starting 9 rows above the baseline] */
+var ffChatFont = {"A":[7,"000000006d000000003ae800000007db870000000ec0017000000005da88000000000009e81000000000003c0000000000000000"],"B":[7,"000000000000000dfffffff00000e006200d00000e009300e00000c00b601e000006fd9c8da00000010006400000000000360000"],"C":[7,"0000254200000000afdcfb2000008c00007a00000e000000f00000f000000d00000e000000e000005002562500000005fbae6000"],"D":[8,"000000000000000dfffffff00000d000000d00000d000000e00000c000000e000005b0000a70000008fccfa000000000110000000000000161000"],"E":[6,"000000000000000eeeeeeee00000c00c000c00000c00c000c00000c00c000c00000500300050000000000000000"],"F":[6,"066080000000001dfffffff00000e000a00000000e003b00000000e003b000000007003622000000005eece6100"],"G":[8,"00001442000000008ecbea0000006a00008700000c000000c00000c000600c00000d000c00c00000b000dbcc00000000030100000000000000000"],"H":[8,"000000001001000dfffffff000001006200000000000930000000000093000000001009300000000dfffffff00000100000000000000015520000"],"I":[4,"006000000600000e9aaaaae00000d344444c00000300000020000000000000000"],"J":[3,"00000000002f000effffffff6000000000000000001677610000"],"K":[7,"000000000000000eeeeeeee00000100870000000000acd200000001b703d6000000c50000aa00000400000050000000000000000"],"L":[6,"000000000000000dfffffff000001000000e000000000000f000000000000f000001011111800001f1dfffff000"],"M":[10,"000000000000000deefffff000009d60000000000003cc60000000000006ea00000000028d600000006da300000009d70000000000ceeeeeee00000000000400000000701d8e000"],"N":[8,"000000000000000dfffffff000007e3000000000000ac2000000000003e70000000000009d3000009aaaaadf00000422222210000000004400000"],"O":[9,"0000245200000001afdcfb2100009b00006a00000f000000e00000f000010d00000d000002f000005e6336e700000029eeb300000000900000000003efffffa000"],"P":[7,"000000000000000dfffffff00000e000d00000000e000e00000000b306b000000003efe00000c000000000012f000effffffff60"],"Q":[9,"0000244200000001aecbea1000009900007800000d000000c00000c000000d00000c000002dd40005c5336d51d000039dda3002000000000000000000000000000"],"R":[7,"000000000000000dfffffff00000e000b00000000d000d00000000a207ce50000002efc00bc000000000140200000004eece4000"],"S":[6,"0002300005000006dcb000e00000d00b100c00000e004a00d00000c000c8aa00000100003300000000000000000"],"T":[6,"00d000000000000e000000000000e477777700000e788888800000e000000000000e00000000000000113321000"],"U":[8,"000000000000000fffffea10000000000059000000000000c000000000000c000000000006a00000eeeeeeb000000100000000000000000000000"],"V":[7,"00c72000000000037dc61000000000018db500000000004be00000005aea40000009eb5000000000600000000000000000000000"],"W":[10,"00b84000000000046cfc73000000000006ef000000027cea2000008ed8100000000ae820000000000018ec7200000000004ef00000159dfb5000000ec7000000000010000111000"],"X":[6,"007000001a000009c3006d60000002c8b90000000005ed100000002b901c9100000d400005d0000010000001000"],"Y":[6,"00b4000000000004cc3000000000001da66600000002ad8990000019e6000000000d80000000000010015620000"],"Z":[6,"005000002800000c00007de00000c003ca0b00000c08d400c00000ec90000c00000b100000a0000000000000000"],"a":[6,"00000000600000000701d8e0000000c0530b0000000d0800b00000009ceaea00000000000100000000110000000"],"b":[7,"001111111100005fffffffd00000007000090000000d0000c0000000d0003e00000003dfff400000001000000000000bfffff000"],"c":[5,"000000110000000005fbae60000000e0000d0000000e0000d0000000b0000b0000010101111000"],"d":[7,"000001320000000006fbae80000000e0000d0000000d0000c000002296326900005eeeddeed000000000010000000003a6594000"],"e":[6,"000000220000000005eece50000000d0600d0000000d0910c0000000a8c10e00000000480050000000000000000"],"f":[4,"0000800000000008dfddddd00005b0c00000000066080000000001dfffffff000"],"g":[7,"000000110000000006fbae70760000e0000d0490000d0000c039000076336a0c50000cddeedc70001110000000005ffffffff000"],"h":[7,"001180000000005ffffffff00000006000000000000d000000000000e0111100000005cffff000000000110000000005eece6000"],"i":[3,"001010111100000f0dfffff00000000000000000000cfeeea000"],"j":[3,"001011111117900f0dffffffd100001000000000000ceeef9000"],"k":[6,"001110000000005ffffffff000000000a60000000001d7d700000000c5009c000000030451400000005eece6000"],"l":[3,"000000000000004feeeefee00000000000000000000e61d8f000"],"m":[10,"00001100110000000cfffff00000009000000000000d000000000000d5555500000004eaaaa0000000c000000000000e000000000000cb999900000000134440000000110000000"],"n":[7,"00001000000000000cfffff00000009100000000000d000000000000e0111100000005cffff000000000000000000005ebae5000"],"o":[7,"000000440000000005fbae60000000d0000d0000000e0000c0000000c3005d00000002affd100000001000000000000cffffd000"],"p":[7,"00001100000110000cfffffff90000a000080000000d0000c0000000e0003e00000004dfff4000001000230000000105eece6000"],"q":[7,"000002552000000006daad60000000d0000c0000000c0000c00000006632780220000ccccccccc00000000000000000000000000"],"r":[5,"00001000000000000bfffff00000008500000000000e00000000000050100000000005bbab6000"],"s":[5,"00001500060000000c9e00d0000000d0820c0000000e03d2e00000006006a30000000100000000"],"t":[3,"0000900000000003efffffa0000000b0000c00000009011190000000beecea000"],"u":[7,"00002000000000000ceeef9000000000000d000000000000c00000001222790000000deeeee00000000000000000000beeaea000"],"v":[6,"0000c81000000000026ec50000000000008f0000000005be700000009fb300000000060120000000005eece6000"],"w":[9,"0000b82000000000036bfb700000000001bf00000005aea400000000ed20000000000008ec700000000003bf00000009ee93000000006000000000000375573000"],"x":[6,"00005000070000000ba12b9000000005dd40000000019bc600000000d7007c00000003000030000000000000000"],"y":[6,"0000b60000018000027e920077000000019ddb00000003ad700000008eb300000000050120000000003ddbe4000"],"z":[5,"00005000180000000c005de0000000c09b1b0000000dc700c0000000a000090000000000000000"],"0":[6,"0001667620000006fb889e700000e000000d00000e000001e000006ea889e800000003675000000000600000000"],"1":[6,"0000000000000000b300000000008b01222200000cddddddd000000000000000000000000000000002000000000"],"2":[6,"120100001804000a50002df00000e0003e4e00000e005e30f000005ffc000f00000000000060000032000017000"],"3":[6,"003200001700000c303200e00000e008500d00000e01b801e000006ff6bae800000000003000000000000000000"],"4":[6,"0000005e3000000001abc000000004d50900000009d403c5300000aaabbfbb00000000007000000000000000000"],"5":[6,"000011001400000cfff100e00000e00c000c00000e00c000e00000d005eae900000000023100001400000000050"],"6":[6,"0000256500000001cece9e600000a70a000d00000e00d000d00000d00997bb00000000036400001400000000050"],"7":[6,"006000000000000c000000400000c00006cc00000c017da2000000d8d8000000000b40000000000000000000000"],"8":[6,"0002100650000007dd5b9a800000c00c700c00000c00b600c00000a8a8c47b00000153018800000000000000000"],"9":[6,"0003750000000007e9ba00a10000e000c00d00000e000d04d000005d8ccae200000003651000001400000000050"],".":[3,"0000000000000000000005f00000000000000000000000000000"],",":[3,"0000000003430000000003d60000000000000000000000000000"],":":[3,"00000000000000000f6005f10000004000130000000000010000"],";":[3,"00002100036700000db000d82000001000000000000000000000"],"!":[3,"001100000100000ffedba1e00000100000000000000000000000"],"?":[5,"008200000000000c000361900000c006c40700000a79c000000000145000000000000000000000"],"'":[2,"000000000000000ba7000000000072000000000"],"\"":[4,"004310000000000b9700000000003000000000000b97000000000000000000000"],"(":[3,"0000378852000004db8669d91000a10000003400000000000000"],")":[3,"0050000000240009c742359d3000017bcca50000000000000000"],"[":[4,"00000000000002eeeeeeeeeeb03a000000000c0120100001804000a60002df000"],"]":[4,"14000000000503b233333333d02cbcccccccca000000000000000000000000000"],"/":[4,"000000015b0000000049d930000028db400000000c60000000000000000000000"],"-":[4,"00000007000000000000c000000000000c0000000000001000000000000000000"],"+":[6,"0000005000000000000c000000000044d240000000088e780000000000c00000000000090000000000000000000"],"&":[8,"0000001540000003a71cac800000c58e700c00000d01db00d00000abd26b3b00000010008f30000000009d9a00000000060070000000000000000"],"*":[6,"000340000000000039270000000076db40000000075db3000000000291600000000034000000000000000000000"],"=":[6,"000005050000000000c0c0000000000c0c0000000000c0c0000000000c0c0000000000808000000000000000000"],"%":[9,"001575000000000b757a00000000c002b03b0000039ba4991000000008a2000000017b6798200000c50b413c00000000b435c00000000168710000000000000000"],"#":[7,"00004009000000000c02d6a0000069ebad300000062c00c040000002d8be9700000b8d00b0000000009005000000000000000000"],"@":[10,"00000354100000003c978c7000003c10000940000a22dbc62a0000c0c100b0c0000c0c01680c0000c0acbc5090000580000b00000006b99c5000000000110000000000000000000"],"_":[5,"00000000000c000000000000c000000000000c000000000000c000000000000b00000000000000"],"~":[6,"000003400000000000b000000000000c00000000000068000000000003c00000000000640000000000000000000"],"<":[6,"0000014000000000009c00000000002a63000000000930a000000002b00a1000000064003500000000000000000"],">":[6,"000420024000000039008400000000a00c00000000038560000000000ab00000000000350000000000000000000"]};
+var ffChatGlyphs = Object.keys(ffChatFont).map(function (chr) {
+	return { chr: chr, w: ffChatFont[chr][0], px: ffChatFont[chr][1].split("").map(function (c) { return parseInt(c, 16) / 15; }) };
+});
+var ffChatLineHeight = 13;
+var ffChatImgs = {};
+[
+	["minus", "iVBORw0KGgoAAAANSUhEUgAAAA4AAAAOCAMAAAAolt3jAAAAAW5vUEUAYtdMlAAAAARub1BFAAAAAEEgjiIAAAB4UExURVxYViYiIB0aGH5XGKJ7PKqDRKeAQXtWEhwYFp53OMegYdKsas6naMafYNqzdNewcdavcMqkYxoWFcOcXKZ/QFU1AU0wAUMrATwjAS0cASYYAZpzNLmSU76XWLaPULOMTb+YWa6HSK+ISZZvMJ94OXJMCiwoJhYSEdIOaIMAAAAJbm9QRQAAAAAAAAAAAKGKctUAAACQSURBVBhXPcvRDoIwDIXhouuYGw7aOhVXQRTx/d/QDBL+uy8nB6A67FUA1dHgmjWmrsCdfNhqzujA2Rjb0MUYI6EDxjaGEAoDMjBSIyKeiMgy8IVSSul6u/diCsOG/kGZgQ2Va9uFRlZ6Lyqiz6cWWvGiOoyDjuuqL9VhmnB8fxhcbdDk2cw556+DhX97vPwB3s0M0iGaUFQAAAAASUVORK5CYII="],
+	["bubble", "iVBORw0KGgoAAAANSUhEUgAAAAsAAAALCAMAAACecocUAAAAAW5vUEUAYtdMlAAAAARub1BFAAAAAEEgjiIAAAAPUExURQAAAdng3sTQzZ/ZzgAAAIXb17AAAAAFdFJOU/////8A+7YOUwAAAAlub1BFAAAAAAAAAAAAoYpy1QAAADhJREFUGFdFzDEOADEIA8E9s/9/cwTkFBdm5AKUjSLfJMjPhOs8NwtIlgVSG+xXMGNbqT1T09dDDzNqAP7Svpx8AAAAAElFTkSuQmCC"],
+	["left0", "iVBORw0KGgoAAAANSUhEUgAAABAAAAAQCAMAAAAoLQ9TAAAAAW5vUEUAYtdMlAAAAARub1BFAAAAAEEgjiIAAAAkUExURerCguvDguO7fNuzc9OrbMujZMObXbyUVqyERqN8PZlyNQAAABhMfhoAAAAMdFJOU///////////////ABLfzs4AAAAJbm9QRQAAAAAAAAAAAKGKctUAAABTSURBVChTbctZCoAwEATRdjKrff/7SlDCRH2fBQUcG0A2h0CEjQjG6GEMqFIXqsKMttBshsYM7vSF7ohgLIxAZl8yZ8jbE6pYtxmqZmj+wvnyCRd2yQfLEcMOJwAAAABJRU5ErkJggg=="],
+	["left1", "iVBORw0KGgoAAAANSUhEUgAAABAAAAAQCAMAAAAoLQ9TAAAAAW5vUEUAYtdMlAAAAARub1BFAAAAAEEgjiIAAAAwUExURaHt/aLu/pfd/I3T9InL6oTD4Hy72Hezz3KrxWuju3OluWabsmGTqVuKn1uKngAAACSgYm4AAAAQdFJOU////////////////////wDgI10ZAAAACW5vUEUAAAAAAAAAAAChinLVAAAAaElEQVQoU2XL0Q4DIQhE0SmIwIrL///txro1mp4ncsMAnwNARLwQEZhzw/wfSsnx+cVZCkRSlhQZYSOCWrMuWStUUyczS1WY7RMzuOflbpf7CO4jtOkN8/hpDXGGQO8R76ZF9I67H+4HQ4QJrcCCrQoAAAAASUVORK5CYII="],
+	["left2", "iVBORw0KGgoAAAANSUhEUgAAABAAAAAQCAMAAAAoLQ9TAAAAAW5vUEUAYtdMlAAAAARub1BFAAAAAEEgjiIAAAAMUExURWJiYltbW1RUVAAAAOtQCNwAAAAEdFJOU////wBAKqn0AAAACW5vUEUAAAAAAAAAAAChinLVAAAAOklEQVQoU43LUQoAIAhEQXe9/53DDNkowYf4MajZIJcakOPayHHAAH1JQNVB93KAdHAXQAZIf7h7YAG1CwGoA8gt1wAAAABJRU5ErkJggg=="]
+].forEach(function (i) { A1lib.imageDataFromUrl("data:image/png;base64," + i[1]).then(function (img) { ffChatImgs[i[0]] = img; }); });
+
+/** finds the open chat windows, returns the text area of each */
+function ffFindChatAreas(img) {
+	if (!ffChatImgs.minus || !ffChatImgs.bubble) { return []; }
+	var minus = A1lib.findSubimage(img, ffChatImgs.minus);
+	if (!minus.length) { return []; }
+	var bubbles = A1lib.findSubimage(img, ffChatImgs.bubble);
+	var areas = [];
+	minus.forEach(function (m) {
+		//the lowest bubble is the one at the input line, the others are quickchat messages
+		var limit = minus.reduce(function (y, o) { return o.y > m.y + 30 && Math.abs(o.x - m.x) < 200 ? Math.min(y, o.y) : y; }, Infinity);
+		var bubble = null;
+		bubbles.forEach(function (b) {
+			if (b.x < m.x && b.x > m.x - 1500 && b.y > m.y + 40 && b.y < limit && (!bubble || b.y > bubble.y)) { bubble = b; }
+		});
+		if (!bubble) { return; }
+		var sx = Math.max(0, bubble.x - 300);
+		var left = null;
+		for (var a = 0; a < 3 && !left; a++) {
+			var needle = ffChatImgs["left" + a];
+			left = needle && A1lib.findSubimage(img, needle, sx, Math.max(0, m.y - 3), Math.min(330, img.width - sx), 22)[0];
+		}
+		var x = left ? Math.max(0, left.x - 2) : sx;
+		areas.push({ x: x, y: m.y + 21, w: m.x + 2 - x, h: bubble.y - 10 - (m.y + 21) });
 	});
+	return areas;
+}
+
+/** reads one line of text, base is the y of the lowest pixel row of a normal letter */
+function ffReadChatLine(buf, base) {
+	var w = buf.width, d = buf.data, rows = 13, top = base - 9;
+	var x, y, i, a;
+	var ink = new Float32Array(w * rows);
+	//text is brighter than the background, compare each part of the line with the background around it
+	for (var x0 = 0; x0 < w; x0 += 40) {
+		var x1 = Math.min(w, x0 + 40), vals = [];
+		for (x = x0; x < x1; x++) {
+			for (y = 0; y < rows; y++) {
+				i = (x + (top + y) * w) * 4;
+				vals.push(ink[x * rows + y] = Math.max(d[i], d[i + 1], d[i + 2]));
+			}
+		}
+		vals.sort(function (p, q) { return p - q; });
+		var bg = vals[vals.length >> 1];
+		for (i = x0 * rows; i < x1 * rows; i++) { ink[i] = Math.max(0, Math.min(1, (ink[i] - bg) / Math.max(60, 238 - bg))); }
+	}
+	//ink left over when a column is not explained by any letter
+	var empty = new Float32Array(w);
+	var first = -1, last = -1;
+	for (x = 0; x < w; x++) {
+		var peak = 0;
+		for (y = 0; y < rows; y++) { a = ink[x * rows + y]; empty[x] += a * a; if (a > peak) { peak = a; } }
+		if (peak > 0.5) { if (first == -1) { first = x; } last = x; }
+	}
+	if (first == -1) { return { text: "", chars: 0, cost: 0 }; }
+	//best way to split the line in letters, spaces and unknown columns (icons)
+	var end = last + 1;
+	var cost = new Float32Array(end + 20).fill(Infinity);
+	var from = new Int32Array(end + 20);
+	var chr = new Array(end + 20);
+	var step = function (x, to, c, ch) { if (c < cost[to]) { cost[to] = c; from[to] = x; chr[to] = ch; } };
+	cost[Math.max(0, first - 1)] = 0;
+	for (x = Math.max(0, first - 1); x < end; x++) {
+		var c0 = cost[x];
+		if (c0 == Infinity) { continue; }
+		//not worth looking at when there is a much better way to get past this point
+		var worse = false;
+		for (i = 1; i < 8 && !worse; i++) { worse = cost[x + i] + 5 < c0; }
+		if (worse) { continue; }
+		step(x, x + 1, c0 + 0.6 + empty[x], "");
+		if (x + 3 < w) {
+			step(x, x + 2, c0 + 0.05 + empty[x] + empty[x + 1], " ");
+			step(x, x + 3, c0 + 0.05 + empty[x] + empty[x + 1] + empty[x + 2], " ");
+		}
+		for (var g = 0; g < ffChatGlyphs.length; g++) {
+			var glyph = ffChatGlyphs[g], sum = 0;
+			for (var col = 0; col <= glyph.w && x + col < w; col++) {
+				i = (x + col) * rows; a = col * rows;
+				for (y = 0; y < rows; y++) { var diff = ink[i + y] - glyph.px[a + y]; sum += diff * diff; }
+				if (sum > 6) { break; }
+				if (col + 1 >= glyph.w - 2 && col > 0) { step(x, x + col + 1, c0 + sum + (col + 1 < glyph.w - 1 || col + 1 > glyph.w ? 0.3 : 0), glyph.chr); }
+			}
+		}
+	}
+	//the last letter can stick out a bit past the last bright column
+	var best = end;
+	for (x = end; x < end + 4; x++) { if (cost[x] < cost[best]) { best = x; } }
+	var text = "", chars = 0;
+	for (x = best; x > Math.max(0, first - 1); x = from[x]) {
+		text = chr[x] + text;
+		if (chr[x] && chr[x] != " ") { chars++; }
+	}
+	return { text: text.replace(/ +/g, " ").trim(), chars: chars, cost: cost[best] };
+}
+
+/** true if both are the same chat line, a bright or moving background can change a letter now and then */
+function ffChatSameLine(a, b) {
+	if (a == b) { return true; }
+	var time = Chatbox.default.getMessageTime;
+	if (time(a) != -1 && time(b) != -1 && time(a) != time(b)) { return false; }
+	a = ffChatNormalize(a).replace(/[^a-z0-9]/g, "");
+	b = ffChatNormalize(b).replace(/[^a-z0-9]/g, "");
+	var max = Math.floor(Math.max(a.length, b.length) * 0.15);
+	if (Math.abs(a.length - b.length) > max) { return false; }
+	//edit distance
+	var row = [];
+	for (var i = 0; i <= b.length; i++) { row[i] = i; }
+	for (var j = 1; j <= a.length; j++) {
+		var diag = row[0];
+		row[0] = j;
+		for (i = 1; i <= b.length; i++) {
+			var next = Math.min(row[i] + 1, row[i - 1] + 1, diag + (a[j - 1] == b[i - 1] ? 0 : 1));
+			diag = row[i];
+			row[i] = next;
+		}
+	}
+	return row[b.length] <= max;
+}
+
+/** reads a chat window, remembers the previous read to find out which messages are new */
+function FFChatReader(area) {
+	this.area = area;
+	this.offset = -1;//how far the lines are scrolled away from the bottom, in pixels
+	this.prev = null;
+	this.lasttime = -1;
+	this.fresh = 0;//number of new lines at the bottom that are read a few times, in case a letter was misread
+	this.repeat = 0;
+	this.lastlines = [];//the messages with that time
+	this.freshtime = -1;//time of the last message before the new lines
+	this.freshlines = [];
+	this.hastext = false;
+}
+/** 0 if most lines are not readable, otherwise higher is better */
+FFChatReader.good = function (lines) {
+	var score = 0, bad = 0, good = 0;
+	lines.forEach(function (l) {
+		if (l.chars < 5) { return; }
+		if (l.cost / l.chars < 1.3) { good++; score += l.chars - l.cost / 2; }
+		else { bad++; }
+	});
+	return good > bad ? score : 0;
+};
+/** the visible lines from top to bottom (only the lowest ones if max is given), or null if the text is not readable */
+FFChatReader.prototype.readAll = function (img, max) {
+	var area = this.area;
+	var buf = img.toData(area.x, area.y, area.w, area.h);
+	var read = function (offset, max) {
+		var lines = [];
+		for (var base = area.h - 5 - offset; base >= 9 && lines.length < max; base -= ffChatLineHeight) { lines.unshift(ffReadChatLine(buf, base)); }
+		return lines;
+	};
+	var lines = this.offset == -1 ? [] : read(this.offset, max || Infinity);
+	if (!FFChatReader.good(lines)) {
+		var best = 0;
+		this.offset = -1;
+		for (var a = 0; a < ffChatLineHeight; a++) {
+			var score = FFChatReader.good(read(a, 3));
+			if (score > best) { best = score; this.offset = a; }
+		}
+		if (this.offset == -1) { return null; }
+		lines = read(this.offset, max || Infinity);
+	}
+	return lines.map(function (l) { return l.text; });
+};
+/** the messages that are new since the previous read, nothing on the first read or when the chat was scrolled */
+FFChatReader.prototype.readNew = function (img) {
+	var lines = this.readAll(img, 10);
+	this.hastext = !!lines;
+	if (!lines) { return []; }
+	var prev = this.prev || [];
+	this.prev = lines;
+	var added = -1;
+	for (var shift = 0; shift < lines.length && added == -1; shift++) {
+		var same = 0, other = 0;
+		for (var a = 0; a + shift < prev.length && a < lines.length; a++) {
+			if (!lines[a] && !prev[a + shift]) { continue; }
+			if (ffChatSameLine(lines[a], prev[a + shift])) { same++; }
+			else { other++; }
+		}
+		if (same && other <= same / 4) { added = shift; }
+	}
+	if (--this.repeat <= 0 || added == -1) { this.fresh = 0; }
+	if (added > 0) {
+		if (!this.fresh) { this.freshtime = this.lasttime; this.freshlines = this.lastlines; }
+		this.fresh += added;
+		this.repeat = 3;
+	}
+	var self = this;
+	var isolder = function (t, last) { return last != -1 && t < last && last - t < 12 * 3600; };
+	lines.forEach(function (l) {
+		var t = Chatbox.default.getMessageTime(l);
+		if (t == -1 || isolder(t, self.lasttime)) { return; }
+		if (t != self.lasttime) { self.lastlines = []; }
+		self.lasttime = t;
+		if (self.lastlines.indexOf(l) == -1) { self.lastlines = self.lastlines.concat([l]); }
+	});
+	//lines that come into view by scrolling down are older than the last message
+	var old = false;
+	return (this.fresh ? lines.slice(-this.fresh) : []).filter(function (l) {
+		var t = Chatbox.default.getMessageTime(l);
+		if (t != -1) { old = isolder(t, self.freshtime) || self.freshlines.some(function (o) { return t == self.freshtime && ffChatSameLine(o, l); }); }
+		return !old;
+	});
+};
+
+/** returns a reader for every chat window, or null */
+function ffFindChat(img) {
+	var readers = ffFindChatAreas(img).map(function (area) { return new FFChatReader(area); }).filter(function (r) { return r.readAll(img); });
+	if (readers.length) { return readers; }
+	//other font sizes and the older font
+	var pos = new Chatbox.default().find(img);
+	readers = (pos ? pos.boxes : []).map(function (box) {
+		var probe = new Chatbox.default(), r = new Chatbox.default();
+		probe.pos = r.pos = { mainbox: box, boxes: [box] };
+		probe.read(img);
+		r.font = probe.font;
+		return r;
+	}).filter(function (r) { return r.font; });
+	return readers.length ? readers : null;
 }
 
 /** reads every message in a pasted screenshot */
 function ffReadChatOnce(img) {
 	if (!ffChat.on || !window.Chatbox) { return []; }
-	return (ffFindChat(img) || []).reduce(function (all, r) { return all.concat(ffChatReports(r.read(img) || [])); }, []);
+	return (ffFindChat(img) || []).reduce(function (all, r) {
+		var lines = r.readAll ? r.readAll(img).map(function (l) { return { text: l }; }) : r.read(img);
+		return all.concat(ffChatReports(lines || []));
+	}, []);
 }
 
 /** reads only the messages that are new since the previous call */
@@ -6594,6 +6910,12 @@ function ffPollChat() {
 	var hastext = false;
 	try {
 		ffChat.readers.forEach(function (r) {
+			if (r.readNew) {
+				var added = r.readNew(img);
+				if (r.hastext) { hastext = true; }
+				reports = reports.concat(ffChatReports(added.map(function (l) { return { text: l }; })));
+				return;
+			}
 			var lines = r.read(img);
 			if (!lines) { return; }
 			if (r.overlaplines.some(function (l) { return l.text; })) { hastext = true; }
@@ -6689,17 +7011,27 @@ function trackmode() {
 		suggestTackle();
 		drawall();
 	}
-	//players can be wrong, so the chat never replaces a location from a catch, the Ratings window or the Hints tab
+	//players can be wrong, so the chat never replaces what comes from a catch, the Ratings window or the Hints tab
 	var addChatReports = function (reports) {
 		var changed = false;
 		reports.forEach(function (r) {
 			var known = fishknown[r.fishtype];
-			if (known.location == r.location || (known.location != -1 && !known.fromchat)) { return; }
-			known.location = r.location;
-			known.fromchat = true;
-			changed = true;
+			if (r.location != null && known.location != r.location && (known.location == -1 || known.fromchat)) {
+				known.location = r.location;
+				known.fromchat = true;
+				changed = true;
+			}
+			//tackle clues only change the probabilities, they never rule anything out
+			var hint = hints[r.fishtype];
+			["hook", "dist", "bait"].forEach(function (type) {
+				if (r[type] == null || hint[type] == r[type] || (hint[type] != 0 && !hint.fromchat[type])) { return; }
+				hint[type] = r[type];
+				hint.fromchat[type] = true;
+				changed = true;
+			});
 		});
 		if (changed) {
+			calcHintProbs();
 			suggestTackle();
 			drawall();
 		}
@@ -7209,9 +7541,10 @@ function trackmode() {
 			for (var a in fishtypes) {
 				var loc = locationhints[els[a].loc.value].opt;
 				if (loc != -1 && loc != fishknown[a].location) { fishknown[a].location = loc; fishknown[a].fromchat = false; }
-				hints[a].hook = els[a].hook.value;
-				hints[a].dist = els[a].dist.value;
-				hints[a].bait = els[a].bait.value;
+				["hook", "dist", "bait"].forEach(function (type) {
+					if (hints[a][type] != els[a][type].value) { hints[a].fromchat[type] = false; }
+					hints[a][type] = +els[a][type].value;
+				});
 			}
 			calcHintProbs();
 			suggestTackle();
@@ -7229,7 +7562,7 @@ function trackmode() {
 			eldiv({ style: "display:flex" }, [
 				eldiv("menubutton nisbutton2", { onclick: clickReadLocations.b() }, ["Read locations from screen"]),
 				eldiv("menubutton nisbutton2", { onclick: openHints }, ["How do I get hints?"]),
-				eldiv("menubutton nisbutton2", { onclick: toggleChat, title: "Use fish locations that players report in the chat, like 'trout lake'" }, ["Read chat: " + (ffChat.on ? "on" : "off")]),
+				eldiv("menubutton nisbutton2", { onclick: toggleChat, title: "Use what players report in the chat, like 'trout lake' or 'bass far'" }, ["Read chat: " + (ffChat.on ? "on" : "off")]),
 			])
 		);
 		var attr = { style: "width:100%", onchange: change };
@@ -7346,6 +7679,7 @@ function trackmode() {
 	}
 
 	var reset = function () {
+		(ffChat.readers || []).forEach(function (r) { r.fresh = 0; });//don't read messages from before the reset again
 		hist = [];
 		hints = [];
 
@@ -7358,7 +7692,7 @@ function trackmode() {
 		lastSuggest = null;
 		rejectedCatches = [];
 		for (var a = 0; a < fishtypes.length; a++) {
-			hints[a] = { hook: 0, dist: 0, bait: 0 };
+			hints[a] = { hook: 0, dist: 0, bait: 0, fromchat: {} };
 			fishinfo[a] = [];
 			fishknown[a] = { hook: -1, dist: -1, bait: -1, location: -1, fromchat: false, fished: false };
 			for (var b = 0; b < nhooks; b++) {

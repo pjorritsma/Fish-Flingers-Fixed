@@ -45,10 +45,12 @@ Helpers used throughout: `eldiv("class:tag/type", attrs, children)` builds DOM, 
 **Readers.** Each finds an anchor image on screen, then reads at hardcoded pixel offsets from it:
 
 - `FFLastReader` (`lastimg.data.png`): the catch list. Text is read by `readDgfontString`, a pixel decision tree; bait is identified by summed icon colour.
-- `FFDiscoveredReader` (`ffdiscoveredanchor.data.png`): species and habitats from the Discovered Ratings window, matched against `FFWordTemplates` because the new font does not work with the OCR.
+- `FFDiscoveredReader` (`ffdiscoveredanchor.data.png`): species and habitats from the Discovered Ratings window, matched against `FFWordTemplates` because the new font does not work with the OCR. The game can draw windows see-through, so an anchor that includes background pixels may not match; `findTransparent` compares only the solid letter parts. The catch list and tackle panel anchors do not handle this yet.
 - `FFMenuReader` (`baitbutton.data.png`): locates the tackle panel by fitting matched bait buttons to the known 4x2 grid. It only provides a position.
 - `ffReadStats` (in `scripts.js`, anchor and digits inlined): big fish and assist counters.
-- `ffPollChat` (in `scripts.js`, uses `chatbox.js`): fish locations that players report in chat ("trout lake"), parsed by `ffParseChat`. Unclear messages are skipped. These set `fishknown[fish].fromchat`: they never replace a location from another source and are not used to rule out combos.
+- `ffPollChat` (in `scripts.js`): locations and tackle clues that players report in chat ("trout lake", "bass far"), parsed by `ffParseChat`. Unclear messages are skipped. Locations set `fishknown[fish].fromchat`, clues fill `hints[fish]` with a `fromchat` flag per type. They never replace a value from another source and never rule out combos.
+  - `FFChatReader` reads the current chat font (Noto Sans 11px, 13px lines, letter spacing that varies by a pixel, see-through background). `ffChatFont` holds the letter shapes, `ffReadChatLine` finds the best split of a line into letters. It only knows this one font size.
+  - `chatbox.js` is the fallback for the older chat font (10pt to 22pt).
 
 When a game update breaks reading, the anchor images, offsets, colours and templates are what need redoing. `index.html` waits for the anchor images to load before calling `start()`.
 
