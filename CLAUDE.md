@@ -24,7 +24,7 @@ The simulator covers only the solver and UI. Screen reading needs a pasted scree
 
 ## Releasing a change
 
-The cache-busting version `?v=N` appears in two places that must be bumped together: `appUrl` in `appconfig.json` and the `app.js` script tag in `index.html`.
+The cache-busting version `?v=N` appears in three places that must be bumped together: `appUrl` in `appconfig.json` and the `app.js` and `chatbox.js` script tags in `index.html`.
 
 ## Layout of app.js
 
@@ -33,6 +33,8 @@ Several scripts concatenated into one file, separated by `/* ==== name ==== */` 
 1. Vendored: Alt1 base library (`A1lib`), Alt1 OCR and its font data, and `runeappslib.js` (DOM and utility helpers). `openHints` and `showMessagePanel` are app-specific additions inside the `runeappslib.js` section.
 2. `ffreader.js`: screen readers.
 3. `scripts.js`: game data, solver, UI, overlay and simulator.
+
+`chatbox.js` is the unmodified Alt1 chat reader from npm (`alt1@0.1.3`), a separate file that uses the `A1lib` and `OCR` globals from `app.js`.
 
 Some lines are tens of thousands of characters long (font and template data), so read by line range and cut long lines.
 
@@ -46,6 +48,7 @@ Helpers used throughout: `eldiv("class:tag/type", attrs, children)` builds DOM, 
 - `FFDiscoveredReader` (`ffdiscoveredanchor.data.png`): species and habitats from the Discovered Ratings window, matched against `FFWordTemplates` because the new font does not work with the OCR.
 - `FFMenuReader` (`baitbutton.data.png`): locates the tackle panel by fitting matched bait buttons to the known 4x2 grid. It only provides a position.
 - `ffReadStats` (in `scripts.js`, anchor and digits inlined): big fish and assist counters.
+- `ffPollChat` (in `scripts.js`, uses `chatbox.js`): fish locations that players report in chat ("trout lake"), parsed by `ffParseChat`. Unclear messages are skipped. These set `fishknown[fish].fromchat`: they never replace a location from another source and are not used to rule out combos.
 
 When a game update breaks reading, the anchor images, offsets, colours and templates are what need redoing. `index.html` waits for the anchor images to load before calling `start()`.
 
@@ -57,4 +60,4 @@ When a game update breaks reading, the anchor images, offsets, colours and templ
 
 Everything refers to locations, fish and tackle by array index. Reordering those tables breaks the `rel` lists, the `*hints` tables and the overlay position arrays in `paintTackleOverlay`. The code calls weights `dist`.
 
-**Loops** (Alt1 only): the six visible rows of the catch list are polled every 400 ms (a row counts once it reads the same twice in a row; rows from before the last Reset are ignored, which does not apply to pasted screenshots), the stats box every 1.5 s, and the overlay is redrawn every second with a 4 s lifetime so it follows the panel and disappears when the panel closes.
+**Loops** (Alt1 only): the six visible rows of the catch list are polled every 400 ms (a row counts once it reads the same twice in a row; rows from before the last Reset are ignored, which does not apply to pasted screenshots), the chat every second, the stats box every 1.5 s, and the overlay is redrawn every second with a 4 s lifetime so it follows the panel and disappears when the panel closes.

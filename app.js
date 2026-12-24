@@ -6504,6 +6504,112 @@ function ffBuildCounters() {
 	}));
 }
 
+/* ---------- fish locations reported by players in the chat (needs chatbox.js) ---------- */
+var ffChat = { on: true, readers: null, lastfind: 0, empty: 0 };
+try { ffChat.on = window.localStorage.getItem("ff_chat") != "0"; } catch (e) { }
+
+//the chat font has nearly identical i, l and 1, so treat them as the same letter
+function ffChatNormalize(str) { return str.toLowerCase().replace(/['\u2019]/g, "").replace(/[i1|]/g, "l"); }
+var ffChatWords = {};
+fishtypes.forEach(function (name, i) {
+	ffChatWords[ffChatNormalize(name)] = ffChatWords[ffChatNormalize(name + "s")] = { fishtype: i };
+});
+locations.forEach(function (name, i) { ffChatWords[ffChatNormalize(name)] = { location: i }; });
+ffChatWords["dock"] = ffChatWords["docks"];
+//questions, guesses and denials are not reports
+var ffChatDoubt = ["no", "not", "isnt", "never", "wrong", "or", "maybe", "where", "wheres", "which", "what", "any", "anyone"].map(ffChatNormalize);
+
+/** "[12:00:00] Name: trout and bass lake, cod beach" -> [{fishtype, location}], empty if it is not clear what belongs together */
+function ffParseChat(text) {
+	//skip timestamp and channel name, then the sender. Lines without a sender are game messages
+	var m = text.replace(/^\s*(\[[^\]]*\]\s*)+/, "").match(/^[^:]{1,40}:(.*)$/);
+	if (!m || m[1].indexOf("?") != -1) { return []; }
+	var words = ffChatNormalize(m[1]).split(/[^a-z]+/);
+	if (words.some(function (w) { return ffChatDoubt.indexOf(w) != -1; })) { return []; }
+	var found = words.filter(function (w) { return ffChatWords.hasOwnProperty(w); }).map(function (w) { return ffChatWords[w]; });
+	if (!found.length) { return []; }
+	//either every location comes after its fish ("trout lake") or before it ("lake: trout")
+	if (found[0].fishtype == null) {
+		if (found[found.length - 1].fishtype == null) { return []; }
+		found.reverse();
+	}
+	else if (found[found.length - 1].fishtype != null) { return []; }
+	var result = {};
+	var waiting = [];
+	for (var a = 0; a < found.length; a++) {
+		if (found[a].fishtype != null) { waiting.push(found[a].fishtype); continue; }
+		if (!waiting.length) { return []; }
+		for (var b = 0; b < waiting.length; b++) {
+			if (waiting[b] in result && result[waiting[b]] != found[a].location) { return []; }
+			result[waiting[b]] = found[a].location;
+		}
+		waiting = [];
+	}
+	return Object.keys(result).map(function (f) { return { fishtype: +f, location: result[f] }; });
+}
+
+/** turns chat lines into reports, long messages that are wrapped over several lines are joined first */
+function ffChatReports(lines) {
+	var timed = lines.some(function (l) { return Chatbox.default.getMessageTime(l.text) != -1; });
+	var messages = [];
+	lines.forEach(function (l) {
+		var isnew = timed ? Chatbox.default.getMessageTime(l.text) != -1 : /^[^:]{1,40}: /.test(l.text);
+		if (isnew) { messages.push(l.text); }
+		else if (messages.length && l.text) { messages[messages.length - 1] += " " + l.text; }
+	});
+	return messages.reduce(function (all, msg) {
+		var r = ffParseChat(msg);
+		if (r.length) { qw("location from chat: " + msg); }
+		return all.concat(r);
+	}, []);
+}
+
+function ffFindChat(img) {
+	var pos = new Chatbox.default().find(img);
+	return pos && pos.boxes.map(function (box) {
+		var r = new Chatbox.default();
+		r.pos = { mainbox: box, boxes: [box] };
+		return r;
+	});
+}
+
+/** reads every message in a pasted screenshot */
+function ffReadChatOnce(img) {
+	if (!ffChat.on || !window.Chatbox) { return []; }
+	return (ffFindChat(img) || []).reduce(function (all, r) { return all.concat(ffChatReports(r.read(img) || [])); }, []);
+}
+
+/** reads only the messages that are new since the previous call */
+function ffPollChat() {
+	if (!ffChat.on || !window.Chatbox) { return []; }
+	var img = A1lib.captureHoldFullRs();
+	if (!ffChat.readers) {
+		if (ffChat.lastfind + 5000 > Date.now()) { return []; }
+		ffChat.lastfind = Date.now();
+		ffChat.readers = ffFindChat(img);
+		ffChat.empty = 0;
+		if (!ffChat.readers) { return []; }
+	}
+	var reports = [];
+	var hastext = false;
+	try {
+		ffChat.readers.forEach(function (r) {
+			var lines = r.read(img);
+			if (!lines) { return; }
+			if (r.overlaplines.some(function (l) { return l.text; })) { hastext = true; }
+			//if every visible line is new then this is the first read or the chat was scrolled,
+			//and the messages can be from a previous game
+			var visible = 0;
+			while (r.pos.mainbox.line0y - (visible + 1) * r.font.lineheight + r.font.dy >= 0) { visible++; }
+			if (lines.length < visible) { reports = reports.concat(ffChatReports(lines)); }
+		});
+	} catch (e) { qw("failed to read chat: " + e); hastext = false; }
+	//nothing readable for a while: the chat window was moved, resized or closed
+	ffChat.empty = hastext ? 0 : ffChat.empty + 1;
+	if (ffChat.empty >= 10) { ffChat.readers = null; }
+	return reports;
+}
+
 var autoread = true;
 function start() {
 	A1lib.identifyApp("appconfig.json");
@@ -6583,6 +6689,21 @@ function trackmode() {
 		suggestTackle();
 		drawall();
 	}
+	//players can be wrong, so the chat never replaces a location from a catch, the Ratings window or the Hints tab
+	var addChatReports = function (reports) {
+		var changed = false;
+		reports.forEach(function (r) {
+			var known = fishknown[r.fishtype];
+			if (known.location == r.location || (known.location != -1 && !known.fromchat)) { return; }
+			known.location = r.location;
+			known.fromchat = true;
+			changed = true;
+		});
+		if (changed) {
+			suggestTackle();
+			drawall();
+		}
+	}
 	//the catch list of the previous game can stay on screen after a reset, make sure it isn't read again
 	var ignoreOldCatches = function () {
 		var old = hist.concat(rejectedCatches);
@@ -6606,6 +6727,7 @@ function trackmode() {
 	if (window.alt1) {
 		setInterval(tryRead, 400);
 		setInterval(function () { ffUpdateCounters(A1lib.captureHoldFullRs()); }, 1500);
+		setInterval(function () { addChatReports(ffPollChat()); }, 1000);
 	}
 
 	var clickFishCombo = function (fishtype) {
@@ -6650,7 +6772,7 @@ function trackmode() {
 
 			var row = eldiv(":tr", { style: outline }, [
 				eldiv(speciesclass + ":td", canView ? { onclick: clickFishCombo.b(order[a]), title: "Click to show the combination on the tackle panel" } : {}, [fishtypes[order[a]]]),
-				eldiv(":td", [known.location == -1 ? "-" : locations[known.location]])
+				eldiv((known.fromchat ? "unsuretackle" : "") + ":td", { title: known.fromchat ? "Reported in chat" : "" }, [known.location == -1 ? "-" : locations[known.location]])
 			]);
 
 			var typenames = ["hook", "dist", "bait"];
@@ -6891,6 +7013,7 @@ function trackmode() {
 
 		hist.push(catchobj);
 		fishknown[catchobj.fishtype].location = catchobj.location;
+		fishknown[catchobj.fishtype].fromchat = false;
 		if (catchobj.score == percentages.indexOf("100")) {
 			fishknown[catchobj.fishtype].fished = true;
 		}
@@ -6899,7 +7022,7 @@ function trackmode() {
 		//remove combos from other fish at the same habitat that have a higher score
 		for (var a in fishknown) {
 			if (a == catchobj.fishtype) { continue; }
-			if (fishknown[a].location != catchobj.location) { continue; }
+			if (fishknown[a].location != catchobj.location || fishknown[a].fromchat) { continue; }
 			var left = fishinfo[a].filter(function (a) {
 				return catchobj.score >= fishScore(catchobj, a[0], a[1], a[2]);
 			});
@@ -7084,7 +7207,8 @@ function trackmode() {
 	var drawHints = function () {
 		var change = function () {
 			for (var a in fishtypes) {
-				if (locationhints[els[a].loc.value].opt != -1) { fishknown[a].location = locationhints[els[a].loc.value].opt; }
+				var loc = locationhints[els[a].loc.value].opt;
+				if (loc != -1 && loc != fishknown[a].location) { fishknown[a].location = loc; fishknown[a].fromchat = false; }
 				hints[a].hook = els[a].hook.value;
 				hints[a].dist = els[a].dist.value;
 				hints[a].bait = els[a].bait.value;
@@ -7105,6 +7229,7 @@ function trackmode() {
 			eldiv({ style: "display:flex" }, [
 				eldiv("menubutton nisbutton2", { onclick: clickReadLocations.b() }, ["Read locations from screen"]),
 				eldiv("menubutton nisbutton2", { onclick: openHints }, ["How do I get hints?"]),
+				eldiv("menubutton nisbutton2", { onclick: toggleChat, title: "Use fish locations that players report in the chat, like 'trout lake'" }, ["Read chat: " + (ffChat.on ? "on" : "off")]),
 			])
 		);
 		var attr = { style: "width:100%", onchange: change };
@@ -7146,7 +7271,7 @@ function trackmode() {
 			var nameparts = result[a].name.split(" ");
 			var fishtype = fishtypes.indexOf(startcaps(nameparts[nameparts.length - 1]));
 			var location = locations.indexOf(result[a].location);
-			if (fishtype != -1 && location != -1) { fishknown[fishtype].location = location; }
+			if (fishtype != -1 && location != -1) { fishknown[fishtype].location = location; fishknown[fishtype].fromchat = false; }
 			else { qw("failed to read fish location: " + result[a].name + " at " + result[a].location); failed.push(+a + 1); }
 		}
 		if (failed.length && !ignoreRrror) {
@@ -7162,6 +7287,13 @@ function trackmode() {
 		suggestEnabled = state == null ? !suggestEnabled : state;
 		els.suggested.style.display = suggestEnabled ? "" : "none";
 		suggestTackle();
+		drawall();
+	}
+
+	var toggleChat = function () {
+		ffChat.on = !ffChat.on;
+		ffChat.readers = null;//start fresh, so messages from while it was off are skipped
+		try { window.localStorage.setItem("ff_chat", ffChat.on ? "1" : "0"); } catch (e) { }
 		drawall();
 	}
 
@@ -7228,7 +7360,7 @@ function trackmode() {
 		for (var a = 0; a < fishtypes.length; a++) {
 			hints[a] = { hook: 0, dist: 0, bait: 0 };
 			fishinfo[a] = [];
-			fishknown[a] = { hook: -1, dist: -1, bait: -1, location: -1, fished: false };
+			fishknown[a] = { hook: -1, dist: -1, bait: -1, location: -1, fromchat: false, fished: false };
 			for (var b = 0; b < nhooks; b++) {
 				for (var c = 0; c < ndists; c++) {
 					for (var d = 0; d < nbaits; d++) {
@@ -7247,6 +7379,7 @@ function trackmode() {
 		clickReadLocations(img, true);
 		tryRead(img);
 		ffUpdateCounters(img);
+		addChatReports(ffReadChatOnce(img));
 	});
 	reset();
 	toggleSuggest(true);
