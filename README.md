@@ -1,0 +1,80 @@
+<div align="center">
+
+<img src="icon.png" alt="Fish Flingers icon" width="96">
+
+# Fish Flingers Fixed
+
+**An [Alt1 Toolkit](https://runeapps.org/alt1) app that finds the right tackle for every fish in RuneScape's Fish Flingers.**
+
+It reads your catches from the screen, works out the hook, weights and bait for all six fish, and shows you on the tackle panel what to use next.
+
+[**Open the app**](https://pjorritsma.github.io/Fish-Flingers-Fixed/) · [How do I get hints?](https://pjorritsma.github.io/Fish-Flingers-Fixed/hints.html)
+
+<img src="docs/overview.png" alt="Overview tab with the suggested tackle at the top and the progress of each fish" width="432">
+
+</div>
+
+## Install
+
+1. Install the [Alt1 Toolkit](https://runeapps.org/alt1).
+2. Copy this link and paste it in the address bar of your browser:
+
+   ```
+   alt1://addapp/https://pjorritsma.github.io/Fish-Flingers-Fixed/appconfig.json
+   ```
+
+3. Allow the app to **view the screen** and **show an overlay**.
+
+You can also open `https://pjorritsma.github.io/Fish-Flingers-Fixed/` in the Alt1 browser and add the app from there. Close other versions of Fish Flingers first, or they will both draw on your screen.
+
+## How to use it
+
+1. **Press Reset** at the start of every game.
+2. **Read the locations.** Open the Ratings window in the game and press **Read locations**.
+3. **Fish with the suggested tackle.** It is shown in the bar at the top and marked on the tackle panel in the game.
+4. **Keep the catch list visible.** Every catch is read automatically and the suggestion is updated.
+
+The colour of a fish shows how far you are:
+
+| Colour | Meaning |
+|---|---|
+| White | Still searching for the right tackle |
+| Red | Right tackle found, not yet caught at 100% |
+| Green | Caught at 100% |
+
+When all fish are done, click a fish to show its tackle on the panel again.
+
+## Features
+
+- **Smart suggestions.** Each catch rules out combinations, and the next suggestion is chosen to narrow down the rest quickly.
+- **Locations from chat.** When a player says `trout lake`, the app fills it in. These locations are shown in italics until they are confirmed. You can turn this off on the Hints tab.
+- **Hints.** Enter the clues you got in the game on the Hints tab to need fewer catches.
+- **Counters** for big fish and assists.
+
+| Possibles | Hints |
+|---|---|
+| <img src="docs/possibles.png" alt="Possibles tab with the remaining tackle per fish" width="400"> | <img src="docs/hints.png" alt="Hints tab with a dropdown per fish for location, hook, weights and bait" width="400"> |
+
+## Something not working?
+
+- **Catches are not picked up:** make sure the catch list is open and nothing covers it.
+- **"Catch ignored" keeps coming back:** an earlier catch was probably misread. Press Reset to start over.
+- **A location from chat is wrong:** choose the right one on the Hints tab.
+- **Chat reports are not picked up:** only messages sent after you opened the app or pressed Reset count. Questions and unclear messages are skipped.
+
+## Development
+
+The app is a static site without a build step. Start a local server in the project folder:
+
+```
+python -m http.server 8000
+```
+
+Then open `http://localhost:8000/index.html?test&hist` in any browser to play a simulated game, without Alt1 or RuneScape. [CLAUDE.md](CLAUDE.md) describes how the code is organised.
+
+## Credits
+
+- Based on [Fish Flingers Fixed](https://github.com/NightraTV/Fish-Flingers-Fixed) by NightraTV
+- Built with the [Alt1 Toolkit](https://github.com/skillbert/alt1) libraries by Skillbert
+
+This is a fan project and is not affiliated with Jagex.
