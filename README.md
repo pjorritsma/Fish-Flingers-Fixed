@@ -29,8 +29,8 @@ You can also open `https://pjorritsma.github.io/Fish-Flingers-Fixed/` in the Alt
 
 ## How to use it
 
-1. **Press Reset** at the start of every game.
-2. **Read the locations.** Open the Ratings window in the game and press **Read locations**.
+1. **Press Reset** at the start of every game, before you ask the Fisherman for a clue.
+2. **Read the locations.** Open the Ratings window in the game and press **Read Ratings window**.
 3. **Fish with the suggested tackle.** It is shown in the bar at the top and marked on the tackle panel in the game.
 4. **Keep the catch list visible.** Every catch is read automatically and the suggestion is updated.
 
@@ -48,7 +48,8 @@ When all fish are done, click a fish to show its tackle on the panel again.
 
 - **Smart suggestions.** Each catch rules out combinations, and the next suggestion is chosen to narrow down the rest quickly.
 - **Reports from chat.** When a player says `trout lake`, `bass far`, `cod 5 6` or `herring docks bone wood`, the app fills in the location and the clue. Locations from chat are shown in italics until they are confirmed. You can turn this off on the Hints tab.
-- **Hints.** Enter the clues you got in the game on the Hints tab to need fewer catches.
+- **Clue of the Fisherman.** Ask the Fisherman for your clue while the app is open. The fish, its location and the tackle clue are read from the window and filled in.
+- **Hints.** Enter clues you got from other players on the Hints tab to need fewer catches.
 - **Counters** for big fish and assists.
 
 | Possibles | Hints |

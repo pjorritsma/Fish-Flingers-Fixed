@@ -6706,9 +6706,12 @@ function ffChatReports(lines) {
  * the chat background can be see-through. chatbox.js expects fixed letter widths and an exact label, so it can't read this.
  * ffChatFont: character -> [width, 13 rows of brightness (0-f) per column, starting 9 rows above the baseline] */
 var ffChatFont = {"A":[7,"000000006d000000003ae800000007db870000000ec0017000000005da88000000000009e81000000000003c0000000000000000"],"B":[7,"000000000000000dfffffff00000e006200d00000e009300e00000c00b601e000006fd9c8da00000010006400000000000360000"],"C":[7,"0000254200000000afdcfb2000008c00007a00000e000000f00000f000000d00000e000000e000005002562500000005fbae6000"],"D":[8,"000000000000000dfffffff00000d000000d00000d000000e00000c000000e000005b0000a70000008fccfa000000000110000000000000161000"],"E":[6,"000000000000000eeeeeeee00000c00c000c00000c00c000c00000c00c000c00000500300050000000000000000"],"F":[6,"066080000000001dfffffff00000e000a00000000e003b00000000e003b000000007003622000000005eece6100"],"G":[8,"00001442000000008ecbea0000006a00008700000c000000c00000c000600c00000d000c00c00000b000dbcc00000000030100000000000000000"],"H":[8,"000000001001000dfffffff000001006200000000000930000000000093000000001009300000000dfffffff00000100000000000000015520000"],"I":[4,"006000000600000e9aaaaae00000d344444c00000300000020000000000000000"],"J":[3,"00000000002f000effffffff6000000000000000001677610000"],"K":[7,"000000000000000eeeeeeee00000100870000000000acd200000001b703d6000000c50000aa00000400000050000000000000000"],"L":[6,"000000000000000dfffffff000001000000e000000000000f000000000000f000001011111800001f1dfffff000"],"M":[10,"000000000000000deefffff000009d60000000000003cc60000000000006ea00000000028d600000006da300000009d70000000000ceeeeeee00000000000400000000701d8e000"],"N":[8,"000000000000000dfffffff000007e3000000000000ac2000000000003e70000000000009d3000009aaaaadf00000422222210000000004400000"],"O":[9,"0000245200000001afdcfb2100009b00006a00000f000000e00000f000010d00000d000002f000005e6336e700000029eeb300000000900000000003efffffa000"],"P":[7,"000000000000000dfffffff00000e000d00000000e000e00000000b306b000000003efe00000c000000000012f000effffffff60"],"Q":[9,"0000244200000001aecbea1000009900007800000d000000c00000c000000d00000c000002dd40005c5336d51d000039dda3002000000000000000000000000000"],"R":[7,"000000000000000dfffffff00000e000b00000000d000d00000000a207ce50000002efc00bc000000000140200000004eece4000"],"S":[6,"0002300005000006dcb000e00000d00b100c00000e004a00d00000c000c8aa00000100003300000000000000000"],"T":[6,"00d000000000000e000000000000e477777700000e788888800000e000000000000e00000000000000113321000"],"U":[8,"000000000000000fffffea10000000000059000000000000c000000000000c000000000006a00000eeeeeeb000000100000000000000000000000"],"V":[7,"00c72000000000037dc61000000000018db500000000004be00000005aea40000009eb5000000000600000000000000000000000"],"W":[10,"00b84000000000046cfc73000000000006ef000000027cea2000008ed8100000000ae820000000000018ec7200000000004ef00000159dfb5000000ec7000000000010000111000"],"X":[6,"007000001a000009c3006d60000002c8b90000000005ed100000002b901c9100000d400005d0000010000001000"],"Y":[6,"00b4000000000004cc3000000000001da66600000002ad8990000019e6000000000d80000000000010015620000"],"Z":[6,"005000002800000c00007de00000c003ca0b00000c08d400c00000ec90000c00000b100000a0000000000000000"],"a":[6,"00000000600000000701d8e0000000c0530b0000000d0800b00000009ceaea00000000000100000000110000000"],"b":[7,"001111111100005fffffffd00000007000090000000d0000c0000000d0003e00000003dfff400000001000000000000bfffff000"],"c":[5,"000000110000000005fbae60000000e0000d0000000e0000d0000000b0000b0000010101111000"],"d":[7,"000001320000000006fbae80000000e0000d0000000d0000c000002296326900005eeeddeed000000000010000000003a6594000"],"e":[6,"000000220000000005eece50000000d0600d0000000d0910c0000000a8c10e00000000480050000000000000000"],"f":[4,"0000800000000008dfddddd00005b0c00000000066080000000001dfffffff000"],"g":[7,"000000110000000006fbae70760000e0000d0490000d0000c039000076336a0c50000cddeedc70001110000000005ffffffff000"],"h":[7,"001180000000005ffffffff00000006000000000000d000000000000e0111100000005cffff000000000110000000005eece6000"],"i":[3,"001010111100000f0dfffff00000000000000000000cfeeea000"],"j":[3,"001011111117900f0dffffffd100001000000000000ceeef9000"],"k":[6,"001110000000005ffffffff000000000a60000000001d7d700000000c5009c000000030451400000005eece6000"],"l":[3,"000000000000004feeeefee00000000000000000000e61d8f000"],"m":[10,"00001100110000000cfffff00000009000000000000d000000000000d5555500000004eaaaa0000000c000000000000e000000000000cb999900000000134440000000110000000"],"n":[7,"00001000000000000cfffff00000009100000000000d000000000000e0111100000005cffff000000000000000000005ebae5000"],"o":[7,"000000440000000005fbae60000000d0000d0000000e0000c0000000c3005d00000002affd100000001000000000000cffffd000"],"p":[7,"00001100000110000cfffffff90000a000080000000d0000c0000000e0003e00000004dfff4000001000230000000105eece6000"],"q":[7,"000002552000000006daad60000000d0000c0000000c0000c00000006632780220000ccccccccc00000000000000000000000000"],"r":[5,"00001000000000000bfffff00000008500000000000e00000000000050100000000005bbab6000"],"s":[5,"00001500060000000c9e00d0000000d0820c0000000e03d2e00000006006a30000000100000000"],"t":[3,"0000900000000003efffffa0000000b0000c00000009011190000000beecea000"],"u":[7,"00002000000000000ceeef9000000000000d000000000000c00000001222790000000deeeee00000000000000000000beeaea000"],"v":[6,"0000c81000000000026ec50000000000008f0000000005be700000009fb300000000060120000000005eece6000"],"w":[9,"0000b82000000000036bfb700000000001bf00000005aea400000000ed20000000000008ec700000000003bf00000009ee93000000006000000000000375573000"],"x":[6,"00005000070000000ba12b9000000005dd40000000019bc600000000d7007c00000003000030000000000000000"],"y":[6,"0000b60000018000027e920077000000019ddb00000003ad700000008eb300000000050120000000003ddbe4000"],"z":[5,"00005000180000000c005de0000000c09b1b0000000dc700c0000000a000090000000000000000"],"0":[6,"0001667620000006fb889e700000e000000d00000e000001e000006ea889e800000003675000000000600000000"],"1":[6,"0000000000000000b300000000008b01222200000cddddddd000000000000000000000000000000002000000000"],"2":[6,"120100001804000a50002df00000e0003e4e00000e005e30f000005ffc000f00000000000060000032000017000"],"3":[6,"003200001700000c303200e00000e008500d00000e01b801e000006ff6bae800000000003000000000000000000"],"4":[6,"0000005e3000000001abc000000004d50900000009d403c5300000aaabbfbb00000000007000000000000000000"],"5":[6,"000011001400000cfff100e00000e00c000c00000e00c000e00000d005eae900000000023100001400000000050"],"6":[6,"0000256500000001cece9e600000a70a000d00000e00d000d00000d00997bb00000000036400001400000000050"],"7":[6,"006000000000000c000000400000c00006cc00000c017da2000000d8d8000000000b40000000000000000000000"],"8":[6,"0002100650000007dd5b9a800000c00c700c00000c00b600c00000a8a8c47b00000153018800000000000000000"],"9":[6,"0003750000000007e9ba00a10000e000c00d00000e000d04d000005d8ccae200000003651000001400000000050"],".":[3,"0000000000000000000005f00000000000000000000000000000"],",":[3,"0000000003430000000003d60000000000000000000000000000"],":":[3,"00000000000000000f6005f10000004000130000000000010000"],";":[3,"00002100036700000db000d82000001000000000000000000000"],"!":[3,"001100000100000ffedba1e00000100000000000000000000000"],"?":[5,"008200000000000c000361900000c006c40700000a79c000000000145000000000000000000000"],"'":[2,"000000000000000ba7000000000072000000000"],"\"":[4,"004310000000000b9700000000003000000000000b97000000000000000000000"],"(":[3,"0000378852000004db8669d91000a10000003400000000000000"],")":[3,"0050000000240009c742359d3000017bcca50000000000000000"],"[":[4,"00000000000002eeeeeeeeeeb03a000000000c0120100001804000a60002df000"],"]":[4,"14000000000503b233333333d02cbcccccccca000000000000000000000000000"],"/":[4,"000000015b0000000049d930000028db400000000c60000000000000000000000"],"-":[4,"00000007000000000000c000000000000c0000000000001000000000000000000"],"+":[6,"0000005000000000000c000000000044d240000000088e780000000000c00000000000090000000000000000000"],"&":[8,"0000001540000003a71cac800000c58e700c00000d01db00d00000abd26b3b00000010008f30000000009d9a00000000060070000000000000000"],"*":[6,"000340000000000039270000000076db40000000075db3000000000291600000000034000000000000000000000"],"=":[6,"000005050000000000c0c0000000000c0c0000000000c0c0000000000c0c0000000000808000000000000000000"],"%":[9,"001575000000000b757a00000000c002b03b0000039ba4991000000008a2000000017b6798200000c50b413c00000000b435c00000000168710000000000000000"],"#":[7,"00004009000000000c02d6a0000069ebad300000062c00c040000002d8be9700000b8d00b0000000009005000000000000000000"],"@":[10,"00000354100000003c978c7000003c10000940000a22dbc62a0000c0c100b0c0000c0c01680c0000c0acbc5090000580000b00000006b99c5000000000110000000000000000000"],"_":[5,"00000000000c000000000000c000000000000c000000000000c000000000000b00000000000000"],"~":[6,"000003400000000000b000000000000c00000000000068000000000003c00000000000640000000000000000000"],"<":[6,"0000014000000000009c00000000002a63000000000930a000000002b00a1000000064003500000000000000000"],">":[6,"000420024000000039008400000000a00c00000000038560000000000ab00000000000350000000000000000000"]};
-var ffChatGlyphs = Object.keys(ffChatFont).map(function (chr) {
-	return { chr: chr, w: ffChatFont[chr][0], px: ffChatFont[chr][1].split("").map(function (c) { return parseInt(c, 16) / 15; }) };
-});
+function ffFontGlyphs(font) {
+	return Object.keys(font).map(function (chr) {
+		return { chr: chr, w: font[chr][0], px: font[chr][1].split("").map(function (c) { return parseInt(c, 16) / 15; }) };
+	});
+}
+var ffChatGlyphs = ffFontGlyphs(ffChatFont);
 var ffChatLineHeight = 13;
 var ffChatImgs = {};
 [
@@ -6746,18 +6749,23 @@ function ffFindChatAreas(img) {
 	return areas;
 }
 
-/** reads one line of text, base is the y of the lowest pixel row of a normal letter */
-function ffReadChatLine(buf, base) {
+/**
+ * reads one line of text, base is the y of the lowest pixel row of a normal letter
+ * glyphs and dark are only given for text that is not in the chat font, dark means dark text on a light background
+ */
+function ffReadChatLine(buf, base, glyphs, dark) {
+	glyphs = glyphs || ffChatGlyphs;
 	var w = buf.width, d = buf.data, rows = 13, top = base - 9;
 	var x, y, i, a;
 	var ink = new Float32Array(w * rows);
-	//text is brighter than the background, compare each part of the line with the background around it
+	//text stands out from the background, compare each part of the line with the background around it
 	for (var x0 = 0; x0 < w; x0 += 40) {
 		var x1 = Math.min(w, x0 + 40), vals = [];
 		for (x = x0; x < x1; x++) {
 			for (y = 0; y < rows; y++) {
 				i = (x + (top + y) * w) * 4;
-				vals.push(ink[x * rows + y] = Math.max(d[i], d[i + 1], d[i + 2]));
+				var light = Math.max(d[i], d[i + 1], d[i + 2]);
+				vals.push(ink[x * rows + y] = dark ? 255 - light : light);
 			}
 		}
 		vals.sort(function (p, q) { return p - q; });
@@ -6792,8 +6800,8 @@ function ffReadChatLine(buf, base) {
 			step(x, x + 2, c0 + 0.05 + empty[x] + empty[x + 1], " ");
 			step(x, x + 3, c0 + 0.05 + empty[x] + empty[x + 1] + empty[x + 2], " ");
 		}
-		for (var g = 0; g < ffChatGlyphs.length; g++) {
-			var glyph = ffChatGlyphs[g], sum = 0;
+		for (var g = 0; g < glyphs.length; g++) {
+			var glyph = glyphs[g], sum = 0;
 			for (var col = 0; col <= glyph.w && x + col < w; col++) {
 				i = (x + col) * rows; a = col * rows;
 				for (y = 0; y < rows; y++) { var diff = ink[i + y] - glyph.px[a + y]; sum += diff * diff; }
@@ -6985,6 +6993,88 @@ function ffPollChat() {
 	return reports;
 }
 
+/* ---------- the clue of the Fisherman ----------
+ * "You'll find turbulent bass at the river. They've been sighted far from the shore, so attach lots of weights to your line
+ * to reach them." The window is found by its title, the text is Noto Sans (12.5px) in the same format as ffChatFont */
+var ffDialogFont = {"A":[8,"000000016c0000000039eb60000016cdf20000009ea40f0000000dc610f000000004ae9f000000000017dd7200000000004af0000000000002000"],"B":[8,"00000000000000bbbbbbbbb0000f777f777f0000f000f000f0000f100f000f0000d504e303d00007fce6d8d80000046207b700000000000000000"],"C":[8,"0000132000000003cfffd5000003e93138f40000a8000007c0000e2000002e0000f1000001f0000d4000002d00006400000250000000000000000"],"D":[9,"00000000000000bbbbbbbbb0000f7777777f0000f0000000f0000f1000002e0000d4000005c00007c10002d700000bea9aea000000059a95000000000000000000"],"E":[7,"00000000000000bbbbbbbbb0000f777f777f0000f000f000f0000f000f000f0000f000f000f00007000300070000000000000000"],"F":[7,"00000000000000bbbbbbbbb0000f777f77770000f000f00000000f000f00000000f000f000000007000300000000000000000000"],"G":[9,"0000132000000003cfffd4000002e93128f4000099000008b0000d3000002e0000f100b001f0000e200f102e0000b600faabc00002100888840000000000000000"],"H":[10,"00000000000000bbbbbbbbb00007777f777700000000f000000000000f000000000000f000000000000f00000000ccccfcccc000055555555500000000000000000000000000000"],"I":[4,"05000000050000e6666666e0000fcccccccf0000a0000000a0000000000000000"],"J":[4,"00000000003e00cccccccccf70066666666530000000000000000000000000000"],"K":[8,"00000000000000bbbbbbbbb00007777e97770000000ae1000000001b9ae40000001c8007e700000d700003db000060000001a0000000000000000"],"L":[7,"00000000000000bbbbbbbbb000077777777f000000000001f000000000001f000000000001f00000000000070000000000000000"],"M":[12,"00000000000000bbbbbbbbb0000fc7555555000039ec6100000000005be93000000000028ed0000000005bd800000039ea40000006cd7200000000fc9999999000088888888800000000000000000000000000000"],"N":[10,"00000000000000bbbbbbbbb0000de6555555000019e6000000000004db2000000000019e6000000000004db200007777777ee000099999999900000000000000000000000000000"],"O":[10,"0000232000000005dfffd5000004f72127e40000b7000007b0000e2000002e0000e1000001f0000c5000005c00005e50005e5000007efefe7000000014541000000000000000000"],"P":[8,"00000000000000bbbbbbbbb0000f777f77770000f000f00000000e102d00000000b818a000000003efd2000000000020000000000000000000000"],"Q":[10,"0000232000000005dfffd5000004f72127e40000b7000007b0000e2000002e0000f1000001f3000c5000005ee4005e50005e56f0007efefe6006000014541000000000000000000"],"R":[8,"00000000000000bbbbbbbbb0000f777f77770000f000f00000000e101f60000000b818bcd5000004efd206eb00000120000190000000000000000"],"S":[7,"001200003300004efc1004c0000c61b8001e0000e103e001e0000e200c604c0000b6004ebe600002000037400000000000000000"],"T":[7,"0d000000000000f000000000000f000000000000fffffffff0000f333333330000f000000000000f000000000000100000000000"],"U":[10,"00000000000000cccccca5000005555557e5000000000005c000000000001e000000000002d00000000000a90000ddddddec1000055555530000000000000000000000000000000"],"V":[8,"0c7100000000006bfb5000000000027de94000000000038dd0000000016cea0000015bfc61000009ed82000000009400000000000000000000000"],"W":[12,"0b7200000000008bfd95100000000148cfc800000000048ee0000015aed8400000beb7200000000beb6200000000016aec83000000000158ed000000037bed900006aeea62000000c840000000000000000000000"],"X":[8,"06000000190000db20005d9000008e61ad400000003df90000000008dae50000003da104db20000e5000019e00001000000040000000000000000"],"Y":[7,"0b3000000000008e9100000000002ae8100000000003eeeee0000004cc544400003be6000000000e810000000000200000000000"],"Z":[7,"05000000270000f100006ef0000f1001ad4f0000f105e911f0000f19e4001f0000fda10001f0000c6000001e0000000000000000"],"a":[7,"00000004500000005205eda000000c20b21e000000e00c00e000000d30c0680000006fdfefb00000001344440000000000000000"],"b":[8,"0000000000000dddddddddd0004447c545c4000000d10001c000000e00000e000000b81018b0000002cfefc200000000242000000000000000000"],"c":[6,"00000242000000001bfefc2000000a91019a000000e10001e000000e10001e00000082000380000000000000000"],"d":[8,"00000242000000002cfefc2000000b81008b000000e00000e000000c20001d0004447c645c6000dddddddddd00000000000000000000000000000"],"e":[7,"00000242000000001bfffb1000000a81e09a000000e00e01e000000d20e00e0000006e9e03c00000004990230000000000000000"],"f":[4,"0008000000000168e999999000ac9e888888000e00d000000000c104000000000"],"g":[8,"00000242000000002cfefc2047000b81008b02d000e00000e00e000d20001d01e0005c545b85c9000dddddddc8100000000000000000000000000"],"h":[8,"0000000000000dddddddddd0004446c54444000000c200000000000e000000000000c8222220000003cfffff00000000000000000000000000000"],"i":[3,"0000000000000c50ddddddd00031044444440000000000000000"],"j":[3,"000000000001ec50dddddddde931044444444200000000000000"],"k":[7,"0000000000000dddddddddd000444445d54400000003de6000000003e43da1000000e4001ad00000030000070000000000000000"],"l":[3,"0000000000000dddddddddd00044444444440000000000000000"],"m":[12,"0000000000000000ddddddd0000005b54444000000d100000000000e100000000000bc777770000002ebaaaa000000a400000000000e000000000000d6100000000005efffff00000000122220000000000000000"],"n":[8,"0000000000000000ddddddd0000004c64444000000c200000000000e000000000000c8222220000003cfffff00000000000000000000000000000"],"o":[8,"00000242000000001cfefc1000000a91019a000000e10001e000000d10001d0000009a213b900000019fff9100000000020000000000000000000"],"p":[8,"0000000000000000dddddddddd0006c546c7444000c10002c000000e00000e000000b91019b0000002cfefc200000000242000000000000000000"],"q":[8,"00000242000000002cfefc2000000b81018b000000e00000e000000d20001d0000005c645c7444000dddddddddd00000000000000000000000000"],"r":[5,"0000000000000000ddddddd0000003d64444000000c400000000000f1000000000002000000000"],"s":[6,"00004200230000008de303c000000d17a00e000000e01e20e000000d309caa00000041007810000000000000000"],"t":[5,"000900000000007bfccccb3000055e55558d000000d00000e00000050000050000000000000000"],"u":[8,"0000000000000000ffffec3000000333338c000000000000e000000000002d00000033335c5000000eeeeeee00000000000000000000000000000"],"v":[7,"000c7100000000006cfa5000000000027ce800000000003af000000028dd82000000cfa400000000061000000000000000000000"],"w":[10,"000b7300000000007beea5100000000037cf0000000049dc8000000aeb7200000000dd84000000000038cea500000000005cf00000037bfc84000000ea620000000000000000000"],"x":[7,"0005000006000000e9101bd0000001ad6e8000000000bf9000000002cb4da1000000e70019e00000030000040000000000000000"],"y":[7,"000c61000000c0006ce930001e0000039ec66d700000003bfb50000027dd82000000cfa400000000061000000000000000000000"],"z":[6,"0004000017000000d0004df000000d009d4d000000d3da10d000000fe5000d00000082000080000000000000000"],".":[3,"0000000000000000000007f20000000000370000000000000000"],",":[3,"0000000002550000000008fc4000000000320000000000000000"],"'":[4,"000000000000046530000000007db900000000000000000000000000000000000"],"!":[5,"000000000000000000000010004eedccb47f200265433213700000000000000000000000000000"],"?":[7,"00000000000001d000000000004b0001735b1005a002d825b1002e66d6000000004bb50000000000000000000000000000000000"],"-":[4,"0000024000000000006a000000000006a00000000000580000000000000000000"]};
+var ffDialogGlyphs = ffFontGlyphs(ffDialogFont);
+var ffFishermanTitle = null;
+A1lib.imageDataFromUrl("data:image/png;base64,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").then(function (img) { ffFishermanTitle = img; });
+
+/** the text in the open Fisherman window, or "" */
+function ffReadFisherman(img) {
+	if (!img || !ffFishermanTitle) { return ""; }
+	var pos = ffFindSeeThrough(img, ffFishermanTitle, 200)[0];
+	if (!pos) { return ""; }
+	//the text is centered between the portrait and the right edge, above the continue button
+	var x = pos.x - 83, y = pos.y + 25, w = 358, h = 75;
+	if (x < 0 || x + w > img.width || y + h > img.height) { return ""; }
+	var buf = img.toData(x, y, w, h);
+	//the number of lines differs. The lowest row of the normal letters has a lot of dark pixels and the row below it almost none
+	var rows = [];
+	for (var a = 0; a < h; a++) {
+		rows[a] = 0;
+		for (var b = 0; b < w; b++) {
+			var i = (a * w + b) * 4;
+			if (Math.max(buf.data[i], buf.data[i + 1], buf.data[i + 2]) < 90) { rows[a]++; }
+		}
+	}
+	var lines = [];
+	for (var base = 9; base < h - 3; base++) {
+		if (rows[base] >= 6 && rows[base + 1] < rows[base] * 0.3) {
+			var line = ffReadChatLine(buf, base, ffDialogGlyphs, true);
+			if (line.chars && line.cost / line.chars < 1.3) { lines.push(line.text); }
+			base += 10;
+		}
+	}
+	return lines.join(" ");
+}
+
+/** the text of the Fisherman -> {fishtype, location, hook, dist or bait}, or null if it is not a clue. The numbers are the same as in ffParseChat */
+function ffParseFisherman(text) {
+	//an m can look like rn
+	var normalize = function (str) { return ffChatNormalize(str).replace(/rn/g, "m"); };
+	var msg = normalize(text).replace(/[^a-z]+/g, " ");
+	//every clue starts with the fish and its location, what follows is about the tackle
+	var m = msg.match(new RegExp("\\b(" + fishtypes.map(normalize).join("|") + ")s? (?:\\w+ ){0,3}?(" + ["dock"].concat(locations.slice(1)).map(normalize).join("|") + ")s?\\b(.*)$"));
+	if (!m) { return null; }
+	var r = {
+		fishtype: fishtypes.map(normalize).indexOf(m[1]),
+		location: Math.max(0, locations.map(normalize).indexOf(m[2]))
+	};
+	var rest = m[3];
+	//the words are normalized in the same way as the text
+	var has = function (words) { return words.split("|").some(function (w) { return (" " + rest).indexOf(" " + normalize(w)) != -1; }); };
+	var options = [];
+	var option = function (type, value, ok) { if (ok) { options.push([type, value]); } };
+	if (has("shore|weight")) {
+		//"not too far from the shore" is not far
+		var medium = has("not too far|fair distance|few");
+		option("dist", 1, !medium && has("close|much"));
+		option("dist", 2, medium);
+		option("dist", 3, !medium && has("far|lots"));
+	}
+	else if (has("wriggling|leaping|fluttering|shellfish")) {
+		option("bait", 1, has("wriggling") && has("red"));
+		option("bait", 2, has("wriggling") && has("brown"));
+		option("bait", 3, has("leaping") && has("brown"));
+		option("bait", 4, has("leaping") && has("green"));
+		option("bait", 5, has("fluttering") && has("green"));
+		option("bait", 6, has("fluttering") && has("grey|gray"));
+		option("bait", 7, has("shellfish") && has("grey|gray"));
+		option("bait", 8, has("shellfish") && has("red"));
+	}
+	else {
+		option("hook", 1, has("normal"));
+		option("hook", 2, has("small"));
+		option("hook", 3, has("double|nibble"));
+		option("hook", 4, has("wide"));
+		option("hook", 5, has("metal"));
+	}
+	if (options.length == 1) { r[options[0][0]] = options[0][1]; }
+	return r;
+}
+
 var autoread = true;
 function start() {
 	A1lib.identifyApp("appconfig.json");
@@ -7089,6 +7179,30 @@ function trackmode() {
 			drawall();
 		}
 	}
+	//the clue in the Fisherman window is always right, so it replaces what was there. It is used only once, so that it can still be changed in the Hints tab
+	var fisherman = { last: "", used: "" };
+	var readFisherman = function (img, once) {
+		var text = ffReadFisherman(img);
+		//a text that was only partly understood has to be read the same twice
+		var stable = once || text == fisherman.last;
+		fisherman.last = text;
+		if (!text || text == fisherman.used) { return; }
+		var r = ffParseFisherman(text);
+		var type = r && ["hook", "dist", "bait"].filter(function (t) { return t in r; })[0];
+		if (!type && !stable) { return; }
+		fisherman.used = text;
+		qw("Fisherman: " + text, r);
+		if (!r) { return; }
+		fishknown[r.fishtype].location = r.location;
+		fishknown[r.fishtype].fromchat = false;
+		if (type) {
+			hints[r.fishtype][type] = r[type];
+			hints[r.fishtype].fromchat[type] = false;
+		}
+		calcHintProbs();
+		suggestTackle();
+		drawall();
+	}
 	//the catch list of the previous game can stay on screen after a reset, make sure it isn't read again
 	var ignoreOldCatches = function () {
 		var old = hist.concat(rejectedCatches);
@@ -7113,6 +7227,7 @@ function trackmode() {
 		setInterval(tryRead, 400);
 		setInterval(function () { ffUpdateCounters(A1lib.captureHoldFullRs()); }, 1500);
 		setInterval(function () { addChatReports(ffPollChat()); }, 1000);
+		setInterval(function () { readFisherman(A1lib.captureHoldFullRs()); }, 700);
 	}
 
 	var clickFishCombo = function (fishtype) {
@@ -7137,7 +7252,7 @@ function trackmode() {
 			])]),
 			eldiv({ style: "display:flex;" }, [
 				//eldiv("menubutton nisbutton2", { onclick: toggleSuggest.b() }, [suggestEnabled ? "Disable guide" : "Enable guide"]),
-				eldiv("menubutton nisbutton2", { onclick: clickReadLocations.b(), title: "Open the Ratings window in game first, then press this" }, ["Read locations"]),
+				eldiv("menubutton nisbutton2", { onclick: clickReadLocations.b(), title: "Reads the fish locations. Open the Ratings window in game first, then press this" }, ["Read Ratings window"]),
 				eldiv("menubutton nisbutton2", { onclick: clickReset, title: "Start over for a new game" }, ["Reset"])
 			])
 		);
@@ -7277,11 +7392,9 @@ function trackmode() {
 
 	var getFishOrder = function () {
 		var order = [0, 1, 2, 3, 4, 5];
-		order.sort(function (a, b) {
-			if (fishknown[a].location == -1) { return 1; }
-			if (fishknown[b].location == -1) { return -1; }
-			return fishknown[a].location - fishknown[b].location;
-		});
+		//unknown locations last
+		var place = function (a) { return fishknown[a].location == -1 ? locations.length : fishknown[a].location; };
+		order.sort(function (a, b) { return place(a) - place(b) || a - b; });
 		return order;
 	}
 
@@ -7458,22 +7571,11 @@ function trackmode() {
 		var fishtype = (hist.length != 0 ? hist[hist.length - 1].fishtype : -1);
 		if (fishtype == -1 || (fishknown[fishtype].fished)) {
 			var incompletes = [];
-			var locs = locations.map(function (a, b) { return b; });
 			for (var a in fishtypes) {
 				if (fishknown[a].hook == -1 || fishknown[a].dist == -1 || fishknown[a].bait == -1) {
 					incompletes.push(+a);
 				}
-				else {
-					var i = locs.indexOf(fishknown[a].location);
-					if (i != -1) { locs.splice(i, 1); }
-				}
 			}
-
-			incompletes = incompletes.sort(function (a, b) {
-				if (fishknown[a].location == -1) { return 1; }
-				if (fishknown[b].location == -1) { return -1; }
-				return fishknown[a].location - fishknown[b].location;
-			});
 
 			if (incompletes.length == 0) {
 				elput(els.suggested, eldiv(["All fish have been found, total moves: " + hist.length]));
@@ -7485,9 +7587,22 @@ function trackmode() {
 				return;
 			}
 			else {
-				targetfish = incompletes[0];
-				if (fishknown[targetfish].location != -1) { targetlocation = fishknown[targetfish].location; }
-				else { targetlocation = (6 - incompletes.length) % 4; }
+				//always go round in the order Docks, Lake, River, Beach, starting at Docks and skipping places with nothing left to find
+				var here = (hist.length != 0 ? hist[hist.length - 1].location : 0);
+				var unknown = incompletes.filter(function (f) { return fishknown[f].location == -1; });
+				targetfish = -1;
+				for (var a = 0; a < locations.length && targetfish == -1; a++) {
+					var loc = (here + a) % locations.length;
+					var fishhere = incompletes.filter(function (f) { return fishknown[f].location == loc; });
+					//every place has at least one fish, so if none is known here it has to be one of the unknown ones
+					if (!fishhere.length && !fishknown.some(function (f) { return f.location == loc; })) { fishhere = unknown; }
+					if (fishhere.length) { targetfish = fishhere[0]; targetlocation = loc; }
+				}
+				//the fish that are left can be anywhere
+				if (targetfish == -1) {
+					targetfish = unknown[0];
+					targetlocation = (hist.length != 0 ? (here + 1) % locations.length : 0);
+				}
 			}
 		}
 		else {
@@ -7613,7 +7728,7 @@ function trackmode() {
 				eldiv(":th", ["Bait"])
 			])]),
 			eldiv({ style: "display:flex" }, [
-				eldiv("menubutton nisbutton2", { onclick: clickReadLocations.b() }, ["Read locations from screen"]),
+				eldiv("menubutton nisbutton2", { onclick: clickReadLocations.b(), title: "Reads the fish locations. Open the Ratings window in game first, then press this" }, ["Read Ratings window"]),
 				eldiv("menubutton nisbutton2", { onclick: openHints }, ["How do I get hints?"]),
 				eldiv("menubutton nisbutton2", { onclick: toggleChat, title: "Use what players report in the chat, like 'trout lake' or 'bass far'" }, ["Read chat: " + (ffChat.on ? "on" : "off")]),
 			])
@@ -7634,7 +7749,7 @@ function trackmode() {
 
 	var clickReadLocations = function (img, ignoreRrror) {
 		if (!img && !window.alt1) {
-			showMessagePanel("Read locations", [
+			showMessagePanel("Read Ratings window", [
 				"Paste a screenshot with the discovered species interface to set the locations of the fish.",
 				"You can press ctrl-V anywhere with the app selected to paste the screenshot."
 			]);
@@ -7644,9 +7759,9 @@ function trackmode() {
 		if (!img) { img = A1lib.captureHoldFullRs(); }
 		if (!r.find(img)) {
 			if (!ignoreRrror) {
-				showMessagePanel("Could not find the interface", [
-					"Make sure the Discovered Ratings window is open and fully visible on your screen, then press the button again.",
-					"The 'Ratings' button in-game opens this window."
+				showMessagePanel("Could not find the Ratings window", [
+					"This button reads the fish locations from the Discovered Ratings window. Open it with the 'Ratings' button in-game, make sure nothing covers it, then press the button again.",
+					ffChat.on ? "You don't need this button for the chat. New messages like 'trout lake' are read automatically." : "Reading the chat is turned off. You can turn it on in the Hints tab."
 				]);
 			}
 			return;
@@ -7744,6 +7859,7 @@ function trackmode() {
 		viewFish = -1;
 		lastSuggest = null;
 		rejectedCatches = [];
+		fisherman.used = "";
 		for (var a = 0; a < fishtypes.length; a++) {
 			hints[a] = { hook: 0, dist: 0, bait: 0, fromchat: {} };
 			fishinfo[a] = [];
@@ -7762,11 +7878,12 @@ function trackmode() {
 	}
 
 	A1lib.PasteInput.listen(function (image) {
-		var img = new ImgRefCtx(image, new Rect(0, 0, image.width, image.height));
-		clickReadLocations(img, true);
-		tryRead(img);
-		ffUpdateCounters(img);
-		addChatReports(ffReadChatOnce(img));
+		//image is an ImgRefCtx already
+		clickReadLocations(image, true);
+		tryRead(image);
+		ffUpdateCounters(image);
+		addChatReports(ffReadChatOnce(image));
+		readFisherman(image, true);
 	});
 	reset();
 	toggleSuggest(true);
