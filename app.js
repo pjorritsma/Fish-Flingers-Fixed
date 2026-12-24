@@ -5700,6 +5700,42 @@ FFDiscoveredReader.matchWord = function (imgdata, keys) {
 FFDiscoveredReader.img = null;
 A1lib.imageDataFromUrl("ffdiscoveredanchor.data.png").then(q => FFDiscoveredReader.img = q);
 
+/**
+ * The game can draw windows with a see-through background. These functions compare only the solid (bright) pixels of
+ * an anchor image, and check that the dark pixels are still darker than that.
+ */
+function ffSolidPart(needle, minbright) {
+	if (!needle.solidpart) {
+		var part = new ImageData(needle.width, needle.height);
+		for (var i = 0; i < needle.data.length; i += 4) {
+			for (var c = 0; c < 3; c++) { part.data[i + c] = needle.data[i + c]; }
+			part.data[i + 3] = needle.data[i + 3] && Math.max(needle.data[i], needle.data[i + 1], needle.data[i + 2]) >= minbright ? 255 : 0;
+		}
+		needle.solidpart = part;
+	}
+	return needle.solidpart;
+}
+function ffMatchSeeThrough(img, needle, minbright, x, y) {
+	var part = ffSolidPart(needle, minbright), d;
+	try { d = img.toData(x, y, needle.width, needle.height).data; }
+	catch (e) { return false; }
+	var good = 0, solid = 0, bright = 0, dark = 0, ndark = 0;
+	for (var i = 0; i < d.length; i += 4) {
+		if (!needle.data[i + 3]) { continue; }
+		var light = Math.max(d[i], d[i + 1], d[i + 2]);
+		if (part.data[i + 3]) {
+			solid++;
+			bright += light;
+			if (Math.abs(d[i] - part.data[i]) <= 40 && Math.abs(d[i + 1] - part.data[i + 1]) <= 40 && Math.abs(d[i + 2] - part.data[i + 2]) <= 40) { good++; }
+		}
+		else if (Math.max(needle.data[i], needle.data[i + 1], needle.data[i + 2]) < 45) { dark += light; ndark++; }
+	}
+	return good / solid >= 0.85 && dark / ndark < bright / solid * 0.75;
+}
+function ffFindSeeThrough(img, needle, minbright) {
+	return A1lib.findSubimage(img, ffSolidPart(needle, minbright)).filter(function (p) { return ffMatchSeeThrough(img, needle, minbright, p.x, p.y); });
+}
+
 function FFDiscoveredReader() {
 	this.pos = null;
 	/**
@@ -5711,27 +5747,9 @@ function FFDiscoveredReader() {
 		if (!img) { img = A1lib.captureHoldFullRs(); }
 		if (!img) { return false; }
 		var poslist = A1lib.findSubimage(img, FFDiscoveredReader.img);
-		if (!poslist.length) { poslist = this.findTransparent(img); }
+		if (!poslist.length) { poslist = ffFindSeeThrough(img, FFDiscoveredReader.img, 225); }
 		this.pos = poslist.length ? poslist[0] : null;
 		return !!this.pos;
-	}
-	/** the game can draw windows with a see-through background, so compare only the solid parts of the title letters */
-	this.findTransparent = function (img) {
-		var full = FFDiscoveredReader.img, letters = FFDiscoveredReader.letters;
-		var solid = function (i) { return Math.abs(full.data[i] - 240) + Math.abs(full.data[i + 1] - 190) + Math.abs(full.data[i + 2] - 121) <= 30; };
-		if (!letters) {
-			letters = FFDiscoveredReader.letters = new ImageData(full.width, full.height);
-			for (var i = 0; i < full.data.length; i += 4) {
-				for (var c = 0; c < 3; c++) { letters.data[i + c] = full.data[i + c]; }
-				letters.data[i + 3] = solid(i) ? 255 : 0;
-			}
-		}
-		return A1lib.findSubimage(img, letters).filter(function (p) {
-			//the area around the letters has to be darker, otherwise it is just something with the same colour
-			var d = img.toData(p.x, p.y, full.width, full.height).data, sum = 0, n = 0;
-			for (var i = 0; i < d.length; i += 4) { if (full.data[i] < 45) { sum += d[i]; n++; } }
-			return sum / n < 160;
-		});
 	}
 	/**
 	 * Reads species and habitat of the six rows. Positions are relative to the title text.
@@ -5777,10 +5795,16 @@ function FFMenuReader() {
 		if (!img) { img = A1lib.captureHoldFullRs(); }
 		if (!img) { return false; }
 
+		var minfit = 3;
 		// New tackle interface (rounded gold-bordered buttons).
 		// The bait buttons are used to locate the panel; the selected bait button does not match,
 		// so 7 of the 8 are expected. The Cast button is not required.
 		var baitbutton = A1lib.findSubimage(img, FFMenuReader.baitbutton);
+		if (baitbutton.length < 3) {
+			//see-through panel: only the gold edge of the buttons. Other buttons can have the same edge, so more of them have to fit
+			baitbutton = ffFindSeeThrough(img, FFMenuReader.baitbutton, 70);
+			minfit = 5;
+		}
 		if (baitbutton.length < 3) { qw("tackle panel: only " + baitbutton.length + " bait buttons matched"); return false; }
 
 		// The matched buttons sit on a fixed grid (top row / bottom row, 4 columns). Some buttons never match
@@ -5814,7 +5838,7 @@ function FFMenuReader() {
 				}
 			}
 		}
-		if (!best || bestfit < 3) { qw("tackle panel: bait buttons did not fit the grid"); return false; }
+		if (!best || bestfit < minfit) { qw("tackle panel: bait buttons did not fit the grid"); return false; }
 
 		// The panel rarely moves, so be sticky: while the known position still explains almost as many
 		// buttons as the best candidate, keep it. A different position has to win twice in a row
@@ -5857,6 +5881,7 @@ function FFLastReader() {
 		if (!img) { img = A1lib.captureHoldFullRs(); }
 
 		var poslist = A1lib.findSubimage(img, FFLastReader.img);
+		if (poslist.length == 0) { poslist = ffFindSeeThrough(img, FFLastReader.img, 215); }
 		if (poslist.length == 0) { return false; }
 		this.pos = poslist[0];
 		return true;
@@ -5881,7 +5906,7 @@ function FFLastReader() {
 				bad++;
 			}
 		}
-		return bad / total <= 0.15;
+		return bad / total <= 0.15 || ffMatchSeeThrough(img, FFLastReader.img, 215, this.pos.x, this.pos.y);
 	}
 
 	/**
@@ -5916,29 +5941,57 @@ function FFLastReader() {
 			"Crayfish": [9103, 8405, 7954],
 			"Shrimp": [13146, 9442, 7790],
 		};
+		var coldiff = function (r, g, b, col) { return Math.abs(r - col[0]) + Math.abs(g - col[1]) + Math.abs(b - col[2]); };
+		var data = buffer.data;
+		//background of this row, next to the icon. When the window is see-through this is not the normal row colour
+		var emptyrow = colsets["Error"].map(function (c) { return c / 256; });
+		var bg = [0, 1, 2].map(function (c) {
+			var vals = [];
+			for (var y = 0; y < 16; y++) {
+				for (var x = 0; x < 12; x++) { vals.push(data[buffer.pixelOffset(174 + x, y) + c], data[buffer.pixelOffset(206 + x, y) + c]); }
+			}
+			return vals.sort(function (p, q) { return p - q; })[vals.length >> 1];
+		});
 		var colsum = [0, 0, 0];
+		var bgsum = [0, 0, 0];
+		var nbg = 0;
 		for (var x = 0; x < 16; x++) {
 			for (var y = 0; y < 16; y++) {
 				var i = buffer.pixelOffset(188 + x, y);
-				colsum[0] += buffer.data[i + 0];
-				colsum[1] += buffer.data[i + 1];
-				colsum[2] += buffer.data[i + 2];
+				var isbg = coldiff(data[i], data[i + 1], data[i + 2], bg) < 45;
+				if (isbg) { nbg++; }
+				for (var c = 0; c < 3; c++) {
+					colsum[c] += data[i + c];
+					if (isbg) { bgsum[c] += data[i + c]; }
+				}
 			}
 		}
 
-		var getbest = function (colsets) {
-			var bestscore = 2200;
-			var best = "Error";
+		var best = "Error";
+		var bgdiff = coldiff(bg[0], bg[1], bg[2], emptyrow);
+		if (bgdiff > 12) {
+			//a different background adds the same colour once for every background pixel. The soft edges of the icon count
+			//partly and parts of the icon can look like the background, so the exact number is not known: use the bait that needs the least other change to explain the colours
+			var shift = [0, 1, 2].map(function (c) { return (nbg > 40 ? bgsum[c] / nbg : bg[c]) - emptyrow[c]; });
+			var first = Infinity, second = Infinity;
 			for (var a in colsets) {
-				var d = Math.abs(colsets[a][0] - colsum[0]) + Math.abs(colsets[a][1] - colsum[1]) + Math.abs(colsets[a][2] - colsum[2]);
-				if (d < bestscore) {
-					bestscore = d;
-					best = a;
+				var score = Infinity;
+				for (var n = Math.max(0, nbg - 60); n <= Math.min(256, nbg + 80); n += 2) {
+					score = Math.min(score, coldiff(colsum[0] - n * shift[0], colsum[1] - n * shift[1], colsum[2] - n * shift[2], colsets[a]));
 				}
+				if (score < first) { second = first; first = score; best = a; }
+				else if (score < second) { second = score; }
 			}
-			return best;
-		};
-		var best = getbest(colsets);
+			//rather no result than a wrong one
+			if (first > 1100 || second - first < 700) { best = "Error"; }
+		}
+		if (best == "Error" && bgdiff < 40) {
+			var bestscore = 2200;
+			for (var a in colsets) {
+				var d = coldiff(colsum[0], colsum[1], colsum[2], colsets[a]);
+				if (d < bestscore) { bestscore = d; best = a; }
+			}
+		}
 
 		r.bait = best;
 
