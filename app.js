@@ -6527,6 +6527,7 @@ function trackmode() {
 	var targetlocation = -1;
 	var viewFish = -1;//species whose finished combo is shown on the panel (clicked in the overview)
 	var lastSuggest = null;
+	var rejectedCatch = null;//last catch that was ignored because it contradicts the earlier ones
 
 	var autoread = true;
 	var lastfind = 0;
@@ -6820,23 +6821,37 @@ function trackmode() {
 	var pushcatch = function (catchobj) {
 		for (var a in hist) { if (fishEquals(catchobj, hist[a])) { console.log("Duplicate fish ignored"); return; } }
 
+		//all the combos that would give the observed percentage
+		var remaining = fishinfo[catchobj.fishtype].filter(function (a) {
+			return catchobj.score == fishScore(catchobj, a[0], a[1], a[2]);
+		});
+		if (remaining.length == 0) {
+			//no combo fits: this catch or an earlier one was misread. The same row is read again on every poll, so only report it once
+			if (rejectedCatch && fishEquals(catchobj, rejectedCatch)) { return; }
+			rejectedCatch = catchobj;
+			qw("catch contradicts earlier catches, ignored", catchobj);
+			showMessagePanel("Catch ignored", [
+				"The last catch (" + fishtypes[catchobj.fishtype] + ", " + percentages[catchobj.score] + "%) does not match the earlier catches, so it was not used.",
+				"If this keeps happening an earlier catch was probably misread. Press Reset to start over."
+			]);
+			return;
+		}
+
 		hist.push(catchobj);
 		fishknown[catchobj.fishtype].location = catchobj.location;
 		if (catchobj.score == percentages.indexOf("100")) {
 			fishknown[catchobj.fishtype].fished = true;
 		}
 
-		//remove all the combos that don't give the observed percentage
-		fishinfo[catchobj.fishtype] = fishinfo[catchobj.fishtype].filter(function (a) {
-			return catchobj.score == fishScore(catchobj, a[0], a[1], a[2]);
-		});
+		fishinfo[catchobj.fishtype] = remaining;
 		//remove combos from other fish at the same habitat that have a higher score
 		for (var a in fishknown) {
 			if (a == catchobj.fishtype) { continue; }
 			if (fishknown[a].location != catchobj.location) { continue; }
-			fishinfo[a] = fishinfo[a].filter(function (a) {
+			var left = fishinfo[a].filter(function (a) {
 				return catchobj.score >= fishScore(catchobj, a[0], a[1], a[2]);
 			});
+			if (left.length) { fishinfo[a] = left; }//never rule out every combo
 		}
 
 		//draw new catch row
@@ -6882,7 +6897,7 @@ function trackmode() {
 			var incompletes = [];
 			var locs = locations.map(function (a, b) { return b; });
 			for (var a in fishtypes) {
-				if (fishknown[a].bait == -1 || fishknown[a].dist == -1 || fishknown[a].bait == -1) {
+				if (fishknown[a].hook == -1 || fishknown[a].dist == -1 || fishknown[a].bait == -1) {
 					incompletes.push(+a);
 				}
 				else {
@@ -6935,6 +6950,15 @@ function trackmode() {
 		//qw("Dist amounts", distscores);
 		//qw("Bait amounts", baitscores);
 
+		//conflicting hints can give every remaining combo a probability of 0, ignore the hints in that case
+		var useprobs = info.some(function (a) { return probs[0][a[0]] * probs[1][a[1]] * probs[2][a[2]] > 0; });
+		//repeating a combo at the same habitat gives the same catch again and no new information
+		var alreadyTried = function (hook, dist, bait) {
+			return info.length > 1 && hist.some(function (h) {
+				return h.location == targetlocation && h.hook == hook && h.dist == dist && h.bait == bait;
+			});
+		};
+
 		var best = Infinity;
 		var bestscores = null;
 		var bestdivider = 0;
@@ -6947,14 +6971,14 @@ function trackmode() {
 					var probsum = 0;
 					for (var a = info.length - 1; a >= 0; a--) {
 						var rating = fastFishScore(hook, dist, bait, info[a][0], info[a][1], info[a][2]);
-						var prob = probs[0][info[a][0]] * probs[1][info[a][1]] * probs[2][info[a][2]];
+						var prob = useprobs ? probs[0][info[a][0]] * probs[1][info[a][1]] * probs[2][info[a][2]] : 1;
 						scores[rating] += prob;
 						ratingsum += rating * prob;
 						probsum += prob;
 					}
 					var divider = 1 + (ratingsum / probsum);
 					var score = Math.max.apply(null, scores) / divider;
-					if (score < best) {
+					if (score < best && !alreadyTried(hook, dist, bait)) {
 						best = score;
 						bestscores = scores;
 						bestdivider = divider;
@@ -6986,7 +7010,8 @@ function trackmode() {
 	var removeCombos = function (tackleindex, tacklevalue, fishtype) {
 		for (var a in fishinfo) {
 			if (a == fishtype) { continue; }
-			fishinfo[a] = fishinfo[a].filter(function (a) { return a[tackleindex] != tacklevalue });
+			var left = fishinfo[a].filter(function (a) { return a[tackleindex] != tacklevalue });
+			if (left.length) { fishinfo[a] = left; }//never rule out every combo
 		}
 	}
 
@@ -7143,6 +7168,7 @@ function trackmode() {
 		targetlocation = -1;
 		viewFish = -1;
 		lastSuggest = null;
+		rejectedCatch = null;
 		for (var a = 0; a < fishtypes.length; a++) {
 			hints[a] = { hook: 0, dist: 0, bait: 0 };
 			fishinfo[a] = [];
@@ -7324,7 +7350,7 @@ function convertReadOutput(obj) {
 	fish.fishtype = fishtypes.indexOf(obj.fishtype);
 	fish.score = percentages.indexOf(obj.score);
 	fish.weight = obj.weight;
-	if (fish.hook == -1 || fish.dist == -1 || fish.bait == -1 || fish.location == -1 || fish.score == -1 || fish.weight == -1) {
+	if (fish.hook == -1 || fish.dist == -1 || fish.bait == -1 || fish.location == -1 || fish.fishtype == -1 || fish.score == -1 || fish.weight == -1) {
 		return null;
 	}
 	return fish;

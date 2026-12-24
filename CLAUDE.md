@@ -1,0 +1,60 @@
+# CLAUDE.md
+
+This file provides guidance to Claude Code (claude.ai/code) when working with code in this repository.
+
+## What this is
+
+A plugin for the [Alt1 Toolkit](https://runeapps.org/alt1) (RuneScape 3) that solves the Fish Flingers minigame. It reads the game window by pixel matching, works out the right hook / weights / bait for each of the six fish, and draws the suggestion as an overlay on the game's tackle panel. It is a patched version of an older app, updated to match the game's newer interface.
+
+It is a static site: no build step, package manager, linter or automated tests. `app.js` is the source, edited by hand, even though parts of it look like bundler output.
+
+## Commands
+
+Serve over HTTP (from `file://`, the reference images cannot be read back as pixels):
+
+```
+python -m http.server 8000
+```
+
+- `http://localhost:8000/index.html?test&hist`: simulator, works in a normal browser without Alt1. It generates a random solution (printed to the console) and adds a "Test Catch" button; each click feeds the current suggestion back in as a scored catch. Keep clicking until the bar says "All fish have been found". `hist` shows the catch history table.
+- `http://localhost:8000/index.html`: the real app. In Alt1, open this URL in the built-in browser to add it. Without Alt1, paste a game screenshot (Ctrl+V) to exercise the screen readers.
+- `node --check app.js`: syntax check.
+
+The simulator covers only the solver and UI. Screen reading needs a pasted screenshot, and the overlay needs Alt1 with the game running.
+
+## Releasing a change
+
+The cache-busting version `?v=N` appears in two places that must be bumped together: `appUrl` in `appconfig.json` and the `app.js` script tag in `index.html`.
+
+## Layout of app.js
+
+Several scripts concatenated into one file, separated by `/* ==== name ==== */` banners (`grep -n "=====" app.js`):
+
+1. Vendored: Alt1 base library (`A1lib`), Alt1 OCR and its font data, and `runeappslib.js` (DOM and utility helpers). `openHints` and `showMessagePanel` are app-specific additions inside the `runeappslib.js` section.
+2. `ffreader.js`: screen readers.
+3. `scripts.js`: game data, solver, UI, overlay and simulator.
+
+Some lines are tens of thousands of characters long (font and template data), so read by line range and cut long lines.
+
+Helpers used throughout: `eldiv("class:tag/type", attrs, children)` builds DOM, `elput` replaces an element's content, `fn.b(args)` is a custom `Function.prototype` binder, `qw` is `console.log`.
+
+## How it works
+
+**Readers.** Each finds an anchor image on screen, then reads at hardcoded pixel offsets from it:
+
+- `FFLastReader` (`lastimg.data.png`): the catch list. Text is read by `readDgfontString`, a pixel decision tree; bait is identified by summed icon colour.
+- `FFDiscoveredReader` (`ffdiscoveredanchor.data.png`): species and habitats from the Discovered Ratings window, matched against `FFWordTemplates` because the new font does not work with the OCR.
+- `FFMenuReader` (`baitbutton.data.png`): locates the tackle panel by fitting matched bait buttons to the known 4x2 grid. It only provides a position.
+- `ffReadStats` (in `scripts.js`, anchor and digits inlined): big fish and assist counters.
+
+When a game update breaks reading, the anchor images, offsets, colours and templates are what need redoing. `index.html` waits for the anchor images to load before calling `start()`.
+
+**Solver** (inside the `trackmode()` closure). Each fish has a unique hook, weight and bait. `fishinfo[fish]` holds its remaining `[hook, dist, bait]` combos, and `fishknown[fish]` the confirmed values.
+
+- A catch scores 2 per exact match and 1 per related item (`rel` in the `hooks` / `dists` / `baits` tables), giving 0-6, an index into `percentages`.
+- `pushcatch` drops combos inconsistent with the observed score, and also narrows other fish at the same habitat, since the best-scoring fish there is the one caught. `findCombos` confirms values and removes them from the other fish. A catch that no remaining combo can explain is rejected as a misread, so a candidate list never becomes empty.
+- `calcHintProbs` turns the Hints tab into probabilities; `suggestTackle` picks the combo with the best expected split of the remaining candidates.
+
+Everything refers to locations, fish and tackle by array index. Reordering those tables breaks the `rel` lists, the `*hints` tables and the overlay position arrays in `paintTackleOverlay`. The code calls weights `dist`.
+
+**Loops** (Alt1 only): the catch list is polled every 400 ms, the stats box every 1.5 s, and the overlay is redrawn every second with a 4 s lifetime so it follows the panel and disappears when the panel closes.
