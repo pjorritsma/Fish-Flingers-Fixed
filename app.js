@@ -6527,24 +6527,75 @@ function trackmode() {
 	var targetlocation = -1;
 	var viewFish = -1;//species whose finished combo is shown on the panel (clicked in the overview)
 	var lastSuggest = null;
-	var rejectedCatch = null;//last catch that was ignored because it contradicts the earlier ones
+	var rejectedCatches = [];//catches that were not used because they contradict the earlier ones
 
 	var autoread = true;
 	var lastfind = 0;
 	var reader = new FFLastReader();
+	var lastSeen = {};//keys of the catches in the previous screen read
+	var ignored = {};//keys of catches that belong to a game before the last reset
+	//the weight is part of the key, so the same catch in a new game is not mistaken for an old one
+	var catchKey = function (f) {
+		return [f.location, f.fishtype, f.score, f.hook, f.dist, f.bait, f.weight].join(",");
+	}
+	//returns the readable catches in the visible list, oldest first, or null if the list is not visible
+	var readCatches = function (img) {
+		var rows = reader.readRows(img);
+		return rows && rows.map(function (row) { return convertReadOutput(row); }).filter(function (f) { return f; });
+	}
+	//called without img to read the live game, or with a pasted screenshot
 	var tryRead = function (img) {
 		if (!autoread) { return; }
-		if (!img) { img = A1lib.captureHoldFullRs(); }
-		var fish = convertReadOutput(reader.read(img));
-		if (!fish) {
-			if (lastfind + 1000 * 5 > Date.now()) { return; }
-			else { lastfind = Date.now(); }
+		var live = !img;
+		if (live) { img = A1lib.captureHoldFullRs(); }
+		var fish = readCatches(img);
+		if (!fish || !fish.length) {
+			if (live && lastfind + 1000 * 5 > Date.now()) { lastSeen = {}; return; }
+			lastfind = Date.now();
 			reader.find(img);
 			if (!reader.pos) { qw("failed to find interface"); return; }
-			fish = convertReadOutput(reader.read(img));
-			if (!fish) { qw("failed to read fish from interface"); return; }
+			fish = readCatches(img);
+			if (!fish || !fish.length) { lastSeen = {}; qw("failed to read fish from interface"); return; }
 		}
-		if (fish != null) { pushcatch(fish); }
+		if (live) {
+			//only use rows that read the same twice in a row, so a half drawn or covered row is not used
+			var seen = {};
+			fish = fish.filter(function (f) {
+				var key = catchKey(f);
+				seen[key] = true;
+				return lastSeen[key] && !ignored[key];
+			});
+			lastSeen = seen;
+		}
+		addCatches(fish);
+	}
+	//adds the catches that are not known yet, list is oldest first
+	var addCatches = function (list) {
+		var added = false;
+		list.forEach(function (f) { if (pushcatch(f, true)) { added = true; } });
+		if (!added) { return; }
+		//the last entry of hist is used as the current location, so keep the newest visible catch there
+		//even when an older row became readable later
+		for (var a = list.length - 1; a >= 0; a--) {
+			var index = hist.findIndex(function (h) { return fishEquals(h, list[a]); });
+			if (index != -1) { hist.push(hist.splice(index, 1)[0]); break; }
+		}
+		suggestTackle();
+		drawall();
+	}
+	//the catch list of the previous game can stay on screen after a reset, make sure it isn't read again
+	var ignoreOldCatches = function () {
+		var old = hist.concat(rejectedCatches);
+		if (window.alt1) {
+			try {
+				var img = A1lib.captureHoldFullRs();
+				var visible = readCatches(img);
+				if (!visible && reader.find(img)) { visible = readCatches(img); }
+				old = old.concat(visible || []);
+			} catch (e) { qw("could not read the catch list during reset: " + e); }
+		}
+		old.forEach(function (f) { ignored[catchKey(f)] = true; });
+		lastSeen = {};
 	}
 	var suppressOverlay = false;
 	var drawOverlay = function () {
@@ -6818,8 +6869,9 @@ function trackmode() {
 		return el;
 	}
 
-	var pushcatch = function (catchobj) {
-		for (var a in hist) { if (fishEquals(catchobj, hist[a])) { console.log("Duplicate fish ignored"); return; } }
+	//returns true if the catch was new and has been used. quiet skips the new suggestion and redraw
+	var pushcatch = function (catchobj, quiet) {
+		for (var a in hist) { if (fishEquals(catchobj, hist[a])) { return false; } }
 
 		//all the combos that would give the observed percentage
 		var remaining = fishinfo[catchobj.fishtype].filter(function (a) {
@@ -6827,14 +6879,14 @@ function trackmode() {
 		});
 		if (remaining.length == 0) {
 			//no combo fits: this catch or an earlier one was misread. The same row is read again on every poll, so only report it once
-			if (rejectedCatch && fishEquals(catchobj, rejectedCatch)) { return; }
-			rejectedCatch = catchobj;
+			if (rejectedCatches.some(function (r) { return fishEquals(catchobj, r); })) { return false; }
+			rejectedCatches.push(catchobj);
 			qw("catch contradicts earlier catches, ignored", catchobj);
 			showMessagePanel("Catch ignored", [
 				"The last catch (" + fishtypes[catchobj.fishtype] + ", " + percentages[catchobj.score] + "%) does not match the earlier catches, so it was not used.",
 				"If this keeps happening an earlier catch was probably misread. Press Reset to start over."
 			]);
-			return;
+			return false;
 		}
 
 		hist.push(catchobj);
@@ -6866,8 +6918,11 @@ function trackmode() {
 		els.hist.insertBefore(el, els.hist.children[1]);
 
 		findCombos(catchobj.fishtype);
-		suggestTackle();
-		drawall();
+		if (!quiet) {
+			suggestTackle();
+			drawall();
+		}
+		return true;
 	}
 
 	var findCombos = function (fishtype) {
@@ -7113,6 +7168,7 @@ function trackmode() {
 	var clickReset = function () {
 		ffCountSet("bigcaught", 0);
 		ffCountSet("assists", 0);
+		ignoreOldCatches();
 		reset();
 		suppressOverlay = true;
 		suggestTackle();
@@ -7168,7 +7224,7 @@ function trackmode() {
 		targetlocation = -1;
 		viewFish = -1;
 		lastSuggest = null;
-		rejectedCatch = null;
+		rejectedCatches = [];
 		for (var a = 0; a < fishtypes.length; a++) {
 			hints[a] = { hook: 0, dist: 0, bait: 0 };
 			fishinfo[a] = [];

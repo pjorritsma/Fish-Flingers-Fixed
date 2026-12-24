@@ -57,4 +57,4 @@ When a game update breaks reading, the anchor images, offsets, colours and templ
 
 Everything refers to locations, fish and tackle by array index. Reordering those tables breaks the `rel` lists, the `*hints` tables and the overlay position arrays in `paintTackleOverlay`. The code calls weights `dist`.
 
-**Loops** (Alt1 only): the catch list is polled every 400 ms, the stats box every 1.5 s, and the overlay is redrawn every second with a 4 s lifetime so it follows the panel and disappears when the panel closes.
+**Loops** (Alt1 only): the six visible rows of the catch list are polled every 400 ms (a row counts once it reads the same twice in a row; rows from before the last Reset are ignored, which does not apply to pasted screenshots), the stats box every 1.5 s, and the overlay is redrawn every second with a 4 s lifetime so it follows the panel and disappears when the panel closes.
