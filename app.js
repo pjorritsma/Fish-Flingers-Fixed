@@ -7941,7 +7941,7 @@ function trackmode() {
 		]);
 		els.hist.insertBefore(el, els.hist.children[1]);
 
-		findCombos(catchobj.fishtype);
+		findCombos();
 		if (!quiet) {
 			suggestTackle();
 			drawall();
@@ -7949,7 +7949,17 @@ function trackmode() {
 		return true;
 	}
 
-	var findCombos = function (fishtype) {
+	/** every hook, weight and bait belongs to only one fish. Once it is known for a fish it is removed from the others, which can make theirs known too */
+	var findCombos = function () {
+		var changed = true;
+		while (changed) {
+			changed = false;
+			for (var a = 0; a < fishtypes.length; a++) { if (findFishCombo(a)) { changed = true; } }
+		}
+	}
+
+	var findFishCombo = function (fishtype) {
+		var known = fishknown[fishtype], changed = false;
 		var hook = -1, nhook = 0;
 		var dist = -1, ndist = 0;
 		var bait = -1, nbait = 0;
@@ -7961,9 +7971,10 @@ function trackmode() {
 			if (opts[2] != bait) { bait = opts[2]; nbait++; }
 		}
 
-		if (fishknown[fishtype].hook == -1 && nhook == 1) { fishknown[fishtype].hook = hook; removeCombos(0, hook, fishtype); }
-		if (fishknown[fishtype].dist == -1 && ndist == 1) { fishknown[fishtype].dist = dist; removeCombos(1, dist, fishtype); }
-		if (fishknown[fishtype].bait == -1 && nbait == 1) { fishknown[fishtype].bait = bait; removeCombos(2, bait, fishtype); }
+		if (known.hook == -1 && nhook == 1) { known.hook = hook; removeCombos(0, hook, fishtype); changed = true; }
+		if (known.dist == -1 && ndist == 1) { known.dist = dist; removeCombos(1, dist, fishtype); changed = true; }
+		if (known.bait == -1 && nbait == 1) { known.bait = bait; removeCombos(2, bait, fishtype); changed = true; }
+		return changed;
 	}
 
 	var suggestTackle = function () {
@@ -7974,10 +7985,9 @@ function trackmode() {
 		var fishtype = (hist.length != 0 ? hist[hist.length - 1].fishtype : -1);
 		if (fishtype == -1 || (fishknown[fishtype].fished)) {
 			var incompletes = [];
+			//tackle can be known from the other fish, but the fish still has to be caught with it
 			for (var a in fishtypes) {
-				if (fishknown[a].hook == -1 || fishknown[a].dist == -1 || fishknown[a].bait == -1) {
-					incompletes.push(+a);
-				}
+				if (!fishknown[a].fished) { incompletes.push(+a); }
 			}
 
 			if (incompletes.length == 0) {
@@ -8040,36 +8050,25 @@ function trackmode() {
 			});
 		};
 
+		//only use tackle that is still possible for this fish, and pick the combo that leaves the fewest possibilities on average
+		var options = info.filter(function (a) { return !alreadyTried(a[0], a[1], a[2]); });
+		if (!options.length) { options = info; }
 		var best = Infinity;
 		var bestscores = null;
-		var bestdivider = 0;
-		var combo = [0, 0, 0];
-		for (var hook = 0; hook < nhooks; hook++) {
-			for (var dist = 0; dist < ndists; dist++) {
-				for (var bait = 0; bait < nbaits; bait++) {
-					var scores = percentages.map(function () { return 0; });
-					var ratingsum = 0;
-					var probsum = 0;
-					for (var a = info.length - 1; a >= 0; a--) {
-						var rating = fastFishScore(hook, dist, bait, info[a][0], info[a][1], info[a][2]);
-						var prob = useprobs ? probs[0][info[a][0]] * probs[1][info[a][1]] * probs[2][info[a][2]] : 1;
-						scores[rating] += prob;
-						ratingsum += rating * prob;
-						probsum += prob;
-					}
-					var divider = 1 + (ratingsum / probsum);
-					var score = Math.max.apply(null, scores) / divider;
-					if (score < best && !alreadyTried(hook, dist, bait)) {
-						best = score;
-						bestscores = scores;
-						bestdivider = divider;
-						combo = [hook, dist, bait];
-					}
-				}
+		var combo = options[0];
+		options.forEach(function (option) {
+			var scores = percentages.map(function () { return 0; });
+			info.forEach(function (a) {
+				scores[fastFishScore(option[0], option[1], option[2], a[0], a[1], a[2])] += useprobs ? probs[0][a[0]] * probs[1][a[1]] * probs[2][a[2]] : 1;
+			});
+			//a catch at 100% leaves nothing to find out, so that score does not count
+			var score = scores.slice(0, -1).reduce(function (sum, n) { return sum + n * n; }, 0);
+			if (score < best) {
+				best = score;
+				bestscores = scores;
+				combo = option;
 			}
-		}
-		//qw("best score", +best.toFixed(3));
-		//qw("best divider", +bestdivider.toFixed(3));
+		});
 		qw("amounts", bestscores.map(function (a) { return +a.toFixed(3); }));
 		qw("suggested combo", combo);
 
