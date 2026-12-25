@@ -47,7 +47,7 @@ When all fish are done, click a fish to show its tackle on the panel again.
 ## Features
 
 - **Smart suggestions.** Each catch rules out combinations, and the next suggestion is chosen to narrow down the rest quickly.
-- **Reports from chat.** When a player says `trout lake`, `bass far`, `cod 5 6`, `herring docks bone wood` or `herring w/b`, the app fills in the location and the clue. Locations from chat are shown in italics until they are confirmed. You can turn this off on the Hints tab.
+- **Reports from chat.** When a player says `trout lake`, `bass far`, `cod 5 6`, `herring docks bone wood`, `herring w/b`, `cod std` or `salmon crick`, the app fills in the location and the clue. Locations from chat are shown in italics until they are confirmed. You can turn this off on the Hints tab.
 - **Clue of the Fisherman.** Ask the Fisherman for your clue while the app is open. The fish, its location and the tackle clue are read from the window and filled in.
 - **Hints.** Enter clues you got from other players on the Hints tab to need fewer catches.
 - **Counters** for big fish and assists.
@@ -64,6 +64,7 @@ When all fish are done, click a fish to show its tackle on the panel again.
 - **A location or clue from chat is wrong:** choose the right one on the Hints tab.
 - **No big fish alert:** keep the chat window open with game messages visible. If only the sound is missing, click once in the app.
 - **The big fish alert stays too long:** it stops when your big fish counter goes up, at your next catch, or after a minute. Click the red bar in the app to hide it sooner.
+- **Nothing from the chat is read:** the app knows two chat font sizes. Try a smaller or larger chat font in the game settings.
 - **Chat reports are not picked up:** only messages sent after you opened the app or pressed Reset count. Questions and unclear messages are skipped.
 
 ## Development
