@@ -47,7 +47,7 @@ When all fish are done, click a fish to show its tackle on the panel again.
 ## Features
 
 - **Smart suggestions.** Each catch rules out combinations, and the next suggestion is chosen to narrow down the rest quickly.
-- **Reports from chat.** When a player says `trout lake`, `bass far`, `cod 5 6` or `herring docks bone wood`, the app fills in the location and the clue. Locations from chat are shown in italics until they are confirmed. You can turn this off on the Hints tab.
+- **Reports from chat.** When a player says `trout lake`, `bass far`, `cod 5 6`, `herring docks bone wood` or `herring w/b`, the app fills in the location and the clue. Locations from chat are shown in italics until they are confirmed. You can turn this off on the Hints tab.
 - **Clue of the Fisherman.** Ask the Fisherman for your clue while the app is open. The fish, its location and the tackle clue are read from the window and filled in.
 - **Hints.** Enter clues you got from other players on the Hints tab to need fewer catches.
 - **Counters** for big fish and assists.

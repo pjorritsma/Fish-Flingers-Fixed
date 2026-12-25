@@ -6638,7 +6638,9 @@ function ffParseChat(text) {
 		.replace(/(^|[^0-9])[1l] ?(-|\/|&|,|or|to|and)? ?2(?![0-9])/g, "$1 close ")
 		.replace(/(^|[^0-9])3 ?(-|\/|&|,|or|to|and)? ?4(?![0-9])/g, "$1 mid ")
 		.replace(/(^|[^0-9])5 ?(-|\/|&|,|or|to|and)? ?6(?![0-9])/g, "$1 far ")
-		.replace(/\bbone or wood/g, "bone wood");
+		.replace(/\bbone or wood/g, "bone wood")
+		//"w/b" and "w/d" are short for wood/bone
+		.replace(/(^|[^a-z0-9\/])(w ?(\/|&|\+|-|or) ?[bd]|b ?(\/|&|\+|-|or) ?w)(?![a-z0-9\/])/g, "$1 bone wood ");
 	ffChatBaitClues.forEach(function (c) { msg = msg.replace(c[0], c[1]); });
 	var words = ffChatNormalize(msg).split(/[^a-z]+/);
 	if (words.some(function (w) { return ffChatDoubt.indexOf(w) != -1; })) { return []; }
