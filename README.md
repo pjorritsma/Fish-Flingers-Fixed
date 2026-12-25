@@ -51,6 +51,7 @@ When all fish are done, click a fish to show its tackle on the panel again.
 - **Clue of the Fisherman.** Ask the Fisherman for your clue while the app is open. The fish, its location and the tackle clue are read from the window and filled in.
 - **Hints.** Enter clues you got from other players on the Hints tab to need fewer catches.
 - **Counters** for big fish and assists.
+- **Big fish alert.** When the chat says `You have hooked a big fish!`, a blinking red box covers the Cast button, a text appears at your cursor and you hear a beep. It is only a warning: a click still goes through it. Turn off the sound or the whole alert on the Hints tab, where you can also test it.
 
 | Possibles | Hints |
 |---|---|
@@ -61,6 +62,8 @@ When all fish are done, click a fish to show its tackle on the panel again.
 - **Catches are not picked up:** make sure the catch list is open and nothing covers it.
 - **"Catch ignored" keeps coming back:** an earlier catch was probably misread. Press Reset to start over.
 - **A location or clue from chat is wrong:** choose the right one on the Hints tab.
+- **No big fish alert:** keep the chat window open with game messages visible. If only the sound is missing, click once in the app.
+- **The big fish alert stays too long:** it stops when your big fish counter goes up, at your next catch, or after a minute. Click the red bar in the app to hide it sooner.
 - **Chat reports are not picked up:** only messages sent after you opened the app or pressed Reset count. Questions and unclear messages are skipped.
 
 ## Development

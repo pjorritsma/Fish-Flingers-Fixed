@@ -34,6 +34,10 @@
 	.suggestvalue { display: inline; color: #fff3d6; font-weight: bold; }
 	.suggestmove .suggestvalue, .suggestmove .suggesthead { color: #ff9a3c; }
 
+	/* big fish alert */
+	.bigfishbar { background: #6e0505; color: #fff; font-weight: bold; text-align: center; padding: 3px 4px; cursor: pointer; user-select: none; }
+	.bigfishbar.bigfishbright { background: #e11414; }
+
 	/* tabs */
 	.nisseperator { display: flex; flex-direction: row-reverse; justify-content: center; background: var(--bg2); border-bottom: 1px solid var(--trim); padding-top: 2px; }
 	.contenttab {
@@ -80,6 +84,8 @@
 	}
 	.menubutton.nisbutton2:hover { border-color: var(--gold); color: #fff3d6; }
 
+	.fitbuttons .menubutton.nisbutton2 { flex: auto; padding: 1px 3px; }
+
 	/* big fish / assist counters */
 	.counterbar { display: flex; justify-content: space-around; align-items: center; flex-wrap: wrap; gap: 2px 6px;
 		padding: 3px 4px; background: var(--bg3); border-top: 1px solid var(--trim); }
@@ -93,8 +99,8 @@
 </style>
 </head>
 <body>
-<script src="app.js?v=19"></script>
-<script src="chatbox.js?v=19"></script>
+<script src="app.js?v=20"></script>
+<script src="chatbox.js?v=20"></script>
 <script>
 	//scale the whole panel up with the window, so the text gets bigger when the box does
 	function ffScale() {
