@@ -6563,7 +6563,7 @@ function ffCountSet(key, value) {
 function ffUpdateCounters(img) {
 	var r = ffReadStats(img);
 	if (!r) { return; }
-	if (r.bigcaught > ffCountGet("bigcaught")) { ffBigFishStop(); }
+	ffBigFishCount(r.bigcaught);
 	ffCountSet("bigcaught", r.bigcaught);
 	ffCountSet("assists", r.assists);
 }
@@ -6880,18 +6880,27 @@ FFChatReader.good = function (lines) {
 	});
 	return good > bad ? score : 0;
 };
-/** the visible lines from top to bottom (only the lowest ones if max is given), or null if the text is not readable */
-FFChatReader.prototype.readAll = function (img, max) {
+/**
+ * the visible lines from top to bottom (only the lowest ones if max is given), or null if the text is not readable
+ * text is without the text of game messages, key does have it and big is set for the big fish message
+ */
+FFChatReader.prototype.readLines = function (buf, max) {
 	var area = this.area;
-	var buf = img.toData(area.x, area.y, area.w, area.h);
 	var read = function (offset, max) {
 		var lines = [];
 		for (var base = area.h - 5 - offset; base >= 9 && lines.length < max; base -= ffChatLineHeight) {
 			var line = ffReadChatLine(buf, base);
-			//a game message is readable too, but its text is not used here
-			if (line.chars && line.cost / line.chars >= 1.3 && ffHasGameText(buf, base)) {
+			line.key = line.text;
+			line.big = ffIsBigFishText(line.text);
+			if (ffHasGameText(buf, base)) {
 				var game = ffReadChatLine(buf, base, null, false, true);
-				if (game.chars && game.cost / game.chars < 1.3) { line = { text: line.text, chars: game.chars, cost: game.cost }; }
+				line.big = line.big || ffIsBigFishText(game.text);
+				//otherwise it is a player with an orange title
+				if (game.chars && game.cost / game.chars < line.cost / line.chars) {
+					line.key = (line.text.match(/^\[\d\d:\d\d:\d\d\]/) || [""])[0] + game.text;
+					line.chars = game.chars;
+					line.cost = game.cost;
+				}
 			}
 			lines.unshift(line);
 		}
@@ -6908,13 +6917,19 @@ FFChatReader.prototype.readAll = function (img, max) {
 		if (this.offset == -1) { return null; }
 		lines = read(this.offset, max || Infinity);
 	}
-	return lines.map(function (l) { return l.text; });
+	return lines;
+};
+/** only the text of the visible lines */
+FFChatReader.prototype.readAll = function (img, max) {
+	var lines = this.readLines(img.toData(this.area.x, this.area.y, this.area.w, this.area.h), max);
+	return lines && lines.map(function (l) { return l.text; });
 };
 /** the messages that are new since the previous read, nothing on the first read or when the chat was scrolled */
 FFChatReader.prototype.readNew = function (img) {
-	var lines = this.readAll(img, 10);
-	this.hastext = !!lines;
-	if (!lines) { return []; }
+	this.lines = this.readLines(img.toData(this.area.x, this.area.y, this.area.w, this.area.h), 10);
+	this.hastext = !!this.lines;
+	if (!this.lines) { return []; }
+	var lines = this.lines.map(function (l) { return l.text; });
 	var prev = this.prev || [];
 	this.prev = lines;
 	var added = -1;
@@ -6994,8 +7009,7 @@ function ffPollChat() {
 			if (r.readNew) {
 				var added = r.readNew(img);
 				if (r.hastext) { hastext = true; }
-				//ffPollBigFish is faster, but knows only the normal colour of game messages
-				if (ffBigFish.mode && added.some(ffIsBigFishText)) { ffBigFishStart(ffBigFishTime); }
+				if (ffBigFish.mode && r.lines) { ffCheckBigFish(r, r.lines); }
 				reports = reports.concat(ffChatReports(added.map(function (l) { return { text: l }; })));
 				return;
 			}
@@ -7006,13 +7020,15 @@ function ffPollChat() {
 			//and the messages can be from a previous game
 			var visible = 0;
 			while (r.pos.mainbox.line0y - (visible + 1) * r.font.lineheight + r.font.dy >= 0) { visible++; }
-			if (lines.length < visible && ffBigFish.mode && lines.some(function (l) { return ffIsBigFishText(l.text); })) { ffBigFishStart(ffBigFishTime); }
+			if (lines.length < visible && ffBigFish.mode && lines.some(function (l) {
+				return ffIsBigFishText(l.text) && !ffBigFishSeen(Chatbox.default.getMessageTime(l.text), Date.now());
+			})) { ffBigFishStart(); }
 			if (lines.length < visible) { reports = reports.concat(ffChatReports(lines)); }
 		});
 	} catch (e) { qw("failed to read chat: " + e); hastext = false; }
 	//nothing readable for a while: the chat window was moved, resized or closed
 	ffChat.empty = hastext ? 0 : ffChat.empty + 1;
-	if (ffChat.empty >= 10) { ffChat.readers = null; }
+	if (ffChat.empty >= 10) { ffDropChatReaders(); }
 	return ffChat.on ? reports : [];
 }
 
@@ -7021,7 +7037,9 @@ function ffPollChat() {
  * is covered by a blinking red box, with a text at the cursor and a beep. It is only a drawing, clicks still go through it. */
 var ffBigFish = {
 	mode: 2,//0 = off, 1 = without sound, 2 = with sound
-	active: false, started: 0, until: 0, timer: 0, ticks: 0, misses: 0,
+	active: false, test: false, started: 0, until: 0, timer: 0, ticks: 0, misses: 0,
+	times: [], oldtracks: [],//handled messages and chat windows that disappeared
+	count: null, nextcount: null, catches: null, lastrows: null,//to find out when it is over
 	cast: null,//position of the Cast button relative to the bait buttons, once it has been seen
 	el: null, audio: null
 };
@@ -7039,100 +7057,260 @@ function ffIsBigFishText(text) {
 	return wrong <= 2 && msg.substr(start.length, 3) == ffChatNormalize("abi");
 }
 
-/** the big fish messages in the lowest lines of a chat window, buf is the image of its text area. The lowest one is first */
-function ffFindBigFishLines(reader, buf) {
-	var hits = [];
-	if (reader.offset == -1) { return hits; }
-	for (var a = 0; a < 10; a++) {
-		var base = buf.height - 5 - reader.offset - a * ffChatLineHeight;
-		if (base < 9) { break; }
-		if (!ffHasGameText(buf, base) || !ffIsBigFishText(ffReadChatLine(buf, base, null, false, true).text)) { continue; }
-		hits.push({ index: a, time: Chatbox.default.getMessageTime(ffReadChatLine(buf, base).text) });
-	}
-	return hits;
+/* The lines of a chat window are followed while they move up, so a message is only new if it came in at the bottom.
+ * A line has: key (text to compare), time (or -1), big (it is the big fish message), born (when it came in, null if it was
+ * there before or was scrolled into view) and done (it was handled). The lowest line is first. */
+var ffTrackGap = 60000;//after this time without a readable chat it is not known what is new
+
+/** seconds between two chat times, also around midnight */
+function ffTimeDiff(a, b) {
+	var d = ((a - b) % 86400 + 86400) % 86400;
+	return d > 43200 ? d - 86400 : d;
 }
 
-/** true if there is a message that was not there in the previous call, messages from before the first call don't count */
-function ffNewBigFish(reader, hits) {
-	var prev = reader.bigfish;
-	//a line that is unreadable for a moment is not gone
-	if (prev && !hits.length && prev.hits.length && ++prev.gone < 5) { return false; }
-	var time = hits.length ? hits[0].time : -1;
-	reader.bigfish = { hits: hits, gone: 0, time: time != -1 ? time : prev ? prev.time : -1 };
-	if (!prev || !hits.length) { return false; }
-	//messages only move up, so a new one is always below the others
-	if (prev.hits.length && hits[0].index >= prev.hits[0].index) { reader.bigfish.time = prev.time; return false; }
-	if (time == -1) { return true; }
-	var isolder = function (last) { return last != -1 && time < last && last - time < 12 * 3600; };
-	//older messages come into view when the chat is scrolled up
-	if (time == prev.time || isolder(prev.time) || (reader.lasttime != -1 && isolder(reader.lasttime - 15))) {
-		reader.bigfish.time = prev.time;
-		return false;
-	}
-	return true;
+/** the time at the bottom of the chat, a single misread time makes no difference. -1 if there are not enough times */
+function ffChatClock(lines) {
+	var times = lines.filter(function (l) { return l.time != -1; }).slice(0, 5).map(function (l) { return l.time; });
+	if (times.length < 3) { return -1; }
+	var first = times[0];
+	return times.sort(function (a, b) { return ffTimeDiff(a, first) - ffTimeDiff(b, first); })[times.length >> 1];
 }
 
-/** looks for the message in the chat windows that ffPollChat has found */
+/** how many lines the chat moved up (negative if it was scrolled back) and how well that fits, or null if nothing fits */
+function ffAlignLines(prev, lines) {
+	var best = null;
+	var attempt = function (shift) {
+		var same = 0, other = 0;
+		for (var a = 0; a < lines.length; a++) {
+			var p = prev[a - shift];
+			if (!p || (!p.key && !lines[a].key)) { continue; }
+			if (p.key && lines[a].key && ffChatSameLine(p.key, lines[a].key)) { same++; }
+			else { other++; }
+		}
+		if (same && other <= same / 2 && (!best || same - other > best.score)) { best = { shift: shift, score: same - other }; }
+	};
+	attempt(0);
+	for (var s = 1; s < lines.length; s++) { attempt(s); attempt(-s); }
+	return best;
+}
+
+/** compares the lines with the state from the previous call and returns the new state, sets born and done of the lines */
+function ffTrackLines(state, lines, now) {
+	lines.forEach(function (l) { l.born = null; l.done = false; });
+	var clock = ffChatClock(lines);
+	if (!state) { return { lines: lines, at: now, debt: 0, scrolled: 0, lost: 0, unsure: 0, clock: clock }; }
+	var recent = now - state.at < ffTrackGap;
+	var fit = ffAlignLines(state.lines, lines);
+	if (!fit) {
+		//everything is different: many new messages, scrolled far or covered by something. Only the time can tell what is new
+		lines.forEach(function (l) {
+			if (recent && l.time != -1 && state.clock != -1 && ffTimeDiff(l.time, state.clock) > 0) { l.born = now; }
+		});
+		if (!state.lost) { state.lost = now; }
+		if (now - state.lost < 5000) { return state; }
+		return { lines: lines, at: now, debt: 0, scrolled: 0, lost: 0, unsure: now, clock: state.clock };
+	}
+	//debt is how far the chat is scrolled back. The same number of lines is not new when it is scrolled down again
+	var shift = fit.shift;
+	var known = Math.min(state.debt, Math.max(0, shift));
+	var longago = state.debt > 0 && now - state.scrolled > ffTrackGap;
+	lines.forEach(function (l, a) {
+		var p = state.lines[a - shift];
+		if (p) { l.born = p.born; l.done = p.done; return; }
+		if (a >= shift - known || !recent || longago) { return; }
+		//the lines before this were lost, so this can be an old part of the chat
+		if (state.unsure && l.time != -1 && state.clock != -1 && ffTimeDiff(l.time, state.clock) < 0) { return; }
+		l.born = now;
+	});
+	var r = {
+		lines: lines, at: now, lost: 0, clock: state.clock, unsure: state.unsure,
+		debt: state.debt - known + Math.max(0, -shift),
+		scrolled: shift < 0 ? now : state.scrolled
+	};
+	if (r.unsure && now - r.unsure > 5 * 60000) { r.unsure = 0; r.clock = clock; }
+	if (!r.debt && clock != -1 && (r.clock == -1 || ffTimeDiff(clock, r.clock) >= 0)) { r.clock = clock; r.unsure = 0; }
+	return r;
+}
+
+/** true if a message with this time was handled before, for example in another chat window. Remembers the time */
+function ffBigFishSeen(time, now) {
+	if (time == -1) { return false; }
+	ffBigFish.times = ffBigFish.times.filter(function (t) { return now - t.at < 3600 * 1000; });
+	if (ffBigFish.times.some(function (t) { return t.time == time; })) { return true; }
+	ffBigFish.times.push({ time: time, at: now });
+	return false;
+}
+
+/** starts the alert if there is a new big fish message in the lines that a FFChatReader has read, lines is from top to bottom */
+function ffCheckBigFish(reader, read, now) {
+	now = now || Date.now();
+	var lines = read.slice(-10).reverse().map(function (l) {
+		return { key: l.key, big: l.big, time: Chatbox.default.getMessageTime(l.key) };
+	});
+	if (!reader.track) {
+		//a chat window that was found again continues where it was
+		var old = ffBigFish.oldtracks.map(function (t) { var fit = ffAlignLines(t.lines, lines); return { t: t, score: fit ? fit.score : 0 }; })
+			.sort(function (a, b) { return b.score - a.score || b.t.at - a.t.at; })[0];
+		if (old) {
+			reader.track = old.t;
+			ffBigFish.oldtracks.splice(ffBigFish.oldtracks.indexOf(old.t), 1);
+		}
+	}
+	reader.track = ffTrackLines(reader.track, lines, now);
+	var found = false;
+	lines.forEach(function (l) {
+		if (!l.big || l.done) { return; }
+		l.done = true;
+		//always remember the time, also of old messages
+		if (!ffBigFishSeen(l.time, now) && l.born != null && now - l.born < 10000) { found = true; }
+	});
+	if (found) { ffBigFishStart(); }
+	return found;
+}
+
+/** forgets the chat windows, they are searched again. What was read is kept to recognise new messages, unless fresh is set */
+function ffDropChatReaders(fresh) {
+	var now = Date.now();
+	var tracks = (ffChat.readers || []).map(function (r) { return r.track; });
+	ffBigFish.oldtracks = fresh ? [] : ffBigFish.oldtracks.concat(tracks).filter(function (t) { return t && now - t.at < ffTrackGap; });
+	ffChat.readers = null;
+}
+
+/**
+ * Quick look for the orange message in the chat windows that ffPollChat has found. All lines are read only when something changed.
+ * ffPollChat does the same check once a second with the lines it reads, that also works for other colours
+ */
 function ffPollBigFish() {
 	if (!ffBigFish.mode || !ffChat.readers) { return; }
 	ffChat.readers.forEach(function (r) {
-		if (!r.readNew) { return; }//the older chat font is handled by ffPollChat
+		if (!r.readLines || r.offset == -1) { return; }//the older chat font is handled by ffPollChat
 		try {
 			var buf = A1lib.capture(r.area.x, r.area.y, r.area.w, r.area.h);
-			if (ffNewBigFish(r, ffFindBigFishLines(r, buf))) { ffBigFishStart(ffBigFishTime); }
+			var seen = [];
+			for (var a = 0; a < 10; a++) {
+				var base = buf.height - 5 - r.offset - a * ffChatLineHeight;
+				if (base < 9) { break; }
+				if (ffHasGameText(buf, base) && ffIsBigFishText(ffReadChatLine(buf, base, null, false, true).text)) { seen.push(a); }
+			}
+			seen = seen.join(",");
+			if (seen && seen != r.bigseen) {
+				var lines = r.readLines(buf, 10);
+				if (!lines) { return; }
+				ffCheckBigFish(r, lines);
+			}
+			r.bigseen = seen;
 		} catch (e) { qw("failed to look for a big fish: " + e); }
 	});
 }
 
-function ffBigFishStart(time) {
-	//the same message can be seen by both chat readers
-	if (ffBigFish.active || ffBigFish.started + 5000 > Date.now()) { return; }
-	qw("big fish alert");
-	ffBigFish.active = true;
-	ffBigFish.started = Date.now();
-	ffBigFish.until = Date.now() + time;
-	ffBigFish.ticks = 0;
-	ffBigFish.misses = 0;
-	if (ffBigFish.el) { ffBigFish.el.style.display = ""; }
-	if (ffBigFish.mode == 2) { ffBeep(); }
+/** test shows it for a few seconds */
+function ffBigFishStart(test) {
+	var b = ffBigFish, now = Date.now();
+	if (b.active && (test || !b.test)) {
+		if (!test) { b.until = now + ffBigFishTime; }
+		return;
+	}
+	qw("big fish alert" + (test ? " (test)" : ""));
+	var running = b.active;
+	b.active = true;
+	b.test = !!test;
+	b.started = now;
+	b.until = now + (test ? 5000 : ffBigFishTime);
+	b.catches = null;
+	if (b.mode == 2) { ffBeep(); }
+	if (running) { return; }//a real big fish during a test
+	b.ticks = 0;
+	b.misses = 0;
+	if (b.el) { b.el.style.display = ""; }
 	if (window.alt1) {
 		try { alt1.setTooltip("BIG FISH - STOP!"); } catch (e) { }
 		hideTackleOverlay();
 	}
-	ffBigFish.timer = setInterval(ffBigFishTick, 500);
+	b.timer = setInterval(ffBigFishTick, 500);
 	ffBigFishTick();
 }
-function ffBigFishStop() {
+/** closing is set when the app is closed, so nothing is drawn again */
+function ffBigFishStop(closing) {
 	if (!ffBigFish.active) { return; }
 	ffBigFish.active = false;
 	clearInterval(ffBigFish.timer);
 	if (ffBigFish.el) { ffBigFish.el.style.display = "none"; }
-	if (window.alt1) {
-		try { alt1.clearTooltip(); } catch (e) { }
-		try { alt1.overLayClearGroup("bigfish"); } catch (e) { }
-		refreshTackleOverlay(true);
-	}
+	if (!window.alt1) { return; }
+	try { alt1.clearTooltip(); } catch (e) { }
+	try { alt1.overLayClearGroup("bigfish"); } catch (e) { }
+	if (closing) { return; }
+	//only show the tackle again if the panel is really there. The game can be closed, then the capture fails
+	tackleOverlay.misses = 3;
+	try { refreshTackleOverlay(false); } catch (e) { qw("could not draw the tackle after the big fish alert: " + e); }
 }
 function ffBigFishTick() {
 	if (Date.now() > ffBigFish.until) { ffBigFishStop(); return; }
 	var bright = ffBigFish.ticks % 2 == 0;
 	if (ffBigFish.el) { toggleclass(ffBigFish.el, "bigfishbright", bright); }
 	if (window.alt1) {
-		//follow the panel, once a second is enough for that
-		if (bright) {
-			if (tackleMenuReader.find()) { ffBigFish.misses = 0; ffFindCastButton(); }
-			else { ffBigFish.misses++; }
+		try {
+			//follow the panel, once a second is enough for that
+			if (bright) {
+				if (tackleMenuReader.find()) { ffBigFish.misses = 0; ffFindCastButton(); }
+				else { ffBigFish.misses++; }
+			}
+			ffPaintBigFish(bright);
 		}
-		try { ffPaintBigFish(bright); }
 		catch (e) { console.error("big fish overlay failed", e); try { alt1.overLaySetGroup(""); } catch (e2) { } }
 	}
 	ffBigFish.ticks++;
 }
 
+/** the number of big fish caught on the screen. A higher number ends the alert, when it is read twice so a misread doesn't count */
+function ffBigFishCount(count) {
+	var b = ffBigFish;
+	if (count == null) { return; }
+	if (count == b.nextcount) {
+		if (b.count != null && count > b.count) { ffBigFishStop(); }
+		b.count = count;
+	}
+	b.nextcount = count;
+}
+
+/**
+ * true if there is a new catch at the top of the catch list. Both are the keys of the rows, the newest first and "" for a row that is not readable.
+ * Rows that only became readable are not new
+ */
+function ffHasNewCatch(prev, rows) {
+	var fits = function (shift) {
+		var same = 0;
+		for (var a = 0; a + shift < rows.length; a++) {
+			if (!prev[a] || !rows[a + shift]) { continue; }
+			if (prev[a] != rows[a + shift]) { return false; }
+			same++;
+		}
+		return same > 0;
+	};
+	if (!rows[0] || fits(0)) { return false; }
+	for (var s = 1; s < rows.length; s++) { if (fits(s)) { return true; } }
+	return false;
+}
+/** ends the alert at a new catch, because then the line was cast again. Call it with the rows of the catch list during the alert */
+function ffBigFishCatches(rows) {
+	var b = ffBigFish;
+	//the first seconds can still show the catch from before the big fish. After that a row counts when it reads the same twice
+	if (!b.active || Date.now() < b.started + 3000) { b.lastrows = null; return; }
+	var last = b.lastrows;
+	b.lastrows = rows;
+	if (!last) { return; }
+	rows = rows.map(function (key, a) { return key == last[a] ? key : ""; });
+	if (!b.catches) { if (rows.some(Boolean)) { b.catches = rows; } return; }
+	if (ffHasNewCatch(b.catches, rows)) { ffBigFishStop(); return; }
+	b.catches = b.catches.map(function (key, a) { return key || rows[a]; });
+}
+
 /** remembers where the Cast button is on the tackle panel. It looks different while the mouse is on it, so try this before it is needed */
 function ffFindCastButton() {
 	var pos = tackleMenuReader.pos, needle = FFMenuReader.castimg;
-	if (ffBigFish.cast || !pos || !needle) { return; }
+	if (!pos || !needle) { return; }
+	//search again when the panel moved, the position of the panel can be corrected later
+	var cast = ffBigFish.cast;
+	if (cast && cast.ox == pos.ox && cast.oy == pos.oy) { return; }
 	var img = A1lib.captureHoldFullRs();
 	var x = Math.max(0, pos.x), y = Math.max(0, pos.y);
 	var w = Math.min(pos.x + pos.w, img.width) - x, h = Math.min(pos.y + pos.h + 20, img.height) - y;
@@ -7141,7 +7319,7 @@ function ffFindCastButton() {
 	if (!found) {
 		found = A1lib.findSubimage(img, ffSolidPart(needle, 130), x, y, w, h).filter(function (p) { return ffMatchSeeThrough(img, needle, 130, p.x, p.y); })[0];
 	}
-	if (found) { ffBigFish.cast = { x: found.x - pos.ox, y: found.y - pos.oy }; }
+	if (found) { ffBigFish.cast = { x: found.x - pos.ox, y: found.y - pos.oy, ox: pos.ox, oy: pos.oy }; }
 }
 
 function ffPaintBigFish(bright) {
@@ -7185,7 +7363,7 @@ function ffBeep() {
 		}, function () { });
 	} catch (e) { qw("could not play a sound: " + e); }
 }
-window.addEventListener("beforeunload", ffBigFishStop);
+window.addEventListener("beforeunload", function () { ffBigFishStop(true); });
 
 /* ---------- the clue of the Fisherman ----------
  * "You'll find turbulent bass at the river. They've been sighted far from the shore, so attach lots of weights to your line
@@ -7322,6 +7500,12 @@ function trackmode() {
 			fish = readCatches(img);
 			if (!fish || !fish.length) { lastSeen = {}; qw("failed to read fish from interface"); return; }
 		}
+		if (live && ffBigFish.active) {
+			ffBigFishCatches([0, 1, 2, 3, 4, 5].map(function (row) {
+				var f = convertReadOutput(reader.readRow(img, row));
+				return f ? catchKey(f) : "";
+			}));
+		}
 		if (live) {
 			//only use rows that read the same twice in a row, so a half drawn or covered row is not used
 			var seen = {};
@@ -7339,8 +7523,6 @@ function trackmode() {
 		var added = false;
 		list.forEach(function (f) { if (pushcatch(f, true)) { added = true; } });
 		if (!added) { return; }
-		//a new catch means that the line was cast again. The first seconds can still show the catch from before the big fish
-		if (ffBigFish.started + 3000 < Date.now()) { ffBigFishStop(); }
 		//the last entry of hist is used as the current location, so keep the newest visible catch there
 		//even when an older row became readable later
 		for (var a = list.length - 1; a >= 0; a--) {
@@ -7931,7 +8113,7 @@ function trackmode() {
 			]),
 			eldiv({ style: "display:flex" }, [
 				eldiv("menubutton nisbutton2", { onclick: toggleBigFish, title: "Warns you not to cast when you have hooked a big fish" }, ["Big fish alert: " + ["off", "no sound", "with sound"][ffBigFish.mode]]),
-				eldiv("menubutton nisbutton2", { onclick: function () { ffBigFishStart(5000); }, title: "Shows the alert for 5 seconds. Open the tackle panel in game to see it on the Cast button" }, ["Test big fish alert"]),
+				eldiv("menubutton nisbutton2", { onclick: function () { ffBigFishStart(true); }, title: "Shows the alert for 5 seconds. Open the tackle panel in game to see it on the Cast button" }, ["Test big fish alert"]),
 			])
 		);
 		var attr = { style: "width:100%", onchange: change };
@@ -7994,7 +8176,7 @@ function trackmode() {
 
 	var toggleChat = function () {
 		ffChat.on = !ffChat.on;
-		ffChat.readers = null;//start fresh, so messages from while it was off are skipped
+		ffDropChatReaders();//start fresh, so messages from while it was off are skipped
 		try { window.localStorage.setItem("ff_chat", ffChat.on ? "1" : "0"); } catch (e) { }
 		drawall();
 	}
@@ -8002,6 +8184,7 @@ function trackmode() {
 	var toggleBigFish = function () {
 		ffBigFish.mode = (ffBigFish.mode + 2) % 3;//sound, no sound, off
 		if (!ffBigFish.mode) { ffBigFishStop(); }
+		if (ffBigFish.mode == 2) { ffDropChatReaders(true); }//it was off, so messages that are there now are old
 		try { window.localStorage.setItem("ff_bigfish", String(ffBigFish.mode)); } catch (e) { }
 		drawall();
 	}
@@ -8027,7 +8210,7 @@ function trackmode() {
 
 	var els = { tabs: [] };
 	var frag = eldiv("wrapper", [
-		ffBigFish.el = eldiv("bigfishbar", { style: "display:none", onclick: ffBigFishStop, title: "Click to hide the alert" }, ["BIG FISH - don't cast! (click to hide)"]),
+		ffBigFish.el = eldiv("bigfishbar", { style: "display:none", onclick: function () { ffBigFishStop(); }, title: "Click to hide the alert" }, ["BIG FISH - don't cast! (click to hide)"]),
 		els.suggested = eldiv("suggestbar"),
 		eldiv("nisseperator", { style: "position:unset;" }, [
 			els.tabs[2] = eldiv("contenttab", { onclick: setTab.b(2) }, ["Hints"]),
