@@ -37,11 +37,13 @@
 	/* big fish alert */
 	.bigfishbar { background: #6e0505; color: #fff; font-weight: bold; text-align: center; padding: 3px 4px; cursor: pointer; user-select: none; }
 	.bigfishbar.bigfishbright { background: #e11414; }
+	.idlebar { background: #7a4300; }
+	.idlebar.idlebright { background: #d97a0c; }
 
 	/* tabs */
 	.nisseperator { display: flex; flex-direction: row-reverse; justify-content: center; background: var(--bg2); border-bottom: 1px solid var(--trim); padding-top: 2px; }
 	.contenttab {
-		min-width: 62px; padding: 2px 8px; margin: 0 1px; text-align: center; cursor: pointer; user-select: none;
+		min-width: 50px; padding: 2px 6px; margin: 0 1px; text-align: center; cursor: pointer; user-select: none;
 		color: var(--muted); border: 1px solid transparent; border-bottom: none; border-radius: 3px 3px 0 0;
 	}
 	.contenttab:hover { color: var(--text); }
@@ -60,6 +62,7 @@
 	.nistable tr:nth-child(even) td { background: var(--bg2); }
 	.nistable select { width: 100%; background: var(--bg); color: var(--text); border: 1px solid var(--trim); font-size: 12px; }
 	.notpossible { opacity: 0.25; }
+	.chattackle { opacity: 0.7; font-style: italic; padding: 1px 4px; }
 	.unsuretackle { opacity: 0.7; font-style: italic; }
 	.targetfish { outline: 2px solid var(--gold); }
 	.fishopttable td { font-size: 11px; padding: 0 2px; height: auto; }
@@ -69,6 +72,12 @@
 	.fishdone { color: var(--green); font-weight: bold; }
 	.nistable td.fishclick { cursor: pointer; text-decoration: underline; }
 	.nistable td.fishclick:hover { background: var(--bg3); }
+	.rewardinputs { display: flex; gap: 6px; padding: 2px 0 4px 0; }
+	.rewardinput { flex: 1; min-width: 0; font-size: 11px; color: var(--muted); }
+	.rewardinput input { display: block; width: 100%; box-sizing: border-box; background: var(--bg); color: var(--text); border: 1px solid var(--trim); font-size: 12px; }
+	.nistable td.rewardname { text-align: left; white-space: normal; }
+	.nistable input[type=checkbox] { margin: 0; height: 12px; vertical-align: middle; }
+	.rewardtotal td { font-weight: bold; }
 	.legend { font-size: 11px; color: var(--muted); padding: 1px 2px 2px 2px; text-align: center; }
 
 	/* message panel (used instead of a popup so it always fits inside the window) */
@@ -99,8 +108,8 @@
 </style>
 </head>
 <body>
-<script src="app.js?v=26"></script>
-<script src="chatbox.js?v=26"></script>
+<script src="app.js?v=27"></script>
+<script src="chatbox.js?v=27"></script>
 <script>
 	//scale the whole panel up with the window, so the text gets bigger when the box does
 	function ffScale() {

@@ -6009,8 +6009,9 @@ function FFLastReader() {
 		if (!this.pos) { return null; }
 		if (!this.headerVisible(img)) { return null; }
 		var rows = [];
+		this.visible = [];//the same rows by their place in the list, the newest first
 		for (var row = (nrows || 6) - 1; row >= 0; row--) {
-			var r = this.readRow(img, row);
+			var r = this.visible[row] = this.readRow(img, row);
 			if (r) { rows.push(r); }
 		}
 		return rows;
@@ -6440,14 +6441,22 @@ var hookhints = [
 	{ n: "Slim", opts: [5] },
 	{ n: "Double", opts: [2] },
 	{ n: "Large", opts: [3] },
-	{ n: "Bone/Wood", opts: [0, 1] }
+	{ n: "Bone/Wood", opts: [0, 1] },
+	{ n: "Bone", opts: [0] },
+	{ n: "Wood", opts: [1] }
 ];
 
 var disthints = [
 	{ n: "--", opts: null },
 	{ n: "1 - 2 (close)", opts: [0, 1] },
 	{ n: "3 - 4 (medium)", opts: [2, 3] },
-	{ n: "5 - 6 (far)", opts: [4, 5] }
+	{ n: "5 - 6 (far)", opts: [4, 5] },
+	{ n: "1", opts: [0] },
+	{ n: "2", opts: [1] },
+	{ n: "3", opts: [2] },
+	{ n: "4", opts: [3] },
+	{ n: "5", opts: [4] },
+	{ n: "6", opts: [5] }
 ];
 
 var baithints = [
@@ -6564,6 +6573,7 @@ function ffUpdateCounters(img) {
 	var r = ffReadStats(img);
 	if (!r) { return; }
 	ffBigFishCount(r.bigcaught);
+	ffIdleCounts(r);
 	ffCountSet("bigcaught", r.bigcaught);
 	ffCountSet("assists", r.assists);
 }
@@ -6623,16 +6633,60 @@ var ffChatDoubt = ["no", "not", "isnt", "never", "wrong", "or", "maybe", "where"
 //words without a space between them, like "troutlake"
 var ffChatJoined = new RegExp(Object.keys(ffChatWords).concat(["on", "at", "in", "is", "the", "and"].map(ffChatNormalize)).sort(function (a, b) { return b.length - a.length; }).join("|"), "g");
 
+/* exact tackle: a hook, one number and a bait, like "wood 2 loc". The order can be different */
+var ffChatExact = (function () {
+	var names = [
+		["bone", "wood|wooden", "double", "large|wide", "standard|std|normal", "slim|small"],
+		["worms?", "maggots?", "crickets?|cricks?", "locusts?|loc", "green ?moths?", "gr[ea]y ?moths?", "crayfish|cray", "shrimps?"]
+	];
+	var hook = "\\b(" + names[0].join("|") + ")\\b", bait = "\\b(" + names[1].join("|") + ")\\b";
+	var num = "([1-6]|[li](?= ))";//a 1 can look like an l
+	var sep = "(?:[ .,+/:;=-]|hooks?\\b|weights?\\b|w\\b|baits?\\b|with\\b)*";
+	var orders = [[hook, num, bait], [hook, bait, num], [num, hook, bait], [num, bait, hook], [bait, hook, num], [bait, num, hook]];
+	var find = function (list, word) { return list.findIndex(function (n) { return new RegExp("^(?:" + n + ")$").test(word); }); };
+	return {
+		reg: new RegExp(orders.map(function (o) { return o.join(sep); }).join("|"), "g"),
+		hookbefore: new RegExp(hook + "[ ,/&+-]*(?:or |and )?$"),
+		/** the words of a match -> [hook, dist, bait] */
+		read: function (words) {
+			var r = [-1, -1, -1];
+			words.forEach(function (w) {
+				if (/^[1-6li]$/.test(w)) { r[1] = /[li]/.test(w) ? 0 : w - 1; }
+				else if (find(names[0], w) != -1) { r[0] = find(names[0], w); }
+				else { r[2] = find(names[1], w); }
+			});
+			return r;
+		}
+	};
+})();
+/** the option in hookhints, disthints or baithints for exactly this item */
+function ffExactHint(options, item) {
+	return options.findIndex(function (o) { return o.opts && o.opts.length == 1 && o.opts[0] == item; });
+}
+
 /**
  * "[12:00:00] Name: trout and bass lake, cod beach far" -> [{fishtype, location, hook, dist, bait}] with only the things that are mentioned
+ * Exact tackle without a fish gives {exact: [hook, dist, bait], location}, these are the numbers of the items and not of the hint options
  * The result is empty if it is not clear what belongs together
  */
 function ffParseChat(text) {
 	//skip timestamp and channel name, then the sender. Lines without a sender are game messages
 	var m = text.replace(/^.{0,3}(?=\[\d\d:\d\d:\d\d)/, "").replace(/^\s*(\[[^\]]*\]\s*)+/, "").match(/^[^:]{1,40}:(.*)$/);
 	if (!m || m[1].indexOf("?") != -1) { return []; }
-	var msg = m[1].toLowerCase().replace(/['"\u2019]/g, "")
-		.replace(/\bnot (too|that|so|very) far\b/g, " mid ")
+	var exact = [];
+	var msg = m[1].toLowerCase().replace(/['"\u2019]/g, "").replace(ffChatExact.reg, function (match) {
+		var all = arguments[arguments.length - 1], at = arguments[arguments.length - 2];
+		var before = all.slice(0, at), after = all.slice(at + match.length);
+		//"bone/wood 5 worm" and "5-6 bone worm" are not exact
+		if (ffChatExact.hookbefore.test(before)) { return match; }
+		if (/^[1-6]/.test(match) && /[0-9] ?(-|\/|&|,|or|to|and)? ?$/.test(before)) { return match; }
+		if (/[1-6]$/.test(match) && /^ ?(-|\/|&|,|or|to|and)? ?[0-9]/.test(after)) { return match; }
+		exact.push(ffChatExact.read(Array.prototype.slice.call(arguments, 1, -2).filter(function (w) { return w; })));
+		return " exact" + "abcdefgh"[exact.length - 1] + " ";
+	});
+	//"loc" is short for locust, but also for location
+	if (!new RegExp("\\b(dock|" + locations.join("|").toLowerCase() + ")\\b").test(msg)) { msg = msg.replace(/\bloc\b/g, "locust"); }
+	msg = msg.replace(/\bnot (too|that|so|very) far\b/g, " mid ")
 		.replace(/\b(nott?|no|wont|dont|doesnt)( need)?( too| very| that)? ?much weights?\b/g, " close ")
 		.replace(/\b(lots?( of)?|many|max) weights?\b/g, " far ").replace(/\ba? ?few weights?\b/g, " mid ")
 		.replace(/(^|[^0-9])[1l] ?(-|\/|&|,|or|to|and)? ?2(?![0-9])/g, "$1 close ")
@@ -6646,12 +6700,24 @@ function ffParseChat(text) {
 	if (words.some(function (w) { return ffChatDoubt.indexOf(w) != -1; })) { return []; }
 	var found = [];
 	words.forEach(function (w) {
+		var e = /^exact[a-h]$/.test(w) && exact["abcdefgh".indexOf(w[5])];
+		if (e) {
+			found.push({ hook: ffExactHint(hookhints, e[0]), dist: ffExactHint(disthints, e[1]), bait: ffExactHint(baithints, e[2]), exact: e });
+			return;
+		}
 		var parts = ffChatWords.hasOwnProperty(w) ? [w] : w.replace(ffChatJoined, "") == "" ? w.match(ffChatJoined) || [] : [];
 		parts.forEach(function (p) { if (ffChatWords.hasOwnProperty(p)) { found.push(ffChatWords[p]); } });
 	});
 	var isfish = function (f) { return f.fishtype != null; };
 	var nfish = found.filter(isfish).length;
-	if (!nfish || nfish == found.length) { return []; }
+	if (!nfish) {
+		//what other players caught is useful too when they don't say with which fish
+		var places = found.filter(function (f) { return f.location != null; });
+		return found.filter(function (f) { return f.exact; }).map(function (f) {
+			return places.length == 1 ? { exact: f.exact, location: places[0].location } : { exact: f.exact };
+		});
+	}
+	if (nfish == found.length) { return []; }
 	//split the message in parts about one or more fish: "trout lake", "lake: trout" or, with only one fish, "slim trout lake"
 	var parts = [];
 	if (nfish == 1) { parts = [found]; }
@@ -6671,7 +6737,7 @@ function ffParseChat(text) {
 		var info = {};
 		for (var b = 0; b < parts[a].length; b++) {
 			for (var key in parts[a][b]) {
-				if (key == "fishtype") { continue; }
+				if (key == "fishtype" || key == "exact") { continue; }
 				if (key in info && info[key] != parts[a][b][key]) { return []; }
 				info[key] = parts[a][b][key];
 			}
@@ -7168,7 +7234,7 @@ function ffReadChatOnce(img) {
 
 /** reads only the messages that are new since the previous call */
 function ffPollChat() {
-	if ((!ffChat.on && !ffBigFish.mode) || !window.Chatbox) { return []; }
+	if ((!ffChat.on && !ffBigFish.mode && !ffIdle.mode) || !window.Chatbox) { return []; }
 	var img = A1lib.captureHoldFullRs();
 	if (!ffChat.readers) {
 		if (ffChat.lastfind + 5000 > Date.now()) { return []; }
@@ -7184,7 +7250,7 @@ function ffPollChat() {
 			if (r.readNew) {
 				var added = r.readNew(img);
 				if (r.hastext) { hastext = true; }
-				if (ffBigFish.mode && r.lines) { ffCheckBigFish(r, r.lines); }
+				if ((ffBigFish.mode || ffIdle.mode) && r.lines) { ffCheckBigFish(r, r.lines); }
 				reports = reports.concat(ffChatReports(added.map(function (l) { return { text: l }; })));
 				return;
 			}
@@ -7198,6 +7264,7 @@ function ffPollChat() {
 			if (lines.length < visible && ffBigFish.mode && lines.some(function (l) {
 				return ffIsBigFishText(l.text) && !ffBigFishSeen(Chatbox.default.getMessageTime(l.text), Date.now());
 			})) { ffBigFishStart(); }
+			if (lines.length < visible && lines.some(function (l) { return ffIsBigFishOver(l.text); })) { ffIdleStart(); }
 			if (lines.length < visible) { reports = reports.concat(ffChatReports(lines)); }
 		});
 	} catch (e) { qw("failed to read chat: " + e); hastext = false; }
@@ -7246,6 +7313,15 @@ function ffIsBigFishText(text) {
 	var start = ffChatNormalize("youhavehooked"), wrong = 0;
 	for (var a = 0; a < start.length; a++) { if (msg[a] != start[a]) { wrong++; } }
 	return wrong <= 2 && msg.substr(start.length, 3) == ffChatNormalize("abi");
+}
+
+/** true for the game messages "You caught the big fish" and "Name caught the big fish, thanks to your assistance" */
+function ffIsBigFishOver(text) {
+	var msg = text.replace(/^.{0,3}(?=\[\d\d:\d\d:\d\d)/, "").replace(/^\s*(\[[^\]]*\]\s*)+/, "");
+	if (msg.indexOf(":") != -1) { return false; }//typed by a player
+	msg = ffChatNormalize(msg).replace(/[^a-z]/g, "");
+	var at = msg.indexOf(ffChatNormalize("caughtthebigfish"));
+	return at != -1 && (msg.substr(0, at) == "you" || msg.indexOf(ffChatNormalize("thankstoyourassist")) != -1);
 }
 
 /* The lines of a chat window are followed while they move up, so a message is only new if it came in at the bottom.
@@ -7348,14 +7424,24 @@ function ffCheckBigFish(reader, read, now) {
 		}
 	}
 	reader.track = ffTrackLines(reader.track, lines, now);
-	var found = false;
+	var found = false, over = false;
 	lines.forEach(function (l) {
-		if (!l.big || l.done) { return; }
+		if (l.done) { return; }
+		if (!l.big) {
+			if (!ffIsBigFishOver(l.key)) { return; }
+			l.done = true;
+			if (l.born != null && now - l.born < 10000) {
+				over = true;
+				if (/\]\s*you/i.test(l.key)) { ffBigFishStop(); }//your own, not an assist
+			}
+			return;
+		}
 		l.done = true;
 		//always remember the time, also of old messages
 		if (!ffBigFishSeen(l.time, now) && l.born != null && now - l.born < 10000) { found = true; }
 	});
-	if (found) { ffBigFishStart(); }
+	if (over) { ffIdleStart(); }
+	if (found && ffBigFish.mode) { ffBigFishStart(); }
 	return found;
 }
 
@@ -7403,6 +7489,8 @@ function ffBigFishStart(test) {
 		return;
 	}
 	qw("big fish alert" + (test ? " (test)" : ""));
+	ffIdleStop();
+	if (!test) { ffIdle.since = 0; }//the end of this one is a new reason to warn
 	var running = b.active;
 	b.active = true;
 	b.test = !!test;
@@ -7436,7 +7524,12 @@ function ffBigFishStop(closing) {
 	try { refreshTackleOverlay(false); } catch (e) { qw("could not draw the tackle after the big fish alert: " + e); }
 }
 function ffBigFishTick() {
-	if (Date.now() > ffBigFish.until) { ffBigFishStop(); return; }
+	if (Date.now() > ffBigFish.until) {
+		var test = ffBigFish.test;
+		ffBigFishStop();
+		if (!test) { ffIdleStart(); }
+		return;
+	}
 	var bright = ffBigFish.ticks % 2 == 0;
 	if (ffBigFish.el) { toggleclass(ffBigFish.el, "bigfishbright", bright); }
 	if (window.alt1) {
@@ -7514,14 +7607,18 @@ function ffFindCastButton() {
 	if (found) { ffBigFish.cast = { x: found.x - pos.ox, y: found.y - pos.oy, ox: pos.ox, oy: pos.oy }; }
 }
 
+/** the place of the Cast button. If the button was never found it is the bottom of the panel, it is somewhere in there */
+function ffCastRect(pos) {
+	var cast = ffBigFish.cast, needle = FFMenuReader.castimg;
+	return cast
+		? { x: pos.ox + cast.x + (needle.width >> 1) - 85, y: pos.oy + cast.y + (needle.height >> 1) - 20, w: 170, h: 40 }
+		: { x: pos.x + 6, y: pos.oy + 238, w: pos.w - 12, h: 68 };
+}
+
 function ffPaintBigFish(bright) {
 	var pos = tackleMenuReader.pos;
 	if (!pos || ffBigFish.misses >= 3) { alt1.overLayClearGroup("bigfish"); return; }//panel closed
-	var cast = ffBigFish.cast, needle = FFMenuReader.castimg;
-	//if the button was never found cover the bottom of the panel, it is somewhere in there
-	var r = cast
-		? { x: pos.ox + cast.x + (needle.width >> 1) - 85, y: pos.oy + cast.y + (needle.height >> 1) - 20, w: 170, h: 40 }
-		: { x: pos.x + 6, y: pos.oy + 238, w: pos.w - 12, h: 68 };
+	var r = ffCastRect(pos);
 	var time = 1500;
 	var text = "BIG FISH - STOP!";
 	var white = A1lib.mixColor(255, 255, 255);
@@ -7536,26 +7633,236 @@ function ffPaintBigFish(bright) {
 	alt1.overLaySetGroup("");
 }
 
-function ffBeep() {
+/** low is the sound of the idle alert: two short lower tones */
+function ffBeep(low) {
 	try {
 		var ctx = ffBigFish.audio = ffBigFish.audio || new AudioContext();
 		var asked = Date.now();
 		//the browser can hold back sound until the first click in the app, don't play it when it is too late
 		ctx.resume().then(function () {
 			if (Date.now() > asked + 1000) { return; }
-			var osc = ctx.createOscillator(), gain = ctx.createGain(), t = ctx.currentTime;
-			osc.frequency.value = 880;
-			gain.gain.setValueAtTime(0.25, t);
-			gain.gain.setValueAtTime(0.25, t + 0.25);
-			gain.gain.linearRampToValueAtTime(0, t + 0.35);
-			osc.connect(gain);
-			gain.connect(ctx.destination);
-			osc.start(t);
-			osc.stop(t + 0.35);
+			(low ? [0, 0.3] : [0]).forEach(function (wait) {
+				var osc = ctx.createOscillator(), gain = ctx.createGain(), t = ctx.currentTime + wait, len = low ? 0.1 : 0.25;
+				osc.frequency.value = low ? 520 : 880;
+				gain.gain.setValueAtTime(0.25, t);
+				gain.gain.setValueAtTime(0.25, t + len);
+				gain.gain.linearRampToValueAtTime(0, t + len + 0.1);
+				osc.connect(gain);
+				gain.connect(ctx.destination);
+				osc.start(t);
+				osc.stop(t + len + 0.1);
+			});
 		}, function () { });
 	} catch (e) { qw("could not play a sound: " + e); }
 }
-window.addEventListener("beforeunload", function () { ffBigFishStop(true); });
+window.addEventListener("beforeunload", function () { ffBigFishStop(true); ffIdleStop(); });
+
+/* ---------- idle alert ----------
+ * After a big fish, your own or one that you assisted with, you have to cast again. When a big fish is over and no new catch
+ * comes in at the catch list, an orange box is drawn around the Cast button, with a text at the cursor and two low beeps. */
+var ffIdle = {
+	mode: 2,//0 = off, 1 = without sound, 2 = with sound
+	waiting: false,//a big fish is over and there was no new catch yet
+	active: false, since: 0, until: 0, timer: 0, ticks: 0, misses: 0,
+	catches: null, lastrows: null, lastcatch: 0, gaps: [],//the time between the last catches in ms
+	listat: 0,//when the catch list was readable for the last time
+	counts: {}, el: null
+};
+try { ffIdle.mode = { "0": 0, "1": 1 }[window.localStorage.getItem("ff_idle")]; } catch (e) { }
+if (ffIdle.mode == null) { ffIdle.mode = 2; }
+
+/** how long it can take until the next catch, longer for someone who fishes slowly */
+function ffIdleLimit() {
+	var gaps = ffIdle.gaps;
+	return gaps.length < 3 ? 20000 : Math.max(10000, Math.min(30000, Math.max.apply(null, gaps) * 1.5));
+}
+
+/** a big fish is over. The chat and the counters both report it, so a second call shortly after the first does nothing */
+function ffIdleStart() {
+	var i = ffIdle, now = Date.now();
+	if (!i.mode || ffBigFish.active || now - i.since < 15000) { return; }
+	ffIdleStop();
+	i.since = now;
+	i.waiting = true;
+	i.lastcatch = 0;
+	i.timer = setInterval(ffIdleTick, 500);
+}
+function ffIdleStop() {
+	var i = ffIdle, active = i.active;
+	i.waiting = i.active = false;
+	clearInterval(i.timer);
+	if (!active) { return; }
+	if (i.el) { i.el.style.display = "none"; }
+	if (!window.alt1) { return; }
+	try { alt1.clearTooltip(); } catch (e) { }
+	try { alt1.overLayClearGroup("ffidle"); } catch (e) { }
+}
+function ffIdleTick() {
+	var i = ffIdle, now = Date.now();
+	if (i.active ? now > i.until : now - i.since > 120000) { ffIdleStop(); return; }
+	if (!i.active) {
+		//without the catch list it is not known if there was a catch, or the game is over
+		if (now - i.since < ffIdleLimit() || now - i.listat > 3000) { return; }
+		qw("idle alert");
+		i.active = true;
+		i.until = now + 15000;
+		i.ticks = i.misses = 0;
+		if (i.mode == 2) { ffBeep(true); }
+		if (i.el) { i.el.style.display = ""; }
+		if (window.alt1) { try { alt1.setTooltip("NOT FISHING - CAST AGAIN"); } catch (e) { } }
+	}
+	var bright = i.ticks++ % 2 == 0;
+	if (i.el) { toggleclass(i.el, "idlebright", bright); }
+	if (!window.alt1) { return; }
+	try {
+		if (bright) { if (tackleMenuReader.find()) { i.misses = 0; ffFindCastButton(); } else { i.misses++; } }
+		ffPaintIdle(bright);
+	} catch (e) { console.error("idle overlay failed", e); try { alt1.overLaySetGroup(""); } catch (e2) { } }
+}
+function ffPaintIdle(bright) {
+	var pos = tackleMenuReader.pos;
+	if (!pos || ffIdle.misses >= 3) { alt1.overLayClearGroup("ffidle"); return; }
+	var r = ffCastRect(pos), text = "CAST AGAIN!", color = bright ? A1lib.mixColor(255, 150, 30) : A1lib.mixColor(255, 230, 150);
+	alt1.overLaySetGroup("ffidle");
+	alt1.overLayFreezeGroup("ffidle");
+	alt1.overLayClearGroup("ffidle");
+	alt1.overLayRect(color, r.x, r.y, r.w, r.h, 1500, 4);
+	if (alt1.overLayTextEx) { alt1.overLayTextEx(text, color, 16, r.x + (r.w >> 1), r.y + r.h + 12, 1500, "", true, true); }
+	else { alt1.overLayText(text, color, 16, r.x + (r.w >> 1) - 50, r.y + r.h + 2, 1500); }
+	alt1.overLayContinueGroup("ffidle");
+	alt1.overLaySetGroup("");
+}
+
+/** the counters on the screen. One more big fish or assist means that it is over, when it is read twice */
+function ffIdleCounts(read) {
+	var over = false;
+	["bigcaught", "assists"].forEach(function (key) {
+		var c = ffIdle.counts[key] = ffIdle.counts[key] || { count: null, next: null }, value = read[key];
+		if (value == null) { return; }
+		if (value == c.next) {
+			if (c.count != null && value == c.count + 1) { over = true; }
+			c.count = value;
+		}
+		c.next = value;
+	});
+	if (over) { ffIdleStart(); }
+}
+
+/** call it with the rows of the catch list every time they are read, the newest first */
+function ffIdleCatches(rows) {
+	var i = ffIdle, now = Date.now(), last = i.lastrows;
+	i.listat = now;
+	i.lastrows = rows;
+	if (!last) { return; }
+	rows = rows.map(function (key, a) { return key == last[a] ? key : ""; });
+	if (!i.catches) { if (rows.some(Boolean)) { i.catches = rows; } return; }
+	//the first row is also different when the list was not readable for some time
+	if (!ffHasNewCatch(i.catches, rows) && !(rows[0] && i.catches[0] && rows[0] != i.catches[0])) {
+		i.catches = i.catches.map(function (key, a) { return key || rows[a]; });
+		return;
+	}
+	i.catches = rows;
+	if (i.waiting) {
+		//the first seconds can still show the big fish itself
+		if (now - i.since > 3000) { ffIdleStop(); }
+		return;
+	}
+	if (i.lastcatch && now - i.lastcatch < 60000) { i.gaps = i.gaps.concat(now - i.lastcatch).slice(-6); }
+	i.lastcatch = now;
+}
+
+/* ---------- rewards ----------
+ * The prices in the shop of the Fisherman. Tokens are spent, medals are only needed and you keep them.
+ * needs is the reward that you must have first */
+var ffRewards = [
+	{ n: "Fishing hat", tokens: 140, medals: 0 },
+	{ n: "Fishing jacket", tokens: 140, medals: 0 },
+	{ n: "Fishing waders", tokens: 140, medals: 0 },
+	{ n: "Fishing boots", tokens: 140, medals: 0 },
+	{ n: "Beginner's tackle box", tokens: 110, medals: 20 },
+	{ n: "Basic tackle box", tokens: 230, medals: 50, needs: 4 },
+	{ n: "Standard tackle box", tokens: 470, medals: 110, needs: 5 },
+	{ n: "Professional tackle box", tokens: 900, medals: 230, needs: 6 },
+	{ n: "Champion's tackle box", tokens: 1860, medals: 500, needs: 7 }
+];
+var ffProgress = { tokens: 0, medals: 0, gametokens: 30, gamemedals: 3.5, owned: [] };//owned has the names
+try {
+	var ffSaved = JSON.parse(window.localStorage.getItem("ff_rewards")) || {};
+	["tokens", "medals", "gametokens", "gamemedals"].forEach(function (key) { if (ffSaved[key] >= 0) { ffProgress[key] = +ffSaved[key]; } });
+	if (Array.isArray(ffSaved.owned)) { ffProgress.owned = ffSaved.owned; }
+} catch (e) { }
+
+/** what is still needed for these rewards together, including the ones that you must have first */
+function ffRewardsLeft(list, have) {
+	var need = [];
+	var add = function (index) {
+		if (index == null || need.indexOf(index) != -1 || have.owned.indexOf(ffRewards[index].n) != -1) { return; }
+		add(ffRewards[index].needs);
+		need.push(index);
+	};
+	list.forEach(add);
+	var tokens = need.reduce(function (sum, a) { return sum + ffRewards[a].tokens; }, 0) - have.tokens;
+	var medals = need.reduce(function (max, a) { return Math.max(max, ffRewards[a].medals); }, 0) - have.medals;
+	var games = function (left, each) { return left <= 0 ? 0 : each > 0 ? Math.ceil(left / each) : Infinity; };
+	return {
+		tokens: Math.max(0, tokens), medals: Math.max(0, medals),
+		games: Math.max(games(tokens, have.gametokens), games(medals, have.gamemedals))
+	};
+}
+
+function ffDrawRewards(parent) {
+	var have = ffProgress;
+	var save = function () {
+		try { window.localStorage.setItem("ff_rewards", JSON.stringify(have)); } catch (e) { }
+		ffDrawRewards(parent);
+	};
+	var input = function (key, label, title) {
+		var el = eldiv(":input", { type: "number", min: "0", step: "any", title: title });
+		el.value = have[key];
+		el.onchange = function () { have[key] = Math.max(0, parseFloat(el.value) || 0); save(); };
+		return eldiv("rewardinput:label", { title: title }, [label, el]);
+	};
+	var cells = function (left) {
+		return [
+			eldiv(":td", [left.tokens || "-"]),
+			eldiv(":td", [left.medals || "-"]),
+			eldiv(left.games ? ":td" : "fishdone:td", [left.games == Infinity ? "?" : left.games || "ready"])
+		];
+	};
+	var table = eldiv("nistable:table", [eldiv(":tr", [
+		eldiv(":th", { title: "Tick what you already have" }, ["Have"]), eldiv(":th", ["Reward"]),
+		eldiv(":th", { title: "Tokens you still need, together with the tackle boxes that come before it" }, ["Tokens"]),
+		eldiv(":th", { title: "Medals you still need. You keep them when you buy something" }, ["Medals"]), eldiv(":th", ["Games"])
+	])]);
+	ffRewards.forEach(function (r, a) {
+		var owned = have.owned.indexOf(r.n) != -1;
+		var check = eldiv(":input", { type: "checkbox" });
+		check.checked = owned;
+		check.onchange = function () {
+			have.owned = have.owned.filter(function (n) { return n != r.n; });
+			if (check.checked) { have.owned.push(r.n); }
+			save();
+		};
+		table.appendChild(eldiv(":tr", [
+			eldiv(":td", [check]),
+			eldiv("rewardname:td", { title: r.tokens + " tokens" + (r.medals ? ", needs " + r.medals + " medals" : "") }, [r.n])
+		].concat(owned ? [eldiv(":td", ["-"]), eldiv(":td", ["-"]), eldiv("fishdone:td", ["have"])] : cells(ffRewardsLeft([a], have)))));
+	});
+	var all = ffRewardsLeft(ffRewards.map(function (r, a) { return a; }), have);
+	table.appendChild(eldiv("rewardtotal:tr", [eldiv(":td", [""]), eldiv("rewardname:td", ["Everything"])].concat(cells(all))));
+	elput(parent, elfrag(
+		eldiv("rewardinputs", [
+			input("tokens", "Tokens", "The fishing tokens you have now"),
+			input("medals", "Medals", "The medals you have now"),
+			input("gametokens", "Tokens/game", "How many tokens you get in a game on average"),
+			input("gamemedals", "Medals/game", "How many medals you get in a game on average")
+		]),
+		table,
+		eldiv("legend", [all.games && all.games != Infinity
+			? "Everything: about " + Math.ceil(all.games / 2) + " days with 2 games a day. You can hold 2000 tokens at most."
+			: "Tokens are spent, medals are kept."])
+	));
+}
 
 /* ---------- the clue of the Fisherman ----------
  * "You'll find turbulent bass at the river. They've been sighted far from the shore, so attach lots of weights to your line
@@ -7692,11 +7999,13 @@ function trackmode() {
 			fish = readCatches(img);
 			if (!fish || !fish.length) { lastSeen = {}; qw("failed to read fish from interface"); return; }
 		}
-		if (live && ffBigFish.active) {
-			ffBigFishCatches([0, 1, 2, 3, 4, 5].map(function (row) {
-				var f = convertReadOutput(reader.readRow(img, row));
+		if (live) {
+			var keys = reader.visible.map(function (row) {
+				var f = convertReadOutput(row);
 				return f ? catchKey(f) : "";
-			}));
+			});
+			if (ffBigFish.active) { ffBigFishCatches(keys); }
+			ffIdleCatches(keys);
 		}
 		if (live) {
 			//only use rows that read the same twice in a row, so a half drawn or covered row is not used
@@ -7724,10 +8033,28 @@ function trackmode() {
 		suggestTackle();
 		drawall();
 	}
+	var chatTackle = [];//exact tackle from the chat without a fish: {exact: [hook, dist, bait], location}
+	/** the fish that this tackle can be for. None when that fish is done already, or when the report was wrong */
+	var chatTackleFish = function (r) {
+		return fishtypes.map(function (f, a) { return a; }).filter(function (a) {
+			var known = fishknown[a];
+			if (known.fished || (r.location != null && known.location != -1 && !known.fromchat && known.location != r.location)) { return false; }
+			return fishinfo[a].some(function (c) { return c.join() == r.exact.join(); });
+		});
+	}
 	//players can be wrong, so the chat never replaces what comes from a catch, the Ratings window or the Hints tab
 	var addChatReports = function (reports) {
 		var changed = false;
+		var items = function (type, option) { return { hook: hookhints, dist: disthints, bait: baithints }[type][option].opts; };
 		reports.forEach(function (r) {
+			if (r.fishtype == null) {
+				var same = chatTackle.filter(function (c) { return c.exact.join() == r.exact.join(); })[0];
+				if (same && (r.location == null || same.location == r.location)) { return; }
+				if (same) { same.location = r.location; }
+				else { chatTackle.push(r); }
+				changed = true;
+				return;
+			}
 			var known = fishknown[r.fishtype];
 			if (r.location != null && known.location != r.location && (known.location == -1 || known.fromchat)) {
 				known.location = r.location;
@@ -7738,6 +8065,8 @@ function trackmode() {
 			var hint = hints[r.fishtype];
 			["hook", "dist", "bait"].forEach(function (type) {
 				if (r[type] == null || hint[type] == r[type] || (hint[type] != 0 && !hint.fromchat[type])) { return; }
+				//"far" doesn't say more than the 5 that is already there
+				if (hint[type] != 0 && items(type, hint[type]).every(function (i) { return items(type, r[type]).indexOf(i) != -1; })) { return; }
 				hint[type] = r[type];
 				hint.fromchat[type] = true;
 				changed = true;
@@ -8211,6 +8540,21 @@ function trackmode() {
 
 		//conflicting hints can give every remaining combo a probability of 0, ignore the hints in that case
 		var useprobs = info.some(function (a) { return probs[0][a[0]] * probs[1][a[1]] * probs[2][a[2]] > 0; });
+		var weights = info.map(function (a) { return useprobs ? probs[0][a[0]] * probs[1][a[1]] * probs[2][a[2]] : 1; });
+		chatTackle.forEach(function (r) {
+			var fish = chatTackleFish(r), here = fish.indexOf(targetfish) != -1;
+			if (!fish.length) { return; }
+			var rest = 0, index = -1;
+			info.forEach(function (a, i) {
+				var same = a.filter(function (item, type) { return item == r.exact[type]; }).length;
+				if (same == 3 && here) { index = i; return; }
+				//tackle belongs to only one fish, so a combo with only a part of it is unlikely
+				if (same) { weights[i] *= 0.1; }
+				rest += weights[i];
+			});
+			var chance = 0.9 / fish.length;
+			if (index != -1) { weights[index] = Math.max(weights[index], rest * chance / (1 - chance)); }
+		});
 		//repeating a combo at the same habitat gives the same catch again and no new information
 		var alreadyTried = function (hook, dist, bait) {
 			return info.length > 1 && hist.some(function (h) {
@@ -8226,8 +8570,8 @@ function trackmode() {
 		var combo = options[0];
 		options.forEach(function (option) {
 			var scores = percentages.map(function () { return 0; });
-			info.forEach(function (a) {
-				scores[fastFishScore(option[0], option[1], option[2], a[0], a[1], a[2])] += useprobs ? probs[0][a[0]] * probs[1][a[1]] * probs[2][a[2]] : 1;
+			info.forEach(function (a, i) {
+				scores[fastFishScore(option[0], option[1], option[2], a[0], a[1], a[2])] += weights[i];
 			});
 			//a catch at 100% leaves nothing to find out, so that score does not count
 			var score = scores.slice(0, -1).reduce(function (sum, n) { return sum + n * n; }, 0);
@@ -8300,11 +8644,12 @@ function trackmode() {
 			eldiv("fitbuttons", { style: "display:flex" }, [
 				eldiv("menubutton nisbutton2", { onclick: clickReadLocations.b(), title: "Reads the fish locations. Open the Ratings window in game first, then press this" }, ["Read Ratings window"]),
 				eldiv("menubutton nisbutton2", { onclick: openHints }, ["How do I get hints?"]),
-				eldiv("menubutton nisbutton2", { onclick: toggleChat, title: "Use what players report in the chat, like 'trout lake' or 'bass far'" }, ["Read chat: " + (ffChat.on ? "on" : "off")]),
+				eldiv("menubutton nisbutton2", { onclick: toggleChat, title: "Use what players report in the chat, like 'trout lake', 'bass far' or 'wood 2 locust'" }, ["Read chat: " + (ffChat.on ? "on" : "off")]),
 			]),
-			eldiv({ style: "display:flex" }, [
+			eldiv("fitbuttons", { style: "display:flex" }, [
 				eldiv("menubutton nisbutton2", { onclick: toggleBigFish, title: "Warns you not to cast when you have hooked a big fish" }, ["Big fish alert: " + ["off", "no sound", "with sound"][ffBigFish.mode]]),
-				eldiv("menubutton nisbutton2", { onclick: function () { ffBigFishStart(true); }, title: "Shows the alert for 5 seconds. Open the tackle panel in game to see it on the Cast button" }, ["Test big fish alert"]),
+				eldiv("menubutton nisbutton2", { onclick: toggleIdle, title: "Warns you to cast again when nothing is caught after a big fish or an assist" }, ["Idle alert: " + ["off", "no sound", "with sound"][ffIdle.mode]]),
+				eldiv("menubutton nisbutton2", { onclick: function () { ffBigFishStart(true); }, title: "Shows the big fish alert for 5 seconds. Open the tackle panel in game to see it on the Cast button" }, ["Test"]),
 			])
 		);
 		var attr = { style: "width:100%", onchange: change };
@@ -8317,6 +8662,12 @@ function trackmode() {
 				eldiv(":td", [els[a].dist = eldiv(":select", attr, tackleselect(disthints, hints[a].dist))]),
 				eldiv(":td", [els[a].bait = eldiv(":select", attr, tackleselect(baithints, hints[a].bait))])
 			]));
+		}
+		var open = chatTackle.filter(function (r) { return chatTackleFish(r).length; });
+		if (open.length) {
+			table.parentNode.insertBefore(eldiv("chattackle", { title: "Reported in chat without a fish. It is tried for the fish that it can be for" }, ["From chat, fish unknown: " + open.map(function (r) {
+				return hooks[r.exact[0]].n + " " + dists[r.exact[1]].n + " " + baits[r.exact[2]].n;
+			}).join(", ")]), table.nextSibling);
 		}
 		elput(els.possibles, el);
 	}
@@ -8380,8 +8731,17 @@ function trackmode() {
 		drawall();
 	}
 
+	var toggleIdle = function () {
+		if (!ffIdle.mode && !ffBigFish.mode) { ffDropChatReaders(true); }
+		ffIdle.mode = (ffIdle.mode + 2) % 3;//sound, no sound, off
+		if (!ffIdle.mode) { ffIdleStop(); }
+		try { window.localStorage.setItem("ff_idle", String(ffIdle.mode)); } catch (e) { }
+		drawall();
+	}
+
 	var clickReset = function () {
 		ffBigFishStop();
+		ffIdleStop();
 		ffCountSet("bigcaught", 0);
 		ffCountSet("assists", 0);
 		ignoreOldCatches();
@@ -8396,14 +8756,18 @@ function trackmode() {
 	var setTab = function (tabnr) {
 		currenttab = tabnr;
 		for (var a in els.tabs) { toggleclass(els.tabs[a], "activetab", a == currenttab); }
+		//only here and not in drawall, a catch must not redraw the tab while you type in it
+		if (currenttab == 3) { ffDrawRewards(els.possibles); }
 		drawall();
 	}
 
 	var els = { tabs: [] };
 	var frag = eldiv("wrapper", [
 		ffBigFish.el = eldiv("bigfishbar", { style: "display:none", onclick: function () { ffBigFishStop(); }, title: "Click to hide the alert" }, ["BIG FISH - don't cast! (click to hide)"]),
+		ffIdle.el = eldiv("bigfishbar idlebar", { style: "display:none", onclick: function () { ffIdleStop(); }, title: "Click to hide the alert" }, ["Not fishing - cast again! (click to hide)"]),
 		els.suggested = eldiv("suggestbar"),
 		eldiv("nisseperator", { style: "position:unset;" }, [
+			els.tabs[3] = eldiv("contenttab", { onclick: setTab.b(3) }, ["Rewards"]),
 			els.tabs[2] = eldiv("contenttab", { onclick: setTab.b(2) }, ["Hints"]),
 			els.tabs[1] = eldiv("contenttab", { onclick: setTab.b(1) }, ["Possibles"]),
 			els.tabs[0] = eldiv("contenttab activetab", { onclick: setTab.b(0) }, ["Overview"])
@@ -8444,6 +8808,7 @@ function trackmode() {
 		lastSuggest = null;
 		rejectedCatches = [];
 		fisherman.used = "";
+		chatTackle = [];
 		for (var a = 0; a < fishtypes.length; a++) {
 			hints[a] = { hook: 0, dist: 0, bait: 0, fromchat: {} };
 			fishinfo[a] = [];
@@ -8474,7 +8839,7 @@ function trackmode() {
 	elput(document.body, frag);
 
 	return {
-		suggestTackle: suggestTackle, pushcatch: pushcatch,
+		suggestTackle: suggestTackle, pushcatch: pushcatch, addChatReports: addChatReports,
 		testsetlocations: function (solutions) { for (var a = 0; a < 6; a++) { fishknown[a].location = solutions[a].location; } suggestTackle(); },
 		drawall: drawall,
 		getSuggest: function () { return lastSuggest; }
