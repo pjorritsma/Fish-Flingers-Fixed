@@ -6581,7 +6581,7 @@ function ffBuildCounters() {
 }
 
 /* ---------- fish locations and tackle clues reported by players in the chat (needs chatbox.js) ---------- */
-var ffChat = { on: true, readers: null, lastfind: 0, empty: 0 };
+var ffChat = { on: true, readers: null, lastfind: 0, empty: 0, unreadable: [] };
 try { ffChat.on = window.localStorage.getItem("ff_chat") != "0"; } catch (e) { }
 
 //the chat font has nearly identical i, l and 1, so treat them as the same letter
@@ -6740,17 +6740,26 @@ function ffFindChatAreas(img) {
 	var areas = [];
 	minus.forEach(function (m) {
 		//the lowest bubble is the one at the input line, the others are quickchat messages
-		var limit = minus.reduce(function (y, o) { return o.y > m.y + 30 && Math.abs(o.x - m.x) < 200 ? Math.min(y, o.y) : y; }, Infinity);
-		var bubble = null;
-		bubbles.forEach(function (b) {
-			if (b.x < m.x && b.x > m.x - 1500 && b.y > m.y + 40 && b.y < limit && (!bubble || b.y > bubble.y)) { bubble = b; }
+		var limit = minus.reduce(function (y, o) {
+			//a wider window below this one has no bubble of its own to the right of this button, a window to the right has
+			var below = Math.abs(o.x - m.x) < 200 || (o.x > m.x && !bubbles.some(function (b) { return b.x > m.x && b.x < o.x && b.y > o.y + 40; }));
+			return o.y > m.y + 30 && below ? Math.min(y, o.y) : y;
+		}, Infinity);
+		var possible = bubbles.filter(function (b) { return b.x < m.x && b.x > m.x - 1500 && b.y > m.y + 40 && b.y < limit; });
+		if (!possible.length) { return; }
+		//with another chat window to the left, its bubble can be at the same height. A window that ends above this one is not in between
+		var between = minus.filter(function (o) {
+			return o.x < m.x && !bubbles.some(function (b) { return b.x < o.x && b.y > o.y + 40 && b.y < m.y; });
 		});
-		if (!bubble) { return; }
+		var own = possible.filter(function (b) { return !between.some(function (o) { return o.x > b.x && o.y + 40 < b.y; }); });
+		var bubble = (own.length ? own : possible).reduce(function (low, b) { return b.y > low.y ? b : low; });
 		var sx = Math.max(0, bubble.x - 300);
 		var left = null;
 		for (var a = 0; a < 3 && !left; a++) {
 			var needle = ffChatImgs["left" + a];
-			left = needle && A1lib.findSubimage(img, needle, sx, Math.max(0, m.y - 3), Math.min(330, img.width - sx), 22)[0];
+			//the nearest one, a small chat window to the left can be within the searched area
+			left = needle && A1lib.findSubimage(img, needle, sx, Math.max(0, m.y - 3), Math.min(330, img.width - sx), 22)
+				.reduce(function (near, p) { return !near || p.x > near.x ? p : near; }, null);
 		}
 		var x = left ? Math.max(0, left.x - 2) : sx;
 		areas.push({ x: x, y: m.y + 21, w: m.x + 2 - x, h: bubble.y - 10 - (m.y + 21) });
@@ -6875,13 +6884,30 @@ function ffChatSameLine(a, b) {
 	return row[b.length] <= max;
 }
 
+/** the time of a chat message in seconds, or -1 if there is none or it was misread */
+function ffChatTime(text) {
+	return /^\[([01]\d|2[0-3]):[0-5]\d:[0-5]\d\]/.test(text) ? Chatbox.default.getMessageTime(text) : -1;
+}
+
+/** every font size and distance from the bottom that the lines can have */
+var ffChatPositions = [];
+ffChatFonts.forEach(function (font) { for (var a = 0; a < font.line; a++) { ffChatPositions.push({ font: font, offset: a }); } });
+var ffChatSearchTime = 40;//longest time in ms to look for the lines during one read, everything else waits for it
+
 /** reads a chat window, remembers the previous read to find out which messages are new */
 function FFChatReader(area) {
 	this.area = area;
 	this.font = null;
 	this.offset = -1;//how far the lines are scrolled away from the bottom, in pixels
+	this.lost = false;//the lines were not readable at that offset the last time
+	this.searched = 0;//how many of the positions were tried, and the ones that are readable
+	this.possible = [];
+	this.lostat = 0;//since when nothing is readable
+	this.nextarea = null;
 	this.prev = null;
-	this.lasttime = -1;
+	this.lasttime = -1;//the last time that is confirmed by another message with that time or later, one misread time makes no difference
+	this.unsure = [];//messages with a later time
+	this.freshunsure = [];
 	this.fresh = 0;//number of new lines at the bottom that are read a few times, in case a letter was misread
 	this.repeat = 0;
 	this.lastlines = [];//the messages with that time
@@ -6902,8 +6928,9 @@ FFChatReader.good = function (lines) {
 /**
  * the visible lines from top to bottom (only the lowest ones if max is given), or null if the text is not readable
  * text is without the text of game messages, key does have it and big is set for the big fish message
+ * If the text is not readable, the other positions are tried for at most maxtime. The next call continues with the search
  */
-FFChatReader.prototype.readLines = function (buf, max) {
+FFChatReader.prototype.readLines = function (buf, max, maxtime) {
 	var area = this.area;
 	var read = function (font, offset, max) {
 		var lines = [];
@@ -6927,25 +6954,44 @@ FFChatReader.prototype.readLines = function (buf, max) {
 		}
 		return lines;
 	};
-	var lines = this.offset == -1 ? [] : read(this.font, this.offset, max || Infinity);
-	if (!FFChatReader.good(lines)) {
-		var best = 0, self = this;
-		this.offset = -1;
-		//the size doesn't change while the chat is readable, it is searched again when the chat window is
-		(this.font ? [this.font] : ffChatFonts).forEach(function (font) {
-			for (var a = 0; a < font.line; a++) {
-				var score = FFChatReader.good(read(font, a, 3));
-				if (score > best) { best = score; self.offset = a; self.font = font; }
-			}
-		});
-		if (this.offset == -1) { return null; }
-		lines = read(this.font, this.offset, max || Infinity);
-	}
+	var self = this;
+	var tryread = function () {
+		//a few lines are enough to see if the text is back
+		if (self.offset == -1 || (self.lost && !FFChatReader.good(read(self.font, self.offset, 3)))) { return null; }
+		var lines = read(self.font, self.offset, max || Infinity);
+		self.lost = !FFChatReader.good(lines);
+		return self.lost ? null : lines;
+	};
+	var lines = tryread();
+	if (!lines && this.search(function (p) { return FFChatReader.good(read(p.font, p.offset, 3)); }, maxtime || ffChatSearchTime)) { lines = tryread(); }
+	if (lines) { this.searched = 0; this.possible = []; }
 	return lines;
 };
+/** looks for the position of the lines, true if it was found. rate gives the score of a position */
+FFChatReader.prototype.search = function (rate, maxtime) {
+	var end = Date.now() + maxtime;
+	while (this.searched < ffChatPositions.length) {
+		var p = ffChatPositions[this.searched++];
+		if (rate(p)) { this.possible.push(p); }
+		if (Date.now() >= end) { return false; }
+	}
+	//the chat can be different by now, so compare the scores on the same image
+	var best = null, bestscore = 0;
+	this.possible.forEach(function (p) {
+		var score = rate(p);
+		if (score > bestscore) { best = p; bestscore = score; }
+	});
+	this.searched = 0;
+	this.possible = [];
+	if (!best) { return false; }
+	this.font = best.font;
+	this.offset = best.offset;
+	this.lost = false;
+	return true;
+};
 /** only the text of the visible lines */
-FFChatReader.prototype.readAll = function (img, max) {
-	var lines = this.readLines(img.toData(this.area.x, this.area.y, this.area.w, this.area.h), max);
+FFChatReader.prototype.readAll = function (img, max, maxtime) {
+	var lines = this.readLines(img.toData(this.area.x, this.area.y, this.area.w, this.area.h), max, maxtime);
 	return lines && lines.map(function (l) { return l.text; });
 };
 /** the messages that are new since the previous read, nothing on the first read or when the chat was scrolled */
@@ -6956,27 +7002,33 @@ FFChatReader.prototype.readNew = function (img) {
 	var lines = this.lines.map(function (l) { return l.text; });
 	var prev = this.prev || [];
 	this.prev = lines;
-	var added = -1;
-	for (var shift = 0; shift < lines.length && added == -1; shift++) {
+	//compare all shifts, a new line below the same message a few times looks like a misread line at shift 0
+	var added = -1, best = -1;
+	for (var shift = 0; shift < lines.length; shift++) {
 		var same = 0, other = 0;
 		for (var a = 0; a + shift < prev.length && a < lines.length; a++) {
 			if (!lines[a] && !prev[a + shift]) { continue; }
 			if (ffChatSameLine(lines[a], prev[a + shift])) { same++; }
 			else { other++; }
 		}
-		if (same && other <= same / 4) { added = shift; }
+		if (same && same - other * 4 > best) { added = shift; best = same - other * 4; }
 	}
 	if (--this.repeat <= 0 || added == -1) { this.fresh = 0; }
 	if (added > 0) {
-		if (!this.fresh) { this.freshtime = this.lasttime; this.freshlines = this.lastlines; }
+		if (!this.fresh) { this.freshtime = this.lasttime; this.freshlines = this.lastlines; this.freshunsure = this.unsure; }
 		this.fresh += added;
 		this.repeat = 3;
 	}
 	var self = this;
 	var isolder = function (t, last) { return last != -1 && t < last && last - t < 12 * 3600; };
-	lines.forEach(function (l) {
-		var t = Chatbox.default.getMessageTime(l);
+	var times = lines.map(ffChatTime);
+	lines.forEach(function (l, i) {
+		var t = times[i];
 		if (t == -1 || isolder(t, self.lasttime)) { return; }
+		if (!times.some(function (o, j) { return j != i && o != -1 && ffTimeDiff(o, t) >= 0; })) {
+			if (t != self.lasttime && self.unsure.indexOf(l) == -1) { self.unsure = self.unsure.concat([l]).slice(-5); }
+			return;
+		}
 		if (t != self.lasttime) { self.lastlines = []; }
 		self.lasttime = t;
 		if (self.lastlines.indexOf(l) == -1) { self.lastlines = self.lastlines.concat([l]); }
@@ -6984,16 +7036,26 @@ FFChatReader.prototype.readNew = function (img) {
 	//lines that come into view by scrolling down are older than the last message
 	var old = false;
 	return (this.fresh ? lines.slice(-this.fresh) : []).filter(function (l) {
-		var t = Chatbox.default.getMessageTime(l);
-		if (t != -1) { old = isolder(t, self.freshtime) || self.freshlines.some(function (o) { return t == self.freshtime && ffChatSameLine(o, l); }); }
+		var t = ffChatTime(l);
+		if (t != -1) {
+			old = isolder(t, self.freshtime) || self.freshlines.some(function (o) { return t == self.freshtime && ffChatSameLine(o, l); }) ||
+				self.freshunsure.some(function (o) { return ffChatTime(o) == t && ffChatSameLine(o, l); });
+		}
 		return !old;
 	});
 };
 
-/** returns a reader for every chat window, or null */
+var ffSameArea = function (a, b) { return a.x == b.x && a.y == b.y && a.w == b.w && a.h == b.h; };
+
+/** returns a reader for every chat window, or null if none are readable */
 function ffFindChat(img) {
-	var readers = ffFindChatAreas(img).map(function (area) { return new FFChatReader(area); }).filter(function (r) { return r.readAll(img); });
-	if (readers.length) { return readers; }
+	var readers = ffFindChatAreas(img).map(function (area) {
+		//looking for the lines is slow, so do that only once for a window that is not readable
+		return ffChat.unreadable.filter(function (r) { return ffSameArea(r.area, area); })[0] || new FFChatReader(area);
+	});
+	var readable = readers.filter(function (r) { return r.readAll(img, 0, ffChat.unreadable.indexOf(r) == -1 ? Infinity : 0); });
+	if (readable.length) { ffChat.unreadable = []; return readers; }
+	ffChat.unreadable = readers;
 	//other font sizes and the older font
 	var pos = new Chatbox.default().find(img);
 	readers = (pos ? pos.boxes : []).map(function (box) {
@@ -7006,11 +7068,41 @@ function ffFindChat(img) {
 	return readers.length ? readers : null;
 }
 
+/** follows chat windows that were moved or resized and adds the ones that were opened, while other windows are still readable */
+function ffUpdateChatAreas(img, now) {
+	var areas = ffFindChatAreas(img), readers = ffChat.readers;
+	//readers without a window at the same place
+	var free = readers.filter(function (r) {
+		var found = areas.some(function (a) { return ffSameArea(a, r.area); });
+		if (found) { r.nextarea = null; }
+		return !found;
+	});
+	areas.filter(function (a) { return !readers.some(function (r) { return ffSameArea(a, r.area); }); }).forEach(function (a) {
+		var near = free.filter(function (r) {
+			var x = r.area.x + r.area.w / 2, y = r.area.y + r.area.h / 2;
+			return x >= a.x && x < a.x + a.w && y >= a.y && y < a.y + a.h;
+		})[0];
+		var moved = near || free.filter(function (r) { return !r.hastext && r.area.w == a.w && r.area.h == a.h; })[0];
+		if (!moved) { readers.push(new FFChatReader(a)); return; }
+		free.splice(free.indexOf(moved), 1);
+		//as long as the text is readable the new place has to be found twice, something can cover a part of the window
+		if (moved.hastext && !(moved.nextarea && ffSameArea(moved.nextarea, a))) { moved.nextarea = a; return; }
+		moved.area = a;
+		moved.nextarea = null;
+	});
+	readers = readers.filter(function (r) {
+		if (r.hastext || free.indexOf(r) == -1) { r.lostat = 0; return true; }
+		r.lostat = r.lostat || now;
+		return now - r.lostat < ffTrackGap;
+	});
+	if (readers.length) { ffChat.readers = readers; }
+}
+
 /** reads every message in a pasted screenshot */
 function ffReadChatOnce(img) {
 	if (!ffChat.on || !window.Chatbox) { return []; }
 	return (ffFindChat(img) || []).reduce(function (all, r) {
-		var lines = r.readAll ? r.readAll(img).map(function (l) { return { text: l }; }) : r.read(img);
+		var lines = r.readAll ? (r.readAll(img, 0, Infinity) || []).map(function (l) { return { text: l }; }) : r.read(img);
 		return all.concat(ffChatReports(lines || []));
 	}, []);
 }
@@ -7050,9 +7142,25 @@ function ffPollChat() {
 			if (lines.length < visible) { reports = reports.concat(ffChatReports(lines)); }
 		});
 	} catch (e) { qw("failed to read chat: " + e); hastext = false; }
+	//after reading, so it is known which windows are not readable anymore
+	if (ffChat.readers[0].readNew && ffChat.lastfind + 10000 < Date.now()) {
+		ffChat.lastfind = Date.now();
+		ffUpdateChatAreas(img, Date.now());
+	}
 	//nothing readable for a while: the chat window was moved, resized or closed
 	ffChat.empty = hastext ? 0 : ffChat.empty + 1;
-	if (ffChat.empty >= 10) { ffDropChatReaders(); }
+	if (ffChat.empty >= 10) {
+		//keep where the lines are, but not what was read
+		var unreadable = ffChat.readers.filter(function (r) { return r.readNew; }).map(function (r) {
+			var fresh = new FFChatReader(r.area);
+			fresh.font = r.font;
+			fresh.offset = r.offset;
+			fresh.lost = true;
+			return fresh;
+		});
+		ffDropChatReaders();
+		ffChat.unreadable = unreadable;
+	}
 	return ffChat.on ? reports : [];
 }
 
@@ -7198,6 +7306,7 @@ function ffDropChatReaders(fresh) {
 	var tracks = (ffChat.readers || []).map(function (r) { return r.track; });
 	ffBigFish.oldtracks = fresh ? [] : ffBigFish.oldtracks.concat(tracks).filter(function (t) { return t && now - t.at < ffTrackGap; });
 	ffChat.readers = null;
+	ffChat.unreadable = [];
 }
 
 /**
@@ -7207,7 +7316,7 @@ function ffDropChatReaders(fresh) {
 function ffPollBigFish() {
 	if (!ffBigFish.mode || !ffChat.readers) { return; }
 	ffChat.readers.forEach(function (r) {
-		if (!r.readLines || r.offset == -1) { return; }//the older chat font is handled by ffPollChat
+		if (!r.readLines || r.offset == -1 || r.lost) { return; }//the older chat font is handled by ffPollChat
 		try {
 			var buf = A1lib.capture(r.area.x, r.area.y, r.area.w, r.area.h);
 			var seen = [];
