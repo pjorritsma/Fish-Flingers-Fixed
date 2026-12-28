@@ -7264,10 +7264,11 @@ function ffPollChat() {
 			//and the messages can be from a previous game
 			var visible = 0;
 			while (r.pos.mainbox.line0y - (visible + 1) * r.font.lineheight + r.font.dy >= 0) { visible++; }
-			if (lines.length < visible && ffBigFish.mode && lines.some(function (l) {
-				return ffIsBigFishText(l.text) && !ffBigFishSeen(Chatbox.default.getMessageTime(l.text), Date.now());
-			})) { ffBigFishStart(); }
-			if (lines.length < visible && lines.some(function (l) { return ffIsBigFishOver(l.text); })) { ffIdleStart(); }
+			if (lines.length < visible) {
+				ffBigFishEvents(lines.map(function (l) { return ffBigFishEvent(l.text); }).filter(function (event, a) {
+					return event && !(event == "hooked" && ffBigFishSeen(Chatbox.default.getMessageTime(lines[a].text), Date.now()));
+				}));
+			}
 			if (lines.length < visible) { reports = reports.concat(ffChatReports(lines)); }
 		});
 	} catch (e) { qw("failed to read chat: " + e); hastext = false; }
@@ -7318,13 +7319,36 @@ function ffIsBigFishText(text) {
 	return wrong <= 2 && msg.substr(start.length, 3) == ffChatNormalize("abi");
 }
 
-/** true for the game messages "You caught the big fish" and "Name caught the big fish, thanks to your assistance" */
-function ffIsBigFishOver(text) {
+/**
+ * what a game message says about a big fish: "hooked" (yours), "own" (yours is caught), "assisting" (you started to help
+ * someone), "assist" (the one you helped with is caught) or "". A long name can move the end of the message to the next line
+ */
+function ffBigFishEvent(text) {
+	if (ffIsBigFishText(text)) { return "hooked"; }
 	var msg = text.replace(/^.{0,3}(?=\[\d\d:\d\d:\d\d)/, "").replace(/^\s*(\[[^\]]*\]\s*)+/, "");
-	if (msg.indexOf(":") != -1) { return false; }//typed by a player
+	if (msg.indexOf(":") != -1) { return ""; }//typed by a player
 	msg = ffChatNormalize(msg).replace(/[^a-z]/g, "");
-	var at = msg.indexOf(ffChatNormalize("caughtthebigfish"));
-	return at != -1 && (msg.substr(0, at) == "you" || msg.indexOf(ffChatNormalize("thankstoyourassist")) != -1);
+	if (msg.indexOf(ffChatNormalize("youarenowassisting")) == 0) { return "assisting"; }
+	var caught = ffChatNormalize("caughtthebigfish"), at = msg.indexOf(caught);
+	if (at == -1) { return ""; }
+	if (msg.substr(0, at) == "you") { return "own"; }
+	return msg.substr(at + caught.length, 6) == "thanks" ? "assist" : "";
+}
+/** handles new game messages, the oldest first */
+function ffBigFishEvents(events) {
+	events.forEach(function (event) {
+		if (event == "hooked") {
+			//also when the big fish alert is off: never say "cast again" now
+			ffIdleStop();
+			ffIdle.since = 0;
+			if (ffBigFish.mode) { ffBigFishStart(); }
+		}
+		else if (event == "assisting") { ffIdleStop(); ffIdle.since = 0; }
+		else {
+			if (event == "own") { ffBigFishStop(); }
+			ffIdleStart();
+		}
+	});
 }
 
 /* The lines of a chat window are followed while they move up, so a message is only new if it came in at the bottom.
@@ -7427,25 +7451,18 @@ function ffCheckBigFish(reader, read, now) {
 		}
 	}
 	reader.track = ffTrackLines(reader.track, lines, now);
-	var found = false, over = false;
+	var events = [];
 	lines.forEach(function (l) {
-		if (l.done) { return; }
-		if (!l.big) {
-			if (!ffIsBigFishOver(l.key)) { return; }
-			l.done = true;
-			if (l.born != null && now - l.born < 10000) {
-				over = true;
-				if (/\]\s*you/i.test(l.key)) { ffBigFishStop(); }//your own, not an assist
-			}
-			return;
-		}
+		var event = l.done ? "" : l.big ? "hooked" : ffBigFishEvent(l.key);
+		if (!event) { return; }
 		l.done = true;
+		var isnew = l.born != null && now - l.born < 10000;
 		//always remember the time, also of old messages
-		if (!ffBigFishSeen(l.time, now) && l.born != null && now - l.born < 10000) { found = true; }
+		if (event == "hooked" && ffBigFishSeen(l.time, now)) { return; }
+		if (isnew) { events.unshift(event); }//the lowest line is first
 	});
-	if (over) { ffIdleStart(); }
-	if (found && ffBigFish.mode) { ffBigFishStart(); }
-	return found;
+	ffBigFishEvents(events);
+	return events.indexOf("hooked") != -1;
 }
 
 /** forgets the chat windows, they are searched again. What was read is kept to recognise new messages, unless fresh is set */
@@ -7493,7 +7510,8 @@ function ffBigFishStart(test) {
 	}
 	qw("big fish alert" + (test ? " (test)" : ""));
 	ffIdleStop();
-	if (!test) { ffIdle.since = 0; }//the end of this one is a new reason to warn
+	//the end of this one is a new reason to warn, and the time it takes is not the speed of fishing
+	if (!test) { ffIdle.since = ffIdle.lastcatch = 0; }
 	var running = b.active;
 	b.active = true;
 	b.test = !!test;
@@ -7528,9 +7546,8 @@ function ffBigFishStop(closing) {
 }
 function ffBigFishTick() {
 	if (Date.now() > ffBigFish.until) {
-		var test = ffBigFish.test;
+		//no idle alert after this, the fish can still be on the hook
 		ffBigFishStop();
-		if (!test) { ffIdleStart(); }
 		return;
 	}
 	var bright = ffBigFish.ticks % 2 == 0;
@@ -7674,10 +7691,10 @@ var ffIdle = {
 try { ffIdle.mode = { "0": 0, "1": 1 }[window.localStorage.getItem("ff_idle")]; } catch (e) { }
 if (ffIdle.mode == null) { ffIdle.mode = 2; }
 
-/** how long it can take until the next catch, longer for someone who fishes slowly */
+/** how long it can take until the next catch, longer for someone who fishes slowly. There are 5 seconds to notice that it is over */
 function ffIdleLimit() {
 	var gaps = ffIdle.gaps;
-	return gaps.length < 3 ? 20000 : Math.max(10000, Math.min(30000, Math.max.apply(null, gaps) * 1.5));
+	return gaps.length < 3 ? 20000 : Math.max(15000, Math.min(30000, Math.max.apply(null, gaps) * 1.5 + 5000));
 }
 
 /** a big fish is over. The chat and the counters both report it, so a second call shortly after the first does nothing */
@@ -7706,6 +7723,8 @@ function ffIdleTick() {
 	if (!i.active) {
 		//without the catch list it is not known if there was a catch, or the game is over
 		if (now - i.since < ffIdleLimit() || now - i.listat > 3000) { return; }
+		//without the chat a new big fish is not noticed, and casting again would throw it away
+		if (!ffChat.readers || ffChat.empty > 2) { return; }
 		qw("idle alert");
 		i.active = true;
 		i.until = now + 15000;

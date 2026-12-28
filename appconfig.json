@@ -1,7 +1,8 @@
 {
 	"configVersion": 1,
-	"appName": "Fish Flingers v2",
-	"appUrl": "./index.html?v=29",
+	"appName": "Fish Flingers v3",
+	"description": "Finds the right hook, weights and bait for every fish in Fish Flingers.",
+	"appUrl": "./index.html?v=30",
 	"iconUrl": "./icon.png",
 	"defaultWidth": 432,
 	"defaultHeight": 290,

@@ -1,0 +1,30 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256">
+<defs>
+<radialGradient id="w" cx=".5" cy=".3" r=".8"><stop offset="0" stop-color="#2f8fa3"/><stop offset=".6" stop-color="#165264"/><stop offset="1" stop-color="#0b2a36"/></radialGradient>
+<linearGradient id="r" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ffd98a"/><stop offset=".5" stop-color="#d9932c"/><stop offset="1" stop-color="#7d4c12"/></linearGradient>
+<linearGradient id="f" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ffc45c"/><stop offset=".55" stop-color="#f08a24"/><stop offset="1" stop-color="#c9540f"/></linearGradient>
+<clipPath id="c"><circle cx="128" cy="128" r="100"/></clipPath>
+</defs>
+<circle cx="128" cy="128" r="126" fill="#181513"/>
+<circle cx="128" cy="128" r="118" fill="url(#r)"/>
+<circle cx="128" cy="128" r="105" fill="#181513"/>
+<circle cx="128" cy="128" r="100" fill="url(#w)"/>
+<g clip-path="url(#c)">
+<path d="M28 196 q25 -16 50 0 t50 0 t50 0 t50 0 V240 H28Z" fill="#0b2a36" opacity=".55"/>
+</g>
+<g transform="translate(-4 4) rotate(-14 128 140) translate(128 140) scale(.95) translate(-128 -140)">
+<path d="M84 140 L38 100 Q50 140 38 180 Z" fill="url(#f)" stroke="#181513" stroke-width="9" stroke-linejoin="round"/>
+<path d="M112 100 Q132 66 166 88 L158 106Z" fill="#e07a1c" stroke="#181513" stroke-width="9" stroke-linejoin="round"/>
+<path d="M118 178 Q128 204 152 198 L150 176Z" fill="#c9540f" stroke="#181513" stroke-width="9" stroke-linejoin="round"/>
+<path d="M70 140 Q100 92 148 92 Q190 94 208 134 L190 142 L206 152 Q186 186 146 186 Q100 186 70 140Z" fill="url(#f)" stroke="#181513" stroke-width="9" stroke-linejoin="round"/>
+<path d="M92 146 Q120 172 158 170" fill="none" stroke="#ffe3a8" stroke-width="7" stroke-linecap="round" opacity=".75"/>
+<path d="M140 112 Q124 138 140 166" fill="none" stroke="#a8430b" stroke-width="7" stroke-linecap="round"/>
+<circle cx="168" cy="122" r="14" fill="#fff8e6" stroke="#181513" stroke-width="5"/><circle cx="172" cy="123" r="6.5" fill="#181513"/>
+</g>
+<g fill="none" stroke-linecap="round" stroke-linejoin="round">
+<path d="M212 62 V140 Q212 172 186 172 Q164 172 162 146 l15 13" stroke="#181513" stroke-width="22"/>
+<path d="M212 62 V140 Q212 172 186 172 Q164 172 162 146" stroke="#f2f4f5" stroke-width="11"/>
+<path d="M162 146 l15 13" stroke="#f2f4f5" stroke-width="8"/>
+<circle cx="212" cy="50" r="10" fill="#181513" stroke="#181513" stroke-width="20"/><circle cx="212" cy="50" r="10" fill="#181513" stroke="#f2f4f5" stroke-width="8"/>
+</g>
+</svg>

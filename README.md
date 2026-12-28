@@ -1,8 +1,8 @@
 <div align="center">
 
-<img src="icon.png" alt="" width="96">
+<img src="docs/icon.png" alt="" width="112">
 
-# Fish Flingers v2
+# Fish Flingers v3
 
 **An [Alt1 Toolkit](https://runeapps.org/alt1) app that finds the right tackle for every fish in RuneScape's Fish Flingers.**
 
@@ -94,7 +94,7 @@ Name a fish with its location, a clue, or both. Capitals don't matter.
 You can also enter clues yourself on the **Hints** tab. That is where you turn off reading the chat, too.
 
 <div align="center">
-<img src="docs/hints.png" alt="Hints tab: a dropdown per fish for location, hook, weights and bait, and the buttons for the chat and the alerts" width="432">
+<img src="docs/hints.png" alt="Hints tab: a dropdown per fish for location, hook, weights and bait, and the buttons for the chat and the alerts" width="560">
 </div>
 
 ## Alerts
@@ -109,7 +109,7 @@ You can also enter clues yourself on the **Hints** tab. That is where you turn o
 
 Both also show a text at your cursor. They are only warnings: a click still goes through the box. On the Hints tab you can mute each alert or turn it off, and test the big fish alert.
 
-The idle alert waits 20 seconds, or 10 to 30 seconds once the app knows how fast you fish.
+The idle alert waits 20 seconds, or 15 to 30 seconds once the app knows how fast you fish. It stays quiet while you assist someone, and while a new big fish is on your hook.
 
 ## Rewards
 
@@ -161,7 +161,7 @@ Choose the right one on the Hints tab.
 <details>
 <summary><b>No idle alert</b></summary>
 
-Keep the catch list visible, and also the chat or the stats box. The app has to see that a big fish is over and that nothing new was caught.
+Keep the catch list and the chat visible, with game messages on. Without the chat the app can't see a new big fish on your hook, so it doesn't tell you to cast.
 </details>
 
 <details>
@@ -170,6 +170,8 @@ Keep the catch list visible, and also the chat or the stats box. The app has to 
 Keep the reward shop open for a few seconds and make sure nothing covers it. You can also type the numbers yourself.
 </details>
 
+**Still stuck?** [Open an issue](https://github.com/pjorritsma/Fish-Flingers-Fixed/issues) and say what you expected and what happened. A screenshot of the whole game at its original size helps a lot. Issues are public, so close or cover private chat first.
+
 ## Version history
 
 <details>
@@ -177,6 +179,7 @@ Keep the reward shop open for a few seconds and make sure nothing covers it. You
 
 | Version | Changes |
 |---|---|
+| v30 | New name Fish Flingers v3, a new icon and a safer idle alert |
 | v29 | Understands `grey m` and `green m` in chat |
 | v28 | Reads the reward shop |
 | v27 | Exact tackle from chat, idle alert, Rewards tab |
@@ -189,7 +192,7 @@ Keep the reward shop open for a few seconds and make sure nothing covers it. You
 | v20 | Big fish alert |
 | v19 | Reads the Fisherman's clue, fixed route along the locations |
 | v18 | Works with see-through windows |
-| v17 | New name, reads the current chat font and tackle clues |
+| v17 | New name Fish Flingers v2, reads the current chat font and tackle clues |
 | v16 | Reads fish locations from chat |
 | v15 | Reads all visible catches and ignores old ones after a reset |
 | v14 | No longer gets stuck on a misread catch |
