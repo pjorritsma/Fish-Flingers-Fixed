@@ -70,8 +70,27 @@ async function testSeveralWindows() {
 	}
 }
 
+// In a nearly empty chat the big fish messages are most of the text, and only their times are different
+async function testNearlyEmpty() {
+	for (const count of [1, 2, 3]) {
+		const chat = await startApp(), alerts = [];
+		const lines = talk.slice(0, count), fish = time => ({ ...bigFish, time });
+
+		for (const next of [[], [fish("12:09:00")], [fish("12:09:00"), fish("12:09:40")], [fish("12:09:00"), fish("12:39:40")],
+			[fish("12:09:00"), fish("12:09:40")], [fish("12:09:00"), fish("12:09:40"), fish("12:10:30")]]) {
+			show([window([...lines, ...next]), 0, 300]);
+			readBigFish(chat, 15);
+			alerts.push(chat.alerts());
+		}
+
+		check(`${count} other message${count > 1 ? "s" : ""}: one alert per big fish, also with a misread time`,
+			alerts.join() == "0,1,2,2,2,3", alerts);
+	}
+}
+
 (async () => {
 	await ready();
+	await testNearlyEmpty();
 	await testMovedWindow();
 	await testSeveralWindows();
 })();

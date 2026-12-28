@@ -1,5 +1,5 @@
 // Tips from other players are found, and only once
-const { check, known } = require("./lib/check");
+const { check } = require("./lib/check");
 const { alt1File, oldChatImages } = require("./lib/download");
 const { bigFish, cod, decode, draw, fonts, game, hasTip, lastLines, readChat, ready, screen, startApp, toImage, trout } =
 	require("./lib/chat");
@@ -90,14 +90,45 @@ async function testMisreadTimes() {
 		}
 	}
 
-	const chat = await startApp(), start = talk.slice(0, 3);
+	// In a nearly empty chat one misread line is a large part of it
+	for (const count of [1, 2, 3, 5]) {
+		const chat = await startApp(), start = talk.slice(0, count), corrected = misread("12:08:24");
 
-	show(start);
-	readChat(chat, 2);
-	show([...start, misread("12:38:04")]);
-	readChat(chat, 2);
-	show([...start, misread("12:08:04"), { time: "12:08:20", text: tip }]);
-	known("tip in the same second as the misread time is corrected", hasTip(readChat(chat, 3), trout));
+		show(start);
+		readChat(chat, 2);
+		show([...start, misread("12:38:24")]);
+		readChat(chat, 2);
+		show([...start, corrected, ...news]);
+
+		let tips = readChat(chat, 4);
+		const name = `${count} other message${count > 1 ? "s" : ""}, time read right when the tip comes in: `;
+
+		check(name + "tip and big fish", hasTip(tips, trout) && chat.alerts() == 1, [tips, chat.alerts()]);
+
+		show([...start, corrected, ...news, { time: "12:09:40", text: "Ann: cod beach" }]);
+		tips = readChat(chat, 4);
+		check(name + "the tip after it", hasTip(tips, cod) && !hasTip(tips, trout), tips);
+	}
+}
+
+// Every second the same message, so only the times are different
+async function testRepeatedWithTimes() {
+	for (const count of [1, 2, 3, 9]) {
+		const chat = await startApp();
+		const lines = Array.from({ length: count }, (_, i) => ({ time: "12:08:1" + i, text: "Bob: gz gz gz" }));
+
+		show(lines);
+		readChat(chat, 2);
+		show([...lines, { time: "12:08:20", text: "Bob: gz gz gz" }]);
+
+		const none = readChat(chat, 4);
+
+		show([...lines, { time: "12:08:20", text: "Bob: gz gz gz" }, { time: "12:08:21", text: tip }]);
+
+		const tips = readChat(chat, 4);
+
+		check(`${count} times the same message with other times, then a tip`, !none.length && hasTip(tips, trout), tips);
+	}
 }
 
 async function testOldFont() {
@@ -127,6 +158,7 @@ async function testOldFont() {
 	await testRepeatedLines();
 	await testScrolling();
 	await testMisreadTimes();
+	await testRepeatedWithTimes();
 	await testOldFont();
 
 	const chat = await startApp();

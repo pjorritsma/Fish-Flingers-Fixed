@@ -6999,6 +6999,15 @@ function ffChatSameLine(a, b) {
 	return row[b.length] <= max;
 }
 
+/**
+ * how much two lines that are not the same count as a difference. The same text with another time counts less: the time was
+ * misread or the message was sent again. Otherwise one misread time makes a chat with only a few lines look like another one
+ */
+function ffChatDifference(a, b) {
+	var time = /^\[\d\d:\d\d:\d\d\]/;
+	return time.test(a) && time.test(b) && ffChatSameLine(a.replace(time, ""), b.replace(time, "")) ? 0.25 : 1;
+}
+
 /** the time of a chat message in seconds, or -1 if there is none or it was misread */
 function ffChatTime(text) {
 	return /^\[([01]\d|2[0-3]):[0-5]\d:[0-5]\d\]/.test(text) ? Chatbox.default.getMessageTime(text) : -1;
@@ -7142,7 +7151,7 @@ FFChatReader.newLines = function (prev, lines) {
 			var line = lines[last - a], old = prev[prevlast - a];
 			if (!line && !old) { continue; }
 			if (ffChatSameLine(line, old)) { same++; }
-			else { other++; }
+			else { other += ffChatDifference(line, old); }
 		}
 		//one line that was sent before is not enough to know that the newest lines are missing
 		if (same > (n < 0 ? 1 : 0) && same - other * 4 > best) { added = n; best = same - other * 4; }
@@ -7414,7 +7423,7 @@ function ffAlignLines(prev, lines) {
 			var p = prev[a - shift];
 			if (!p || (!p.key && !lines[a].key)) { continue; }
 			if (p.key && lines[a].key && ffChatSameLine(p.key, lines[a].key)) { same++; }
-			else { other++; }
+			else { other += ffChatDifference(p.key, lines[a].key); }
 		}
 		if (same && other <= same / 2 && (!best || same - other > best.score)) { best = { shift: shift, score: same - other }; }
 	};

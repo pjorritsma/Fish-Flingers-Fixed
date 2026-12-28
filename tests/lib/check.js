@@ -7,9 +7,4 @@ function check(name, passed, info) {
 	console.log(passed ? "ok  " : "FAIL", name, info === undefined ? "" : JSON.stringify(info));
 }
 
-// A problem that is already known. It's shown, but doesn't make the tests fail
-function known(name, passed, info) {
-	console.log(passed ? "solved" : "known ", name, info === undefined ? "" : JSON.stringify(info));
-}
-
-module.exports = { check, known };
+module.exports = { check };
