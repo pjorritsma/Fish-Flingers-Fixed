@@ -172,6 +172,8 @@ Keep the reward shop open for a few seconds and make sure nothing covers it. You
 
 **Still stuck?** [Open an issue](https://github.com/pjorritsma/Fish-Flingers-Fixed/issues) and say what you expected and what happened. A screenshot of the whole game at its original size helps a lot. Issues are public, so close or cover private chat first.
 
+**Questions or feedback?** Send me a DM on Discord: `.pjotter` (with the dot).
+
 ## Version history
 
 <details>
