@@ -209,6 +209,14 @@ python -m http.server 8000
 
 Then open `http://localhost:8000/index.html?test&hist` in any browser to play a simulated game, without Alt1 or RuneScape. [CLAUDE.md](CLAUDE.md) describes how the code is organised.
 
+The tests need [Node.js](https://nodejs.org) 22 or later and Edge or Chrome:
+
+```
+cd tests
+npm install
+npm test
+```
+
 ## Credits
 
 - Based on [Fish Flingers Fixed](https://github.com/NightraTV/Fish-Flingers-Fixed) by NightraTV

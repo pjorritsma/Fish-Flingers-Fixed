@@ -6,7 +6,7 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 
 A plugin for the [Alt1 Toolkit](https://runeapps.org/alt1) (RuneScape 3) that solves the Fish Flingers minigame. It reads the game window by pixel matching, works out the right hook / weights / bait for each of the six fish, and draws the suggestion as an overlay on the game's tackle panel. It is a patched version of an older app, updated to match the game's newer interface.
 
-It is a static site: no build step, package manager, linter or automated tests. `app.js` is the source, edited by hand, even though parts of it look like bundler output.
+It is a static site: no build step or linter, and only the tests use a package manager. `app.js` is the source, edited by hand, even though parts of it look like bundler output.
 
 ## Commands
 
@@ -20,9 +20,32 @@ python -m http.server 8000
 - `http://localhost:8000/index.html`: the real app. In Alt1, open this URL in the built-in browser to add it. Without Alt1, paste a game screenshot (Ctrl+V) to exercise the screen readers.
 - `node --check app.js`: syntax check.
 
-The simulator covers only the solver and UI. Screen reading needs a pasted screenshot, and the overlay needs Alt1 with the game running.
+The simulator covers only the solver and UI. The tests cover the chat, the other screen reading needs a pasted screenshot, and the overlay needs Alt1 with the game running.
+
+## Tests
+
+```
+cd tests
+npm install
+npm test
+```
+
+They need Node 22 or later and Edge or Chrome (`BROWSER_PATH` for another place), and take about a minute. A failed check is printed as `FAIL`, the checks after it still run. `node <file>` runs one file and shows every check.
+
+- `lib/chat.js` draws chat windows with the letters of the app and gives them to the chat functions of `app.js`, without a browser. `notosans.json` has letters drawn from the font file, so the reader is not only tested with its own shapes.
+- `lib/browser.js` opens the real app with a fake `window.alt1` that shows a screen made by the test.
+- Images of the Alt1 repository are downloaded to `tests/downloads` at the first run. They are made by others, don't commit them.
+- `lib/chat.js` cuts the chat part out of `app.js` by the comments around it (`fish locations and` and `test shows it for a few seconds`), so it has to change with those.
+- `random-chat.test.js` has the number of missed tips as a limit. Lower it after an improvement, don't raise it to make a change pass.
+- `known` in a test shows a problem that is not solved yet, without failing.
+
+The tests only use drawn screens. They can't show whether the reader still works after a game update, that needs a real screenshot.
+
+The window readers for the catch list, the tackle panel, the Fisherman and the reward shop have no tests.
 
 ## Releasing a change
+
+Run the tests first, pushing to `main` is live for all users.
 
 The cache-busting version `?v=N` appears in three places that must be bumped together: `appUrl` in `appconfig.json` and the `app.js` and `chatbox.js` script tags in `index.html`.
 
