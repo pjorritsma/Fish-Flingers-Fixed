@@ -1,18 +1,29 @@
 <div align="center">
 
-<img src="icon.png" alt="Fish Flingers icon" width="96">
+<img src="icon.png" alt="" width="96">
 
 # Fish Flingers v2
 
 **An [Alt1 Toolkit](https://runeapps.org/alt1) app that finds the right tackle for every fish in RuneScape's Fish Flingers.**
 
-It reads your catches from the screen, works out the hook, weights and bait for all six fish, and shows you on the tackle panel what to use next.
+It reads your catches from the screen, works out the hook, weights and bait for all six fish, and marks what to use next on the tackle panel in the game.
 
-[**Open the app**](https://pjorritsma.github.io/Fish-Flingers-Fixed/) · [How do I get hints?](https://pjorritsma.github.io/Fish-Flingers-Fixed/hints.html)
+[**Install**](#install) · [**How to use it**](#how-to-use-it) · [**Chat shorthand**](#what-you-can-say-in-chat) · [**Problems?**](#something-not-working) · [**Hints guide**](https://pjorritsma.github.io/Fish-Flingers-Fixed/hints.html)
 
-<img src="docs/overview.png" alt="Overview tab with the suggested tackle at the top and the progress of each fish" width="432">
+<img src="docs/overview.png" alt="Overview tab: the suggested tackle at the top and the location, hook, weights and bait of each fish" width="432">
 
 </div>
+
+## What it does
+
+- 🎣 **Suggests your next cast.** Every catch rules out combinations, and the next suggestion is chosen to narrow down the rest quickly.
+- 💬 **Reads the chat.** Locations and tackle that other players report are filled in for you.
+- 🧓 **Reads the Fisherman's clue** as soon as you ask him for it.
+- 🚨 **Warns you about a big fish**, so you don't cast again and lose it.
+- 💤 **Warns you when you stand idle** after a big fish or an assist.
+- 🏆 **Counts down to your rewards:** how many tokens, medals and games you still need.
+
+The app only looks at your screen and draws on top of it. It never clicks or types for you, and it doesn't send your screen or chat anywhere.
 
 ## Install
 
@@ -25,50 +36,164 @@ It reads your catches from the screen, works out the hook, weights and bait for 
 
 3. Allow the app to **view the screen** and **show an overlay**.
 
-You can also open `https://pjorritsma.github.io/Fish-Flingers-Fixed/` in the Alt1 browser and add the app from there. Close other versions of Fish Flingers first, or they will both draw on your screen.
+**Link doesn't work?** Open `https://pjorritsma.github.io/Fish-Flingers-Fixed/` in the browser inside Alt1 and add the app from there.
+
+> [!IMPORTANT]
+> Close other versions of Fish Flingers first, or they will both draw on your screen.
+
+**Updating:** close the app and open it again.
 
 ## How to use it
 
 1. **Press Reset** at the start of every game, before you ask the Fisherman for a clue.
-2. **Read the locations.** Open the Ratings window in the game and press **Read Ratings window**.
-3. **Fish with the suggested tackle.** It is shown in the bar at the top and marked on the tackle panel in the game.
-4. **Keep the catch list visible.** Every catch is read automatically and the suggestion is updated.
+2. **Ask the Fisherman for your clue.** The app reads it from his window.
+3. **Read the locations.** Open the Ratings window in the game and press **Read Ratings window**.
+4. **Fish with the suggested tackle.** It is shown in the bar at the top of the app and marked on the tackle panel in the game.
+5. **Repeat.** Every catch is read automatically and the suggestion is updated.
 
 The colour of a fish shows how far you are:
 
 | Colour | Meaning |
 |---|---|
-| White | Still searching for the right tackle |
-| Red | Right tackle found, not yet caught at 100% |
-| Green | Caught at 100% |
+| ⚪ White | Still searching for the right tackle |
+| 🔴 Red | Right tackle found, not yet caught at 100% |
+| 🟢 Green | Caught at 100% |
 
 When all fish are done, click a fish to show its tackle on the panel again.
 
-## Features
+### Keep these visible
 
-- **Smart suggestions.** Each catch rules out combinations, and the next suggestion is chosen to narrow down the rest quickly.
-- **Reports from chat.** When a player says `trout lake`, `bass far`, `cod 5 6`, `herring docks bone wood`, `herring w/b`, `cod std`, `salmon crick` or `trout grey m`, the app fills in the location and the clue. Exact tackle works too: `salmon wood 2 locust` is tried first for salmon. Without a fish, like `wood 2 loc` or `large 6 worm`, it is tried for the fish it can still be for, and the Hints tab lists it. Chat reports never rule anything out, because players can be wrong. Locations from chat are shown in italics until they are confirmed. You can turn this off on the Hints tab.
-- **Clue of the Fisherman.** Ask the Fisherman for your clue while the app is open. The fish, its location and the tackle clue are read from the window and filled in.
-- **Hints.** Enter clues you got from other players on the Hints tab to need fewer catches.
-- **Counters** for big fish and assists.
-- **Big fish alert.** When the chat says `You have hooked a big fish!`, a blinking red box covers the Cast button, a text appears at your cursor and you hear a beep. It is only a warning: a click still goes through it. Turn off the sound or the whole alert on the Hints tab, where you can also test it.
-- **Idle alert.** After a big fish, your own or one you assisted with, you have to cast again. If no new catch comes in, an orange box is drawn around the Cast button, a text appears at your cursor and you hear two low beeps. The app waits 20 seconds, or 10 to 30 seconds once it knows how fast you fish. Turn it off on the Hints tab.
-- **Rewards.** The Rewards tab shows how many tokens, medals and games you still need for the fishing outfit and the tackle boxes. Open the reward shop in the game and your tokens, medals and tackle boxes are filled in. Tick the parts of the outfit you own already, the shop does not show those. The averages of 30 tokens and 3.5 medals per game come from an old guide, so change them to your own.
+The app can only read what is on your screen, so don't cover these:
 
-| Possibles | Hints |
+| In the game | Used for |
 |---|---|
-| <img src="docs/possibles.png" alt="Possibles tab with the remaining tackle per fish" width="400"> | <img src="docs/hints.png" alt="Hints tab with a dropdown per fish for location, hook, weights and bait" width="400"> |
+| Catch list | Your catches and the idle alert |
+| Tackle panel | Marking the suggested tackle and the Cast button |
+| Chat, with game messages on | Reports from players and the alerts |
+| Stats box | The big fish and assist counters, and the end of an alert |
+
+## What you can say in chat
+
+Name a fish with its location, a clue, or both. Capitals don't matter.
+
+| Message | What the app understands |
+|---|---|
+| `trout lake` | Trout is at the Lake |
+| `bass far`, `cod 5 6` | 5 or 6 weights |
+| `herring w/b`, `cod bone wood` | Bone or Wood hook |
+| `cod std` | Standard hook |
+| `salmon crick` | Cricket |
+| `trout grey m`, `pike green m` | Grey Moth, Green Moth |
+| `salmon wood 2 locust` | Exact tackle for Salmon, tried first |
+| `wood 2 loc`, `large 6 worm` | Exact tackle without a fish, tried for the fish it can still be for |
+
+- Players can be wrong, so chat **never rules anything out**. It only changes what is tried first.
+- Locations from chat are shown in italics until they are confirmed.
+- Questions and unclear messages are skipped.
+
+You can also enter clues yourself on the **Hints** tab. That is where you turn off reading the chat, too.
+
+<div align="center">
+<img src="docs/hints.png" alt="Hints tab: a dropdown per fish for location, hook, weights and bait, and the buttons for the chat and the alerts" width="432">
+</div>
+
+## Alerts
+
+| | Big fish alert | Idle alert |
+|---|---|---|
+| **When** | You have hooked a big fish | A big fish or assist is over and nothing new is caught |
+| **What it means** | **Don't cast**, or you lose the fish | **Cast again** |
+| **On the Cast button** | Blinking red box | Orange outline |
+| **Sound** | One high beep | Two low beeps |
+| **Stops** | When the fish is caught, or after a minute | At your next catch, or after 15 seconds |
+
+Both also show a text at your cursor. They are only warnings: a click still goes through the box. On the Hints tab you can mute each alert or turn it off, and test the big fish alert.
+
+The idle alert waits 20 seconds, or 10 to 30 seconds once the app knows how fast you fish.
+
+## Rewards
+
+Open the reward shop in the game for a few seconds. Your tokens, medals and tackle boxes are filled in, and the **Rewards** tab shows what is left for each reward.
+
+- Tick the parts of the fishing outfit you own yourself. The app can't read those from the shop.
+- The averages of 30 tokens and 3.5 medals per game come from an old guide. Change them to your own for a better estimate.
+
+| Possibles: what each fish can still be | Rewards: what you still need |
+|---|---|
+| <img src="docs/possibles.png" alt="Possibles tab: the remaining hooks, weights and bait for each fish" width="400"> | <img src="docs/rewards.png" alt="Rewards tab: the tokens, medals and games left for the fishing outfit and the tackle boxes" width="400"> |
 
 ## Something not working?
 
-- **Catches are not picked up:** make sure the catch list is open and nothing covers it.
-- **"Catch ignored" keeps coming back:** an earlier catch was probably misread. Press Reset to start over.
-- **A location or clue from chat is wrong:** choose the right one on the Hints tab.
-- **No big fish alert:** keep the chat window open with game messages visible. If only the sound is missing, click once in the app.
-- **The big fish alert stays too long:** it stops when your big fish counter goes up, at your next catch, or after a minute. Click the red bar in the app to hide it sooner.
-- **No idle alert:** keep the catch list visible, and the chat or the stats box with your big fish and assists. The app has to see that a big fish is over and that nothing new was caught.
-- **Nothing from the chat is read:** the app knows three chat font sizes. Try a smaller or larger chat font in the game settings.
-- **Chat reports are not picked up:** only messages sent after you opened the app or pressed Reset count. Questions and unclear messages are skipped.
+<details>
+<summary><b>Catches are not picked up</b></summary>
+
+Make sure the catch list is open and nothing covers it.
+</details>
+
+<details>
+<summary><b>"Catch ignored" keeps coming back</b></summary>
+
+An earlier catch was probably misread. Press **Reset** to start over.
+</details>
+
+<details>
+<summary><b>Nothing from the chat is read</b></summary>
+
+- The app knows three chat font sizes. Try a smaller or larger chat font in the game settings.
+- Only messages sent after you opened the app or pressed Reset count.
+- Check that the button on the Hints tab says **Read chat: on**.
+</details>
+
+<details>
+<summary><b>A location or clue from chat is wrong</b></summary>
+
+Choose the right one on the Hints tab.
+</details>
+
+<details>
+<summary><b>No big fish alert, or it stays too long</b></summary>
+
+- Keep the chat window open with game messages visible.
+- If only the sound is missing, click once in the app.
+- If it stays too long, click the red bar in the app to hide it.
+</details>
+
+<details>
+<summary><b>No idle alert</b></summary>
+
+Keep the catch list visible, and also the chat or the stats box. The app has to see that a big fish is over and that nothing new was caught.
+</details>
+
+<details>
+<summary><b>The Rewards tab is not filled in</b></summary>
+
+Keep the reward shop open for a few seconds and make sure nothing covers it. You can also type the numbers yourself.
+</details>
+
+## Version history
+
+<details>
+<summary>Show what changed in each version</summary>
+
+| Version | Changes |
+|---|---|
+| v29 | Understands `grey m` and `green m` in chat |
+| v28 | Reads the reward shop |
+| v27 | Exact tackle from chat, idle alert, Rewards tab |
+| v26 | Reads chat windows without the button bar and a third font size |
+| v25 | Follows several chat windows, also when they are moved |
+| v24 | Skips tackle that belongs to another fish, about one cast less per game |
+| v23 | Reads a larger chat font, understands `std` and `crick` |
+| v22 | Understands `w/b` and `w/d` in chat |
+| v21 | More reliable big fish alert |
+| v20 | Big fish alert |
+| v19 | Reads the Fisherman's clue, fixed route along the locations |
+| v18 | Works with see-through windows |
+| v17 | New name, reads the current chat font and tackle clues |
+| v16 | Reads fish locations from chat |
+| v15 | Reads all visible catches and ignores old ones after a reset |
+| v14 | No longer gets stuck on a misread catch |
+</details>
 
 ## Development
 
