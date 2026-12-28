@@ -8,7 +8,7 @@
 
 It reads your catches from the screen, works out the hook, weights and bait for all six fish, and marks what to use next on the tackle panel in the game.
 
-[**Install**](#install) · [**How to use it**](#how-to-use-it) · [**Chat shorthand**](#what-you-can-say-in-chat) · [**Problems?**](#something-not-working) · [**Hints guide**](https://pjorritsma.github.io/Fish-Flingers-Fixed/hints.html)
+[**Install**](#install) · [**How to use it**](#how-to-use-it) · [**Chat shorthand**](#what-you-can-say-in-chat) · [**Problems?**](#something-not-working) · [**☕ Ko-fi**](https://ko-fi.com/pjotter) · [**Hints guide**](https://pjorritsma.github.io/Fish-Flingers-Fixed/hints.html)
 
 <img src="docs/overview.png" alt="Overview tab: the suggested tackle at the top and the location, hook, weights and bait of each fish" width="432">
 
@@ -217,6 +217,10 @@ cd tests
 npm install
 npm test
 ```
+
+## Support
+
+Fish Flingers is free. Do you like it and want to give something back? You can [buy me a coffee on Ko-fi](https://ko-fi.com/pjotter) ☕
 
 ## Credits
 
