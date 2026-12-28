@@ -6674,7 +6674,10 @@ function ffParseChat(text) {
 	var m = text.replace(/^.{0,3}(?=\[\d\d:\d\d:\d\d)/, "").replace(/^\s*(\[[^\]]*\]\s*)+/, "").match(/^[^:]{1,40}:(.*)$/);
 	if (!m || m[1].indexOf("?") != -1) { return []; }
 	var exact = [];
-	var msg = m[1].toLowerCase().replace(/['"\u2019]/g, "").replace(ffChatExact.reg, function (match) {
+	var msg = m[1].toLowerCase().replace(/['"\u2019]/g, "")
+		//"grey m" and "green m", like the names in this app
+		.replace(/\b(green|gr[ea]y)[ .-]?m(oth)?s?\b/g, "$1 moth")
+		.replace(ffChatExact.reg, function (match) {
 		var all = arguments[arguments.length - 1], at = arguments[arguments.length - 2];
 		var before = all.slice(0, at), after = all.slice(at + match.length);
 		//"bone/wood 5 worm" and "5-6 bone worm" are not exact
