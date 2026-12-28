@@ -53,7 +53,7 @@ When all fish are done, click a fish to show its tackle on the panel again.
 - **Counters** for big fish and assists.
 - **Big fish alert.** When the chat says `You have hooked a big fish!`, a blinking red box covers the Cast button, a text appears at your cursor and you hear a beep. It is only a warning: a click still goes through it. Turn off the sound or the whole alert on the Hints tab, where you can also test it.
 - **Idle alert.** After a big fish, your own or one you assisted with, you have to cast again. If no new catch comes in, an orange box is drawn around the Cast button, a text appears at your cursor and you hear two low beeps. The app waits 20 seconds, or 10 to 30 seconds once it knows how fast you fish. Turn it off on the Hints tab.
-- **Rewards.** The Rewards tab shows how many tokens, medals and games you still need for the fishing outfit and the tackle boxes. Fill in what you have, and tick the rewards you own already. The averages of 30 tokens and 3.5 medals per game come from an old guide, so change them to your own.
+- **Rewards.** The Rewards tab shows how many tokens, medals and games you still need for the fishing outfit and the tackle boxes. Open the reward shop in the game and your tokens, medals and tackle boxes are filled in. Tick the parts of the outfit you own already, the shop does not show those. The averages of 30 tokens and 3.5 medals per game come from an old guide, so change them to your own.
 
 | Possibles | Hints |
 |---|---|

@@ -7792,6 +7792,56 @@ try {
 	if (Array.isArray(ffSaved.owned)) { ffProgress.owned = ffSaved.owned; }
 } catch (e) { }
 
+function ffSaveProgress() {
+	try { window.localStorage.setItem("ff_rewards", JSON.stringify(ffProgress)); } catch (e) { }
+}
+
+var ffRewardTitle = null;//"FISH FLINGERS REWARD SHOP"
+A1lib.imageDataFromUrl("data:image/png;base64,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").then(function (img) { ffRewardTitle = img; });
+
+/** reads the open reward shop -> {tokens, medals, box}, or null. box is the number of the tackle box that is for sale, or -1 */
+function ffReadRewardShop(img) {
+	if (!img || !ffRewardTitle) { return null; }
+	var pos = ffFindSeeThrough(img, ffRewardTitle, 200)[0];
+	if (!pos) { return null; }
+	var font = ffChatFonts[2];
+	//x and the baseline are relative to the title
+	var read = function (x, base, w) {
+		x += pos.x;
+		var y = pos.y + base - font.up - 1, h = font.rows + 2;
+		if (x < 0 || y < 0 || x + w > img.width || y + h > img.height) { return ""; }
+		var line = ffReadChatLine(img.toData(x, y, w, h), font.up + 1, font);
+		return line.chars && line.cost / line.chars < 1 ? line.text : "";
+	};
+	var number = function (text, label) {
+		var m = text.match(new RegExp("^\\W*" + label + "\\W+([\\dOlI|][\\dOlI|,. ]*)$", "i"));
+		return m ? +m[1].replace(/[lI|]/g, "1").replace(/O/g, "0").replace(/\D/g, "") : null;
+	};
+	var tokens = number(read(-142, 304, 240), "Fish tokens"), medals = number(read(108, 304, 236), "Medals won");
+	if (tokens == null || medals == null) { return null; }
+	var title = ffChatNormalize(read(112, 150, 204)).trim();
+	return { tokens: tokens, medals: medals, box: ffRewards.findIndex(function (r) { return ffChatNormalize(r.n) == title; }) };
+}
+/** fills in what was read, returns true if something changed */
+function ffUseRewardShop(shop) {
+	var have = ffProgress, before = JSON.stringify(have);
+	have.tokens = shop.tokens;
+	have.medals = shop.medals;
+	if (shop.box != -1) {
+		//the shop sells the next tackle box, so the ones before it are bought and the others are not
+		var last = shop.box == ffRewards.length - 1;//it is not known what the shop shows when you have them all
+		ffRewards.forEach(function (r, a) {
+			if (!r.medals) { return; }
+			var index = have.owned.indexOf(r.n);
+			if (a < shop.box && index == -1) { have.owned.push(r.n); }
+			if (a >= shop.box && index != -1 && !last) { have.owned.splice(index, 1); }
+		});
+	}
+	if (JSON.stringify(have) == before) { return false; }
+	ffSaveProgress();
+	return true;
+}
+
 /** what is still needed for these rewards together, including the ones that you must have first */
 function ffRewardsLeft(list, have) {
 	var need = [];
@@ -7813,7 +7863,7 @@ function ffRewardsLeft(list, have) {
 function ffDrawRewards(parent) {
 	var have = ffProgress;
 	var save = function () {
-		try { window.localStorage.setItem("ff_rewards", JSON.stringify(have)); } catch (e) { }
+		ffSaveProgress();
 		ffDrawRewards(parent);
 	};
 	var input = function (key, label, title) {
@@ -7860,7 +7910,8 @@ function ffDrawRewards(parent) {
 		table,
 		eldiv("legend", [all.games && all.games != Infinity
 			? "Everything: about " + Math.ceil(all.games / 2) + " days with 2 games a day. You can hold 2000 tokens at most."
-			: "Tokens are spent, medals are kept."])
+			: "Tokens are spent, medals are kept."]),
+		eldiv("legend", ["Open the reward shop in the game to fill in your tokens, medals and tackle boxes."])
 	));
 }
 
@@ -8102,6 +8153,18 @@ function trackmode() {
 		suggestTackle();
 		drawall();
 	}
+	var rewardShop = { last: "", changed: false };
+	var readRewardShop = function (img, once) {
+		var shop = ffReadRewardShop(img), text = JSON.stringify(shop);
+		//the same twice, so a half drawn window is not used
+		if (shop && (once || text == rewardShop.last) && ffUseRewardShop(shop)) { rewardShop.changed = true; qw("Reward shop: " + text); }
+		rewardShop.last = text;
+		if (!rewardShop.changed) { return; }
+		//wait while the player is typing in the tab
+		if (currenttab == 3 && document.hasFocus() && document.activeElement && document.activeElement.type == "number") { return; }
+		rewardShop.changed = false;
+		if (currenttab == 3) { ffDrawRewards(els.possibles); }
+	}
 	//the catch list of the previous game can stay on screen after a reset, make sure it isn't read again
 	var ignoreOldCatches = function () {
 		var old = hist.concat(rejectedCatches);
@@ -8128,6 +8191,12 @@ function trackmode() {
 		setInterval(function () { addChatReports(ffPollChat()); }, 1000);
 		setInterval(ffPollBigFish, 300);
 		setInterval(function () { readFisherman(A1lib.captureHoldFullRs()); }, 700);
+		var skipshop = false;
+		setInterval(function () {
+			//look for the shop every 2 seconds, and every second while it is open
+			skipshop = !skipshop && !rewardShop.changed && (!rewardShop.last || rewardShop.last == "null");
+			if (!skipshop) { readRewardShop(A1lib.captureHoldFullRs()); }
+		}, 1000);
 	}
 
 	var clickFishCombo = function (fishtype) {
@@ -8833,6 +8902,7 @@ function trackmode() {
 		ffUpdateCounters(image);
 		addChatReports(ffReadChatOnce(image));
 		readFisherman(image, true);
+		readRewardShop(image, true);
 	});
 	reset();
 	toggleSuggest(true);
