@@ -179,6 +179,7 @@ Keep the reward shop open for a few seconds and make sure nothing covers it. You
 
 | Version | Changes |
 |---|---|
+| v31 | No missed or repeated messages after resizing or scrolling the chat, finds a moved chat sooner |
 | v30 | New name Fish Flingers v3, a new icon and a safer idle alert |
 | v29 | Understands `grey m` and `green m` in chat |
 | v28 | Reads the reward shop |

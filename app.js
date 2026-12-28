@@ -7034,6 +7034,8 @@ function FFChatReader(area) {
 	this.lostat = 0;//since when nothing is readable
 	this.nextarea = null;
 	this.prev = null;
+	this.known = null;//the last lines before the chat suddenly looked different
+	this.knownreads = 0;
 	this.lasttime = -1;//the last time that is confirmed by another message with that time or later, one misread time makes no difference
 	this.unsure = [];//messages with a later time
 	this.freshunsure = [];
@@ -7098,8 +7100,12 @@ FFChatReader.prototype.readLines = function (buf, max, maxtime) {
 /** looks for the position of the lines, true if it was found. rate gives the score of a position */
 FFChatReader.prototype.search = function (rate, maxtime) {
 	var end = Date.now() + maxtime;
-	while (this.searched < ffChatPositions.length) {
-		var p = ffChatPositions[this.searched++];
+	//the font size rarely changes, so the other sizes are only tried if the text is not found in the last known one
+	var font = this.font;
+	var known = ffChatPositions.filter(function (p) { return p.font == font; });
+	var order = known.concat(ffChatPositions.filter(function (p) { return p.font != font; }));
+	while (this.searched < order.length && (this.searched != known.length || !this.possible.length)) {
+		var p = order[this.searched++];
 		if (rate(p)) { this.possible.push(p); }
 		if (Date.now() >= end) { return false; }
 	}
@@ -7122,26 +7128,55 @@ FFChatReader.prototype.readAll = function (img, max, maxtime) {
 	var lines = this.readLines(img.toData(this.area.x, this.area.y, this.area.w, this.area.h), max, maxtime);
 	return lines && lines.map(function (l) { return l.text; });
 };
+/**
+ * how many lines came in at the bottom, or null if the lines have nothing in common. It is negative if the newest lines are
+ * missing, because the chat was scrolled or the window was moved a bit
+ */
+FFChatReader.newLines = function (prev, lines) {
+	var added = null, best = -1;
+	var compare = function (n) {
+		var last = Math.min(lines.length, lines.length - n), prevlast = Math.min(prev.length, prev.length + n);
+		var same = 0, other = 0;
+		//from the bottom up, there can be more or less lines than before if the window was resized
+		for (var a = 1; a <= last && a <= prevlast; a++) {
+			var line = lines[last - a], old = prev[prevlast - a];
+			if (!line && !old) { continue; }
+			if (ffChatSameLine(line, old)) { same++; }
+			else { other++; }
+		}
+		//one line that was sent before is not enough to know that the newest lines are missing
+		if (same > (n < 0 ? 1 : 0) && same - other * 4 > best) { added = n; best = same - other * 4; }
+	};
+	//compare all of them, a new line below the same message a few times looks like a misread line without new ones
+	for (var n = 0; n < lines.length; n++) { compare(n); }
+	for (n = -1; n > -prev.length; n--) { compare(n); }
+	return added;
+};
+/** remembers the lines for the next read and returns how many are new */
+FFChatReader.prototype.updatePrev = function (lines) {
+	var prev = this.prev;
+	if (!prev) { this.prev = lines; return null; }
+	var added = FFChatReader.newLines(prev, lines);
+	//while a window is resized or moved there can be older lines at its old place. Those are not new, and neither are the
+	//lines after it that were read before
+	if (this.known) {
+		var n = FFChatReader.newLines(this.known, lines);
+		if (n != null && (added == null || n < added)) { added = n; }
+		if ((n != null && n >= 0) || --this.knownreads <= 0) { this.known = null; }
+	}
+	else if (added == null) { this.known = prev; this.knownreads = 25; }
+	//keep the newest lines if they are not visible now, they would seem to be new afterwards
+	if (added == null || added >= 0 || this.known) { this.prev = lines; }
+	return added;
+};
 /** the messages that are new since the previous read, nothing on the first read or when the chat was scrolled */
 FFChatReader.prototype.readNew = function (img) {
 	this.lines = this.readLines(img.toData(this.area.x, this.area.y, this.area.w, this.area.h), 10);
 	this.hastext = !!this.lines;
 	if (!this.lines) { return []; }
 	var lines = this.lines.map(function (l) { return l.text; });
-	var prev = this.prev || [];
-	this.prev = lines;
-	//compare all shifts, a new line below the same message a few times looks like a misread line at shift 0
-	var added = -1, best = -1;
-	for (var shift = 0; shift < lines.length; shift++) {
-		var same = 0, other = 0;
-		for (var a = 0; a + shift < prev.length && a < lines.length; a++) {
-			if (!lines[a] && !prev[a + shift]) { continue; }
-			if (ffChatSameLine(lines[a], prev[a + shift])) { same++; }
-			else { other++; }
-		}
-		if (same && same - other * 4 > best) { added = shift; best = same - other * 4; }
-	}
-	if (--this.repeat <= 0 || added == -1) { this.fresh = 0; }
+	var added = this.updatePrev(lines);
+	if (--this.repeat <= 0 || added == null || added < 0) { this.fresh = 0; }
 	if (added > 0) {
 		if (!this.fresh) { this.freshtime = this.lasttime; this.freshlines = this.lastlines; this.freshunsure = this.unsure; }
 		this.fresh += added;
