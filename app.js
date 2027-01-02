@@ -8176,6 +8176,46 @@ function ffParseFisherman(text) {
 }
 
 var autoread = true;
+/**
+ * New version. An open app keeps the files it started with, and Alt1 can keep old files for a while. So the app looks at
+ * the start and every hour whether there is a newer version, and shows a bar with an Update button then.
+ * The version is the ?v= of app.js in index.html for the app that runs, and the one of appUrl in appconfig.json for the newest.
+ */
+var ffVersion = { el: null, text: null, now: 0, newest: 0, busy: false };
+(function () {
+	var tag = document.querySelector("script[src*='app.js']"), m = tag && /[?&]v=(\d+)/.exec(tag.getAttribute("src"));
+	ffVersion.now = m ? +m[1] : 0;
+})();
+function ffCheckVersion() {
+	if (!ffVersion.el || !ffVersion.now || !window.fetch) { return Promise.resolve(); }
+	return fetch("appconfig.json", { cache: "reload" }).then(function (answer) { return answer.json(); }).then(function (config) {
+		var m = /[?&]v=(\d+)/.exec(config.appUrl);
+		if (!m || +m[1] <= ffVersion.now) { return; }
+		ffVersion.newest = +m[1];
+		//the solver starts over with the page, so not in the middle of a game
+		ffVersion.text.textContent = "Version " + ffVersion.newest + " is out. Update after your game, the app starts over.";
+		ffVersion.el.style.display = "";
+	}).catch(function (e) { qw("can't check for a new version: " + e); });
+}
+/** gets every file again before the page reloads, else the browser can still use the old ones */
+function ffGetVersion() {
+	if (ffVersion.busy) { return; }
+	ffVersion.busy = true;
+	var files = [location.href, "appconfig.json", "hints.html"].map(function (file) { return new URL(file, location.href).href; });
+	//the images and sounds that the page has used. The scripts have the version in their link, so the new ones are other files
+	performance.getEntriesByType("resource").forEach(function (entry) {
+		if (entry.name.indexOf(location.origin + "/") == 0 && !/[?&]v=\d+/.test(entry.name) && files.indexOf(entry.name) == -1) { files.push(entry.name); }
+	});
+	Promise.all(files.map(function (file) { return fetch(file, { cache: "reload" }); })).then(function (answers) {
+		if (answers.some(function (answer) { return !answer.ok; })) { throw new Error("a file is missing"); }
+		location.reload();
+	}).catch(function (e) {
+		qw("can't get the new version: " + e);
+		ffVersion.busy = false;
+		ffVersion.text.textContent = "That didn't work, try again later.";
+	});
+}
+
 function start() {
 	A1lib.identifyApp("appconfig.json");
 	if (arglist().test) { test(); }
@@ -9024,6 +9064,10 @@ function trackmode() {
 	var frag = eldiv("wrapper", [
 		ffBigFish.el = eldiv("bigfishbar", { style: "display:none", onclick: function () { ffBigFishStop(); }, title: "Click to hide the alert" }, ["BIG FISH - don't cast! (click to hide)"]),
 		ffIdle.el = eldiv("bigfishbar idlebar", { style: "display:none", onclick: function () { ffIdleStop(); }, title: "Click to hide the alert" }, ["Not fishing - cast again! (click to hide)"]),
+		ffVersion.el = eldiv("versionbar", { style: "display:none" }, [
+			ffVersion.text = eldiv("versiontext"),
+			eldiv("menubutton nisbutton2", { onclick: function () { ffGetVersion(); }, title: "Loads the new version. The app starts over, so do this between two games" }, ["Update"])
+		]),
 		els.suggested = eldiv("suggestbar"),
 		eldiv("nisseperator", { style: "position:unset;" }, [
 			els.tabs[3] = eldiv("contenttab", { onclick: setTab.b(3) }, ["Rewards"]),
@@ -9097,6 +9141,8 @@ function trackmode() {
 	reset();
 	toggleSuggest(true);
 	elput(document.body, frag);
+	ffCheckVersion();
+	setInterval(ffCheckVersion, 60 * 60 * 1000);
 
 	return {
 		suggestTackle: suggestTackle, pushcatch: pushcatch, addChatReports: addChatReports,

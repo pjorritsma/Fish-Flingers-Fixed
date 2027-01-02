@@ -40,6 +40,11 @@
 	.idlebar { background: #7a4300; }
 	.idlebar.idlebright { background: #d97a0c; }
 
+	/* new version */
+	.versionbar { display: flex; align-items: center; gap: 6px; padding: 2px 4px; background: var(--bg3); border-bottom: 1px solid var(--trim); color: var(--gold); }
+	.versiontext { flex: 1; }
+	.versionbar .menubutton.nisbutton2 { flex: none; margin: 0; }
+
 	/* tabs */
 	.nisseperator { display: flex; flex-direction: row-reverse; justify-content: center; background: var(--bg2); border-bottom: 1px solid var(--trim); padding-top: 2px; }
 	.contenttab {
@@ -108,8 +113,8 @@
 </style>
 </head>
 <body>
-<script src="app.js?v=33"></script>
-<script src="chatbox.js?v=33"></script>
+<script src="app.js?v=34"></script>
+<script src="chatbox.js?v=34"></script>
 <script>
 	//scale the whole panel up with the window, so the text gets bigger when the box does
 	function ffScale() {

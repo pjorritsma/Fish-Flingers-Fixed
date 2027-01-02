@@ -125,6 +125,12 @@ Open the reward shop in the game for a few seconds. Your tokens, medals and tack
 ## Something not working?
 
 <details>
+<summary><b>How do I get a new version?</b></summary>
+
+The app looks for a new version when it starts and every hour. When there is one, a bar with an **Update** button appears at the top. Press it between two games, because the app starts over.
+</details>
+
+<details>
 <summary><b>Nothing is read, or "The game interface is scaled"</b></summary>
 
 The app only reads the game at its normal size. Set **Interface Scaling** to 100% in the graphics settings of the game.
@@ -187,6 +193,7 @@ Keep the reward shop open for a few seconds and make sure nothing covers it. You
 
 | Version | Changes |
 |---|---|
+| v34 | Tells when a new version is out, with an Update button |
 | v33 | Says so when the game interface is scaled, instead of not finding the Ratings window |
 | v32 | No missed tip or big fish after a misread time in a nearly empty chat |
 | v31 | No missed or repeated messages after resizing or scrolling the chat, finds a moved chat sooner |

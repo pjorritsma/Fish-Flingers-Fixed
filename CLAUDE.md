@@ -48,6 +48,8 @@ Run the tests first, pushing to `main` is live for all users.
 
 The cache-busting version `?v=N` appears in three places that must be bumped together: `appUrl` in `appconfig.json` and the `app.js` and `chatbox.js` script tags in `index.html`.
 
+An open app compares its own version (the `?v=` of its `app.js` tag) with the one of `appUrl` in `appconfig.json`, at the start and every hour (`ffCheckVersion`), so keep both in that form. With a newer one it shows a bar with an Update button. `ffGetVersion` gets the page and the files it used again without the cache and reloads. The solver is not saved, so the bar tells to update after the game. Apps of v33 and older don't have this check.
+
 ## Layout of app.js
 
 Several scripts concatenated into one file, separated by `/* ==== name ==== */` banners (`grep -n "=====" app.js`):
