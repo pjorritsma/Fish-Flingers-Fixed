@@ -81,9 +81,24 @@ async function testScaledInterface({ open, run, show, waitFor }) {
 		await press();
 		await waitFor(`/is scaled/.test(document.querySelector("#msgpanel")?.innerText)`, 8000);
 		check(`Ratings window at ${percent}%: says that the interface is scaled`, (await message()).includes(`about ${percent}%`), await message());
+		await run(`document.body.dataset.last = document.querySelector("#msgpanel").innerText; 0`);
 		await run(`document.querySelector("#msgpanel").remove()`);
 	}
 
+	check("tells about the setting of the game first", /^[^\n]+\n[^\n]+\nSet 'Interface Scaling' to 100%/.test(await run("document.body.dataset.last")),
+		await run("document.body.dataset.last"));
+
+	// Windows can scale the game as well, Alt1 knows that scale
+	for (const scaling of [1.25, 125]) {
+		await run(`alt1.rsScaling = ${scaling}; 0`);
+		await showTitle(125);
+		await press();
+		await waitFor(`/is scaled/.test(document.querySelector("#msgpanel")?.innerText)`, 8000);
+		check(`Windows scaling ${scaling}: tells how to turn it off for the game`, /Windows scales your screen to 125%.*rs2client\.exe/.test(await message()), await message());
+		await run(`document.querySelector("#msgpanel").remove()`);
+	}
+
+	await run("alt1.rsScaling = 1; 0");
 	await showTitle(0);
 	await press();
 	await sleep(4000);

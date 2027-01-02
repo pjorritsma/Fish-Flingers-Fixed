@@ -5819,6 +5819,26 @@ function ffMatchScaled(lum, w, h, nlum, nw, nh, pct, x1, y1, x2, y2) {
 	return best;
 }
 /**
+ * What to do about a scaled interface. There are two causes: Interface Scaling in the game, and the display scaling of
+ * Windows, which the game follows since 2023 (then the interface is 125% while the game says 100%).
+ * Alt1 knows the scaling of Windows, as 1.25 or as 125.
+ */
+function ffScaleHelp(pct) {
+	var windows = window.alt1 && +alt1.rsScaling || 0;
+	if (windows > 10) { windows /= 100; }
+	var fromWindows = windows && Math.abs(windows - 1) >= 0.03;
+	var override = "close the game, right-click rs2client.exe (in C:\\ProgramData\\Jagex\\launcher, for Steam in the launcher folder of RuneScape), choose Properties, Compatibility, 'Change high DPI settings', tick 'Override high DPI scaling behavior', choose 'System' and start the game again.";
+	return [
+		"The game draws its interface at about " + pct + "% of the normal size. This app can only read it at 100%. That also goes for the catch list, the tackle panel and the chat."
+	].concat(fromWindows ? [
+		"Windows scales your screen to " + Math.round(windows * 100) + "% and the game follows that. To turn that off for the game: " + override,
+		"Keep 'Interface Scaling' at 100% in the graphics settings of the game. Setting the scale of Windows to 100% works too."
+	] : [
+		"Set 'Interface Scaling' to 100% in the graphics settings of the game.",
+		"Is it 100% already? Then the game follows the display scaling of Windows (Settings, System, Display, Scale). To turn that off for the game: " + override
+	]);
+}
+/**
  * Looks for the needle in the sizes that the game has, 70% to 300%. That takes up to a second (more on a big screen),
  * so it is done in steps of 50 ms. Calls done with the size in percent, or with 0 when the needle is not found in another size.
  */
@@ -8982,10 +9002,7 @@ function trackmode() {
 				ffFindScale(img.toData(), FFDiscoveredReader.img, function (pct) {
 					if (!pct || (!ignoreRrror && document.getElementById("msgpanel") != panel)) { return; }
 					qw("the Ratings window is drawn at " + pct + "%");
-					showMessagePanel("The game interface is scaled", [
-						"The game draws its interface at about " + pct + "% of the normal size. This app can only read it at 100%. That also goes for the catch list, the tackle panel and the chat.",
-						"Set 'Interface Scaling' to 100% in the graphics settings of the game, then press 'Read Ratings window' again."
-					]);
+					showMessagePanel("The game interface is scaled", ffScaleHelp(pct));
 				});
 			} catch (e) { qw("could not look for a scaled interface: " + e); }
 			return;

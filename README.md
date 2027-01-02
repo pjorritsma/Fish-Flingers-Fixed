@@ -133,7 +133,18 @@ The app looks for a new version when it starts and every hour. When there is one
 <details>
 <summary><b>Nothing is read, or "The game interface is scaled"</b></summary>
 
-The app only reads the game at its normal size. Set **Interface Scaling** to 100% in the graphics settings of the game.
+The app only reads the game at its normal size. There are two things that can make it bigger or smaller:
+
+- **The game:** set **Interface Scaling** to 100% in the graphics settings.
+- **Windows:** the game follows the display scaling of Windows (Settings > System > Display > Scale). With 125% there, the game is 125% too, also when Interface Scaling says 100%. To turn that off for the game only:
+  1. Close the game.
+  2. Go to `C:\ProgramData\Jagex\launcher` (a hidden folder). With Steam it is the `launcher` folder of RuneScape.
+  3. Right-click `rs2client.exe` and choose **Properties**.
+  4. On the **Compatibility** tab click **Change high DPI settings**.
+  5. Tick **Override high DPI scaling behavior**, choose **System** and click OK.
+  6. Start the game again.
+
+  Setting the scale of Windows to 100% works too. These steps come from [the maker of Alt1](https://runeapps.org/forums/viewtopic.php?id=1574).
 </details>
 
 <details>
@@ -193,6 +204,7 @@ Keep the reward shop open for a few seconds and make sure nothing covers it. You
 
 | Version | Changes |
 |---|---|
+| v35 | Explains what to do when Windows scales the game |
 | v34 | Tells when a new version is out, with an Update button |
 | v33 | Says so when the game interface is scaled, instead of not finding the Ratings window |
 | v32 | No missed tip or big fish after a misread time in a nearly empty chat |
