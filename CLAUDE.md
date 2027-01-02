@@ -33,7 +33,7 @@ npm test
 They need Node 22 or later and Edge or Chrome (`BROWSER_PATH` for another place), and take about a minute. A failed check is printed as `FAIL`, the checks after it still run. `node <file>` runs one file and shows every check.
 
 - `lib/chat.js` draws chat windows with the letters of the app and gives them to the chat functions of `app.js`, without a browser. `notosans.json` has letters drawn from the font file, so the reader is not only tested with its own shapes.
-- `lib/browser.js` opens the real app with a fake `window.alt1` that shows a screen made by the test.
+- `lib/browser.js` opens the real app with a fake `window.alt1` that shows a screen made by the test. `app.test.js` also presses the Ratings button on a title drawn in other sizes.
 - Images of the Alt1 repository are downloaded to `tests/downloads` at the first run. They are made by others, don't commit them.
 - `lib/chat.js` cuts the chat part out of `app.js` by the comments around it (`fish locations and` and `test shows it for a few seconds`), so it has to change with those.
 - `random-chat.test.js` has the number of missed tips as a limit. Lower it after an improvement, don't raise it to make a change pass.
@@ -83,6 +83,8 @@ Helpers used throughout: `eldiv("class:tag/type", attrs, children)` builds DOM, 
 - `ffReadFisherman` (in `scripts.js`, title anchor inlined): the clue in the Fisherman's dialogue window, read with `ffReadChatLine` (dark text, the letters of `ffChatFontMiddle`) and parsed by `ffParseFisherman`. It replaces existing values, but each text is applied only once until a reset, so it can still be corrected on the Hints tab.
 
 The game can draw windows see-through, so an anchor that includes background pixels may not match. All three window readers first try the exact image and then `ffFindSeeThrough`, which compares only the bright, solid pixels. `readRow` corrects the bait colour sums for the background behind the icon and returns "Error" (row is skipped) when two baits are too close.
+
+The game can also draw its interface bigger or smaller (Interface Scaling in its graphics settings, 70% to 300%). Nothing can be read then, because every reader works with exact pixels. When the Ratings button doesn't find the window, `ffFindScale` looks for the title in the other sizes and the app says that the interface is scaled. It takes up to a second, so it runs in steps after the normal message is shown. The other readers don't have this check.
 
 When a game update breaks reading, the anchor images, offsets, colours and templates are what need redoing. `index.html` waits for the anchor images to load before calling `start()`.
 

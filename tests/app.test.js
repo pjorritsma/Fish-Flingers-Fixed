@@ -1,4 +1,6 @@
 // The real app in a browser: the solver in the simulator, and the chat with an Alt1 that shows a game screen made here
+const path = require("path");
+const { createCanvas, loadImage } = require("canvas");
 const { check } = require("./lib/check");
 const { bigFish, draw, lastLines, screen } = require("./lib/chat");
 const { sleep, testApp } = require("./lib/browser");
@@ -51,4 +53,46 @@ async function testChat({ open, run, show, waitFor }) {
 	check("window moved: still two readers", await readers() == 2, await readers());
 }
 
-testApp({ withAlt1: false }, testSolver).then(() => testApp({}, testChat));
+// The game can draw its interface bigger or smaller, the app can't read that and has to say so
+async function testScaledInterface({ open, run, show, waitFor }) {
+	const title = await loadImage(path.join(__dirname, "..", "ffdiscoveredanchor.data.png"));
+	const showTitle = percent => {
+		const canvas = createCanvas(900, 600), context = canvas.getContext("2d");
+
+		context.fillStyle = "rgb(60, 90, 50)";
+		context.fillRect(0, 0, 900, 600);
+		context.fillStyle = "rgb(28, 26, 22)";
+		context.fillRect(200, 180, 500, 300);
+
+		if (percent) {
+			context.drawImage(title, 300, 200, title.width * percent / 100, title.height * percent / 100);
+		}
+
+		return show(context.getImageData(0, 0, 900, 600));
+	};
+	const press = () => run(`[...document.querySelectorAll(".menubutton")].find(button => button.innerText == "Read Ratings window").click()`);
+	const message = () => run(`document.querySelector("#msgpanel .msgtitle")?.innerText + ": " + document.querySelector("#msgpanel")?.innerText`);
+
+	await open("index.html");
+	await waitFor(`[...document.querySelectorAll(".menubutton")].some(button => button.innerText == "Read Ratings window")`);
+
+	for (const percent of [125, 200, 80]) {
+		await showTitle(percent);
+		await press();
+		await waitFor(`/is scaled/.test(document.querySelector("#msgpanel")?.innerText)`, 8000);
+		check(`Ratings window at ${percent}%: says that the interface is scaled`, (await message()).includes(`about ${percent}%`), await message());
+		await run(`document.querySelector("#msgpanel").remove()`);
+	}
+
+	await showTitle(0);
+	await press();
+	await sleep(4000);
+	check("no Ratings window: the normal message", (await message()).startsWith("Could not find the Ratings window"), await message());
+
+	await showTitle(100);
+	await press();
+	await sleep(2000);
+	check("Ratings window at 100%: not called scaled", !/is scaled|Could not find/.test(await message()), await message());
+}
+
+testApp({ withAlt1: false }, testSolver).then(() => testApp({}, testChat)).then(() => testApp({}, testScaledInterface));

@@ -125,6 +125,12 @@ Open the reward shop in the game for a few seconds. Your tokens, medals and tack
 ## Something not working?
 
 <details>
+<summary><b>Nothing is read, or "The game interface is scaled"</b></summary>
+
+The app only reads the game at its normal size. Set **Interface Scaling** to 100% in the graphics settings of the game.
+</details>
+
+<details>
 <summary><b>Catches are not picked up</b></summary>
 
 Make sure the catch list is open and nothing covers it.
@@ -181,6 +187,7 @@ Keep the reward shop open for a few seconds and make sure nothing covers it. You
 
 | Version | Changes |
 |---|---|
+| v33 | Says so when the game interface is scaled, instead of not finding the Ratings window |
 | v32 | No missed tip or big fish after a misread time in a nearly empty chat |
 | v31 | No missed or repeated messages after resizing or scrolling the chat, finds a moved chat sooner |
 | v30 | New name Fish Flingers v3, a new icon and a safer idle alert |

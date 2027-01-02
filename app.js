@@ -5736,6 +5736,118 @@ function ffFindSeeThrough(img, needle, minbright) {
 	return A1lib.findSubimage(img, ffSolidPart(needle, minbright)).filter(function (p) { return ffMatchSeeThrough(img, needle, minbright, p.x, p.y); });
 }
 
+/**
+ * The game can draw its interface bigger or smaller (Interface scaling in its graphics settings). Nothing can be read
+ * then. These functions look for an anchor image in the other sizes, so the app can say what is wrong.
+ */
+function ffLum(img) {
+	var r = new Uint8Array(img.width * img.height);
+	for (var i = 0; i < r.length; i++) { r[i] = (img.data[i * 4] + img.data[i * 4 + 1] + img.data[i * 4 + 2]) / 3; }
+	return r;
+}
+/** the brightness of an image in another size: blended between the pixels when it gets bigger, the average of the pixels when it gets smaller */
+function ffScaleLum(src, sw, sh, s) {
+	var w = Math.floor(sw * s), h = Math.floor(sh * s), r = new Float32Array(w * h);
+	var at = function (x, y) { return src[Math.max(0, Math.min(sh - 1, y)) * sw + Math.max(0, Math.min(sw - 1, x))]; };
+	for (var y = 0; y < h; y++) {
+		for (var x = 0; x < w; x++) {
+			if (s > 1) {
+				var fx = (x + 0.5) / s - 0.5, fy = (y + 0.5) / s - 0.5, ix = Math.floor(fx), iy = Math.floor(fy);
+				fx -= ix;
+				fy -= iy;
+				r[y * w + x] = (at(ix, iy) * (1 - fx) + at(ix + 1, iy) * fx) * (1 - fy) + (at(ix, iy + 1) * (1 - fx) + at(ix + 1, iy + 1) * fx) * fy;
+				continue;
+			}
+			var sum = 0, weight = 0, x0 = x / s, x1 = (x + 1) / s, y0 = y / s, y1 = (y + 1) / s;
+			for (var sy = Math.floor(y0); sy < y1 && sy < sh; sy++) {
+				var wy = Math.min(sy + 1, y1) - Math.max(sy, y0);
+				for (var sx = Math.floor(x0); sx < x1 && sx < sw; sx++) {
+					var wt = wy * (Math.min(sx + 1, x1) - Math.max(sx, x0));
+					sum += src[sy * sw + sx] * wt;
+					weight += wt;
+				}
+			}
+			r[y * w + x] = sum / weight;
+		}
+	}
+	return { w: w, h: h, lum: r };
+}
+/** best place of the needle in this size within a part of the screen, as {score, pct, x, y}. A score of 1 is the same image, lighter or darker */
+function ffMatchScaled(lum, w, h, nlum, nw, nh, pct, x1, y1, x2, y2) {
+	var n = ffScaleLum(nlum, nw, nh, pct / 100), size = n.w * n.h, mean = 0, norm = 0, best = { score: 0, pct: pct, x: 0, y: 0 };
+	for (var i = 0; i < size; i++) { mean += n.lum[i] / size; }
+	for (var i = 0; i < size; i++) { n.lum[i] -= mean; norm += n.lum[i] * n.lum[i]; }
+	//a bright and a dark place in each part of the needle. Most of the screen doesn't have that difference, so it is skipped fast.
+	//The places are chosen with their neighbours, because the game doesn't draw a scaled letter exactly on the pixels
+	var parts = 6, pairs = new Int32Array(parts * 3);
+	var around = function (i) { return n.lum[i] * 2 + n.lum[i - 1] + n.lum[i + 1] + n.lum[i - n.w] + n.lum[i + n.w]; };
+	for (var p = 0; p < parts; p++) {
+		var hi = -1, lo = -1;
+		for (var y = 1; y < n.h - 1; y++) {
+			for (var x = Math.max(1, Math.floor(n.w * p / parts)); x < Math.min(n.w - 1, Math.floor(n.w * (p + 1) / parts)); x++) {
+				var i = y * n.w + x;
+				if (hi == -1 || around(i) > around(hi)) { hi = i; }
+				if (lo == -1 || around(i) < around(lo)) { lo = i; }
+			}
+		}
+		if (hi == -1) { return best; }
+		pairs[p * 3] = hi % n.w + Math.floor(hi / n.w) * w;
+		pairs[p * 3 + 1] = lo % n.w + Math.floor(lo / n.w) * w;
+		pairs[p * 3 + 2] = Math.max(15, (around(hi) - around(lo)) / 12);
+	}
+	var hi0 = pairs[0], lo0 = pairs[1], dif0 = pairs[2];
+	y2 = Math.min(h - n.h, y2);
+	x2 = Math.min(w - n.w, x2);
+	for (var y = Math.max(0, y1); y <= y2; y++) {
+		for (var x = Math.max(0, x1), pos = y * w + x; x <= x2; x++, pos++) {
+			if (lum[pos + hi0] - lum[pos + lo0] < dif0) { continue; }
+			for (var p = 3; p < pairs.length && lum[pos + pairs[p]] - lum[pos + pairs[p + 1]] >= pairs[p + 2]; p += 3);
+			if (p < pairs.length) { continue; }
+			var sum = 0, sum2 = 0, dot = 0;
+			for (var ny = 0; ny < n.h; ny++) {
+				for (var nx = 0, i = pos + ny * w, j = ny * n.w; nx < n.w; nx++, i++, j++) {
+					var v = lum[i];
+					sum += v;
+					sum2 += v * v;
+					dot += v * n.lum[j];
+				}
+			}
+			var score = dot / Math.sqrt(norm * Math.max(1, sum2 - sum * sum / size));
+			if (score > best.score) { best = { score: score, pct: pct, x: x, y: y }; }
+		}
+	}
+	return best;
+}
+/**
+ * Looks for the needle in the sizes that the game has, 70% to 300%. That takes up to a second (more on a big screen),
+ * so it is done in steps of 50 ms. Calls done with the size in percent, or with 0 when the needle is not found in another size.
+ */
+function ffFindScale(hay, needle, done) {
+	var w = hay.width, h = hay.height, lum = ffLum(hay), nlum = ffLum(needle), pcts = [];
+	//bigger first, that is used more than smaller
+	for (var pct = 103; pct <= 300; pct += 3) { pcts.push(pct); }
+	for (var pct = 97; pct >= 70; pct -= 3) { pcts.push(pct); }
+	var match = function (pct, x1, y1, x2, y2) { return ffMatchScaled(lum, w, h, nlum, needle.width, needle.height, pct, x1, y1, x2, y2); };
+	var step = function () {
+		var end = Date.now() + 50;
+		while (pcts.length && Date.now() < end) {
+			var near = match(pcts.shift(), 0, 0, w, h), best = near;
+			if (near.score < 0.5) { continue; }
+			//the real size is near this one. A size in between can fit worse, so try them all
+			for (var pct = near.pct - 12; pct <= near.pct + 12; pct++) {
+				var fine = match(pct, near.x - 5, near.y - 5, near.x + 5, near.y + 5);
+				if (fine.score > best.score) { best = fine; }
+			}
+			//the game has steps of 5%. At 100% it is not the size that is wrong
+			var size = Math.abs(best.pct - Math.round(best.pct / 5) * 5) <= 1 ? Math.round(best.pct / 5) * 5 : best.pct;
+			if (best.score >= 0.75 && size != 100) { done(size); return; }
+		}
+		if (pcts.length) { setTimeout(step, 0); }
+		else { done(0); }
+	};
+	step();
+}
+
 function FFDiscoveredReader() {
 	this.pos = null;
 	/**
@@ -8824,6 +8936,18 @@ function trackmode() {
 					ffChat.on ? "You don't need this button for the chat. New messages like 'trout lake' are read automatically." : "Reading the chat is turned off. You can turn it on in the Hints tab."
 				]);
 			}
+			//when the game draws its interface in another size, say that instead. Not when the message was closed or replaced already
+			var panel = document.getElementById("msgpanel");
+			try {
+				ffFindScale(img.toData(), FFDiscoveredReader.img, function (pct) {
+					if (!pct || (!ignoreRrror && document.getElementById("msgpanel") != panel)) { return; }
+					qw("the Ratings window is drawn at " + pct + "%");
+					showMessagePanel("The game interface is scaled", [
+						"The game draws its interface at about " + pct + "% of the normal size. This app can only read it at 100%. That also goes for the catch list, the tackle panel and the chat.",
+						"Set 'Interface Scaling' to 100% in the graphics settings of the game, then press 'Read Ratings window' again."
+					]);
+				});
+			} catch (e) { qw("could not look for a scaled interface: " + e); }
 			return;
 		}
 		var result = r.read(img);
